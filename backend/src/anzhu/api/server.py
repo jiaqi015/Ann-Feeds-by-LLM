@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hmac
 import gzip
 import hashlib
 import html
@@ -35,6 +37,7 @@ from anzhu.harness import Harness
 
 CONTENT: dict[str, Any] = {}
 STATE: dict[str, Any] = {}
+STATE_DAMAGED = False
 STATIC_DIR = ""
 HARNESS = Harness()
 ENGINE: Engine | None = None
@@ -45,6 +48,7 @@ MAX_BODY = 32 * 1024
 MAX_TEXT = 500
 RATE_LIMIT = 30  # 每分钟每 IP 的对话请求数
 TRUSTED_PROXY_HOPS = int(os.environ.get("ANZU_TRUSTED_PROXY_HOPS", "0") or 0)  # >0 才采信 X-Forwarded-For
+PUBLIC_ORIGIN = os.environ.get("ANZU_PUBLIC_ORIGIN", "").rstrip("/")
 WRITE_TOKEN = os.environ.get("ANZU_WRITE_TOKEN", "")  # 非空则写接口必须带 X-Anzu-Token
 _hits: dict[str, deque] = defaultdict(deque)
 
@@ -235,6 +239,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if mime.startswith("text/html"):
+            self.send_header("Content-Security-Policy", self._page_policy)
         if compressed is not None:
             self.send_header("Vary", "Accept-Encoding")
             if _accepts_gzip(self.headers.get("Accept-Encoding", "")):
@@ -304,22 +311,29 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- 写接口防护 ----------
     def _write_guard(self) -> bool:
-        """同源校验 + 可选 token。
-
-        跨站页面可以不带 Origin 直接提交会改变状态的请求（画像/底线价/任务所有人共享），
-        所以这里拦两类：Origin 明确且非本站的、以及配置了 WRITE_TOKEN 但没带对的。
-        """
-        origin = (self.headers.get("Origin") or "").strip()
-        if origin and origin != "null":
-            host = (self.headers.get("Host") or "").strip()
-            allowed = {f"https://{host}", f"http://{host}"} if host else set()
-            if origin not in allowed:
+        """Only explicit same-origin writes or authenticated non-browser clients."""
+        if STATE_DAMAGED:
+            self._json(503, {"error": "state_unavailable"})
+            return False
+        hosts = self.headers.get_all("Host", [])
+        origins = self.headers.get_all("Origin", [])
+        tokens = self.headers.get_all("X-Anzu-Token", [])
+        if len(hosts) != 1 or not hosts[0] or len(origins) > 1:
+            self._json(403, {"error": "cross_origin"})
+            return False
+        expected = PUBLIC_ORIGIN or f"http://{hosts[0]}"
+        if origins:
+            if origins[0] != expected or urllib.parse.urlsplit(expected).netloc != hosts[0]:
                 self._json(403, {"error": "cross_origin"})
                 return False
-        if WRITE_TOKEN:
-            if (self.headers.get("X-Anzu-Token") or "") != WRITE_TOKEN:
-                self._json(401, {"error": "token_required"})
-                return False
+        elif not WRITE_TOKEN:
+            self._json(403, {"error": "cross_origin"})
+            return False
+        if WRITE_TOKEN and (
+            len(tokens) != 1 or not hmac.compare_digest(tokens[0].encode(), WRITE_TOKEN.encode())
+        ):
+            self._json(401, {"error": "token_required"})
+            return False
         return True
 
     def do_POST(self):  # noqa: N802
@@ -336,6 +350,8 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path, query = parsed.path, urllib.parse.parse_qs(parsed.query)
         if path == "/api/health":
+            if STATE_DAMAGED:
+                return self._json(503, {"ok": False, "error": "state_unavailable"})
             # 有缓存就返回缓存（含 openhouse/dsh）；还没预热完就退回快速视图。
             # 两种情况都不做网络 IO，探活延迟稳定在毫秒级。
             if _health_cache and time.time() - _health_ts < HEALTH_TTL * 3:
@@ -639,6 +655,17 @@ class Handler(BaseHTTPRequestHandler):
             "webp": "image/webp",
             "svg": "image/svg+xml",
         }.get(candidate.suffix.lstrip("."), "application/octet-stream")
+        if ctype.startswith("text/html"):
+            # Hash the trusted inline module and import map before inserting feed data.
+            scripts = re.findall(rb'<script type="(?:module|importmap)">(.*?)</script>', data, re.S)
+            hashes = " ".join(
+                "'sha256-" + base64.b64encode(hashlib.sha256(script).digest()).decode() + "'"
+                for script in scripts
+            )
+            self._page_policy = (
+                f"default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
+            )
         if candidate == root / "index.html" and SEED_TAG in data:
             data = _seed_document(data, self.server.feed_tail[0])
             cache = "private, no-store"
@@ -652,8 +679,16 @@ class Handler(BaseHTTPRequestHandler):
         self._resource(data, ctype, cache, zipped)
 
 
+def load_site_state():
+    try:
+        return repo.load_state(), False
+    except repo.DamagedState:
+        print("state.json is damaged. Writes paused until restored and restarted.", flush=True)
+        return {}, True
+
+
 def main(argv=None):
-    global CONTENT, STATE, STATIC_DIR, ENGINE
+    global CONTENT, STATE, STATIC_DIR, ENGINE, STATE_DAMAGED
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "18941")))
@@ -662,7 +697,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     repo.DATA_DIR = args.data
     CONTENT = repo.load_content()
-    STATE = repo.load_state()
+    STATE, STATE_DAMAGED = load_site_state()
     STATIC_DIR = args.static
     ENGINE = Engine(HARNESS, CONTENT, STATE, log_path=os.path.join(args.data, "chat_log.jsonl"))
     print(
@@ -671,8 +706,9 @@ def main(argv=None):
     )
     # 后台预热健康检查缓存，避免首次 /api/health 因为远端探测而被网关判超时
     threading.Thread(target=_warm_health, name="health-warm", daemon=True).start()
-    WATCH_WAKE.set()
-    threading.Thread(target=_watch_tasks, name="weekly-watch", daemon=True).start()
+    if not STATE_DAMAGED:
+        WATCH_WAKE.set()
+        threading.Thread(target=_watch_tasks, name="weekly-watch", daemon=True).start()
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"listening http://{args.host}:{args.port}", flush=True)
     srv.feed_tail = _make_tail(CONTENT.get("posts", []))

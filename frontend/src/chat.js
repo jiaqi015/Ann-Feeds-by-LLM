@@ -237,15 +237,15 @@ export function createChat(boot, state, showScreen, markRead) {
         .map(
           (p) =>
             '<button class="cs-item" data-qid="' +
-            p.q[0].qid +
+            esc(p.q[0].qid) +
             '">' +
             '<span><span>' +
-            p.title +
+            esc(p.title) +
             '</span>' +
             '<span class="cs-sub">' +
-            p.time +
+            esc(p.time) +
             ' · ' +
-            p.kind +
+            esc(p.kind) +
             '</span></span><span class="cs-arrow">›</span></button>',
         )
         .join('') +

@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 from anzhu.domain.schema import SCHEMA_VERSION, published_post
 from anzhu.feed.context import resolve_events
 from anzhu.feed.history import filter_delivered_events
-from anzhu.feed.ledger import commit, verify_live
+from anzhu.feed.ledger import record_snapshot, verify_live
 from anzhu.feed.memory import apply_memory
 from anzhu.feed.production import NoUpdate, produce, select_source
 from anzhu.feed.taste import enrich, import_feedback
@@ -34,7 +34,7 @@ class ContinuityTests(TestCase):
         }
 
     def save(self):
-        return commit(self.db, self.run, self.served, "showings", self.at)
+        return record_snapshot(self.db, self.run, self.served, "showings", self.at)
 
     def test_no_new_material_never_calls_model_or_overwrites(self):
         self.assertFalse(self.db.exists())
@@ -52,10 +52,10 @@ class ContinuityTests(TestCase):
 
     def test_delivered_questions_are_checked_without_editorial_answers(self):
         self.served["posts"] = [published_post(self.post)]
-        self.assertEqual(commit(self.db, self.run, self.served, "showings", self.at), 1)
+        self.assertEqual(record_snapshot(self.db, self.run, self.served, "showings", self.at), 1)
         self.served["posts"][0]["q"][0]["ask"] = "被替换的追问"
         with self.assertRaises(ValueError):
-            commit(self.db, self.run, self.served, "showings", self.at)
+            record_snapshot(self.db, self.run, self.served, "showings", self.at)
 
     def test_unpublished_wrong_owner_or_mutation_are_rejected(self):
         self.served["posts"][0]["chat"]["followups"][0]["answer"] = "回读时内容变了"
@@ -95,10 +95,10 @@ class ContinuityTests(TestCase):
 
         new = produce(data, ChangedTitle())
         self.served["posts"] = list(new["posts"].values())
-        self.assertEqual(commit(self.db, new, self.served, "showings", self.at), 1)
+        self.assertEqual(record_snapshot(self.db, new, self.served, "showings", self.at), 1)
         self.assertRaises(
             ValueError,
-            commit,
+            record_snapshot,
             self.db,
             self.run,
             {**self.served, "posts": [self.post]},
@@ -139,7 +139,7 @@ class ContinuityTests(TestCase):
         data["events"] = data["events"][:1]
         run = produce(data, ModelDouble())
         self.served["posts"] = list(run["posts"].values())
-        commit(self.db, run, self.served, "showings", self.at)
+        record_snapshot(self.db, run, self.served, "showings", self.at)
         data = apply_memory(data, self.db, [])
 
         def candidates():
@@ -159,6 +159,14 @@ class ContinuityTests(TestCase):
         data["events"][0]["revision"] = 2
         self.assertEqual(len(candidates()), 1)
         self.assertNotIn("10:00", self.db.read_text())
+
+    def test_live_commit_rejects_mismatch_before_writing(self):
+        from anzhu.feed.ledger import commit
+
+        with patch("urllib.request.urlopen", return_value=BytesIO(b'{"posts": []}')):
+            with self.assertRaisesRegex(ValueError, "公网动态"):
+                commit(self.db, self.run, self.served, "showings", self.at)
+        self.assertFalse(self.db.exists())
 
     def test_verify_public_posts_and_ignore_unrelated_state(self):
         with patch(

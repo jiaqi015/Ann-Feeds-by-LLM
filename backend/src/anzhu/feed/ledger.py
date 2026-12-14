@@ -15,6 +15,12 @@ from anzhu.feed.values import timestamp
 
 
 def commit(memory, run, served, owner, at):
+    """Only public readback can confirm a live delivery."""
+    verify_live(served)
+    return record_snapshot(memory, run, served, owner, at)
+
+
+def record_snapshot(memory, run, served, owner, at):
     """Validate the complete review, then compare the delivered fields, including questions."""
     from anzhu.feed.cards import restore_reviewed_card
     from anzhu.feed.mix import catalog_posts
@@ -101,11 +107,9 @@ def main():
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--owner", required=True)
     p.add_argument("--at", required=True, help="带时区的发布时刻")
-    p.add_argument("--verify-live", action="store_true", help="核对 /f1/ 公网全部动态，失败不登记")
+    p.add_argument("--verify-live", action="store_true", help="保留兼容参数，登记前始终核对公网全部动态")
     args = p.parse_args()
     served = json.loads(args.served.read_bytes())
-    if args.verify_live:
-        verify_live(served)
     count = commit(
         args.memory,
         json.loads(args.run.read_bytes()),

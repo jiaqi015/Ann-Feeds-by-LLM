@@ -85,16 +85,23 @@ def main(argv=None):
     p.add_argument("--brief", required=True)
     p.add_argument("--count", type=int, default=4, choices=range(1, 11))
     p.add_argument("--work", type=Path)
+    p.add_argument("--provider", choices=("codex", "runtime"), default="codex")
     p.add_argument("--model", default="gpt-6.2-sol")
     p.add_argument("--timeout", type=int, default=180)
     args = p.parse_args(argv)
     try:
         if args.out.exists() or args.timeout <= 0:
             raise ValueError("需要新的输出路径及正数超时")
+        if args.provider == "runtime":
+            from anzhu.feed.runtime import RuntimeModel
+
+            model = RuntimeModel(args.timeout, args.work)
+        else:
+            model = CodexModel(args.model, args.timeout, args.work)
         result = build(
             json.loads(args.input.read_text(encoding="utf-8")),
             args.brief,
-            CodexModel(args.model, args.timeout, args.work),
+            model,
             args.count,
         )
         args.out.parent.mkdir(parents=True, exist_ok=True)

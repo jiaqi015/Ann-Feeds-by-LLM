@@ -1,4 +1,4 @@
-import { esc } from './dom.js';
+import { esc, feedCopy, feedText } from './dom.js';
 import { chartHtml } from './charts.js';
 
 export function isKeyPost(p) {
@@ -8,21 +8,21 @@ function houseCard(p) {
   const h = p.house;
   return (
     '<button class="house-card" data-qid="post:' +
-    p.id +
+    esc(p.id) +
     ':detail">' +
     '<span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
     '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
     '<span class="hc-main"><span class="hc-name">' +
-    h.name +
-    (h.status ? ' <span class="hc-badge">' + h.status + '</span>' : '') +
+    feedText(h.name) +
+    (h.status ? ' <span class="hc-badge">' + feedText(h.status) + '</span>' : '') +
     '</span>' +
     '<span class="hc-meta">' +
-    h.meta +
+    feedText(h.meta) +
     '</span></span>' +
     '<span class="hc-price"><b>' +
-    h.price +
+    feedText(h.price) +
     '</b><small>' +
-    (h.unit || '') +
+    feedText(h.unit) +
     '</small></span>' +
     '</button>'
   );
@@ -48,7 +48,7 @@ function renderPostPhoto(post, photo) {
     );
   }
 
-  if (!photo) return '';
+  if (!photo || !/^[\w.-]+\.(?:webp|jpg|jpeg|png)$/i.test(photo.file)) return '';
   const captions = photo.captions
     ? '<figcaption>' +
       photo.captions.map((text) => '<span>' + esc(text) + '</span>').join('') +
@@ -66,7 +66,7 @@ function renderPostPhoto(post, photo) {
 }
 
 function postHeading(title, compact) {
-  return '<h3 class="post-title" title="' + esc(title) + '">' + (compact ? esc(compact) : title) + '</h3>';
+  return '<h3 class="post-title" title="' + feedText(title) + '">' + (compact ? esc(compact) : feedCopy(title)) + '</h3>';
 }
 
 // 部分旧稿把同一份清单既写在导语又画在进度图里。保留完整条目和状态。
@@ -77,7 +77,7 @@ function checklistLead(p) {
     .slice(1)
     .map((s) => s.trim().replace(/。$/, ''));
   if (labels.length !== p.chart.items.length || labels.some((s) => !s)) return '';
-  const items = p.chart.items.map((item, i) => ({ ...item, label: esc(labels[i]) }));
+  const items = p.chart.items.map((item, i) => ({ ...item, label: labels[i] }));
   return chartHtml({ ...p.chart, caption: '', items });
 }
 
@@ -89,9 +89,9 @@ export function renderPost(p, view, read, chatAvailable) {
   const actions = (p.q || [])
     .slice(0, 2)
     .map((a, i) => {
-      const attr = a.act ? ' data-act="' + a.act + '"' : ' data-qid="' + a.qid + '"';
+      const attr = a.act ? ' data-act="' + esc(a.act) + '"' : ' data-qid="' + esc(a.qid) + '"';
       const canAsk = chatAvailable && !a.ask && a.qid === 'post:' + p.id + ':compare';
-      const label = canAsk && a.label === '和我家比' && view.question ? esc(view.question) : a.label;
+      const label = canAsk && a.label === '和我家比' && view.question ? esc(view.question) : feedText(a.label);
       return '<button class="act' + (i === 0 ? ' primary' : '') + '"' + attr + '>' + label + '</button>';
     })
     .join('');
@@ -104,18 +104,18 @@ export function renderPost(p, view, read, chatAvailable) {
       (p.tier === 'hero' ? 'hero' : 'brief') +
       readCls +
       '" data-id="' +
-      p.id +
+      esc(p.id) +
       '">' +
       '<div class="post-meta"><span>' +
-      p.time +
+      feedText(p.time) +
       '</span><span class="pm-kind">' +
-      kind +
+      feedText(kind) +
       '</span></div>' +
       postHeading(p.title, view.heading) +
       '<p class="post-lead">' +
-      p.lead +
+      feedCopy(p.lead) +
       '</p>' +
-      (p.analysis ? '<p class="post-analysis">' + p.analysis + '</p>' : '') +
+      (p.analysis ? '<p class="post-analysis">' + feedCopy(p.analysis) + '</p>' : '') +
       (photo || chartHtml(p.chart)) +
       (p.house ? houseCard(p) : '') +
       '<div class="actions-row">' +
@@ -128,9 +128,9 @@ export function renderPost(p, view, read, chatAvailable) {
   const kind = simulated ? p.kind.replace(/^虚构演练 · /, '') : p.kind;
   const meta =
     '<div class="post-meta"><span>' +
-    p.time +
+    feedText(p.time) +
     '</span><span class="pm-kind">' +
-    kind +
+    feedText(kind) +
     '</span>' +
     (simulated ? '<span class="post-sim">模拟</span>' : '') +
     '</div>';
@@ -138,15 +138,15 @@ export function renderPost(p, view, read, chatAvailable) {
   const figure = photo || (checklist ? '' : chartHtml(p.chart));
   const title = postHeading(p.title, view.heading);
   const body =
-    (checklist || '<p class="post-lead">' + p.lead + (agent && p.analysis ? p.analysis : '') + '</p>') +
-    (!agent && p.analysis ? '<p class="post-analysis">' + p.analysis + '</p>' : '') +
-    (!agent && p.why ? '<p class="post-why">' + p.why + '</p>' : '');
+    (checklist || '<p class="post-lead">' + feedCopy(p.lead) + (agent && p.analysis ? feedCopy(p.analysis) : '') + '</p>') +
+    (!agent && p.analysis ? '<p class="post-analysis">' + feedCopy(p.analysis) + '</p>' : '') +
+    (!agent && p.why ? '<p class="post-why">' + feedCopy(p.why) + '</p>' : '');
   return (
     '<article class="post ' +
     (isKeyPost(p) ? 'hero' : 'brief') +
     readCls +
     '" data-id="' +
-    p.id +
+    esc(p.id) +
     '">' +
     meta +
     title +

@@ -9,6 +9,9 @@ if [ -d "$DATA_DIR" ]; then
   [ -f "$DATA_DIR/state.json" ] || cp "$DIR/backend/data/state.json" "$DATA_DIR/state.json"
 fi
 export ANZU_DATA="$DATA_DIR"
+if [ "$DATA_DIR" = /var/lib/f1-site/data ]; then
+  export ANZU_PUBLIC_ORIGIN="${ANZU_PUBLIC_ORIGIN:-https://keopenday.com}"
+fi
 # 同步 DSH 知识包（数据 + SKILL.md），保留人工维护的 KB 文档
 KB_DIR=/var/lib/f1-site/kb
 if [ -d "$DIR/backend/data/kb" ] && [ -d "$KB_DIR" ]; then

@@ -50,6 +50,18 @@ class Stages(TestCase):
     def setUp(self):
         self.seed = json.loads((ROOT / "examples/feed_agent/f1-mix.json").read_bytes())
 
+    def test_runtime_environment_cli(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from anzhu.feed.environment import main
+
+        with TemporaryDirectory() as folder, patch("anzhu.feed.runtime.RuntimeModel", return_value=EnvironmentModel()):
+            out = Path(folder) / "new.json"
+            args = ["--input", str(ROOT / "examples/feed_agent/f1-mix.json"), "--out", str(out),
+                    "--provider", "runtime", "--brief", "入户", "--count", "1"]
+            self.assertEqual(main(args), 0)
+            self.assertEqual(json.loads(out.read_bytes())["events"][0]["id"], "doorway")
+
     def test_only_environment_then_single_owner_input(self):
         original = deepcopy(self.seed)
         model = EnvironmentModel()

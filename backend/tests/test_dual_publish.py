@@ -40,3 +40,21 @@ def test_remote_tag_must_point_to_same_commit(monkeypatch):
     with pytest.raises(SystemExit, match="GitHub commit mismatch"):
         publish.publish_github({"release": "rel-12345678", "marker": {"commit": commit}})
     git.assert_any_call("push", "--atomic", "--no-follow-tags", "origin", commit + ":refs/heads/main", commit + ":" + tag)
+
+def test_receipt_exists_before_jd_switch_and_survives_lost_response(tmp_path, monkeypatch):
+    marker = {"commit": "a" * 40}
+    pending = tmp_path / "pending.json"
+    monkeypatch.setattr(publish, "remote", lambda _: "/srv/f1-site/releases/rel-previous")
+    receipt = publish.prepare(pending, marker)
+    assert json.loads(pending.read_text()) == receipt
+    assert receipt["marker"] == marker
+    assert receipt["release"] != "rel-previous"
+    monkeypatch.setattr(publish, "repo_check", lambda: marker["commit"])
+    finish = Mock()
+    monkeypatch.setattr(publish, "finish", finish)
+    with pytest.raises(SystemExit, match="previous build"):
+        publish.publish(Mock(resume=True), pending)
+    finish.assert_not_called()
+    monkeypatch.setattr(publish, "remote", lambda _: "/srv/f1-site/releases/" + receipt["release"])
+    publish.publish(Mock(resume=True), pending)
+    finish.assert_called_once_with(pending)

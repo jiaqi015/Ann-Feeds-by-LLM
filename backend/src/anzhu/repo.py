@@ -54,9 +54,22 @@ def update(state: dict[str, Any], edit: Callable[[dict[str, Any]], Any]) -> Any:
         return result
 
 
+class DamagedState(ValueError):
+    pass
+
+
 def load_state() -> dict[str, Any]:
     try:
         with open(_path("state.json"), encoding="utf-8") as f:
-            return json.load(f)
+            state = json.load(f)
+        if not isinstance(state, dict):
+            raise DamagedState("state.json must contain an object")
+        for key, kind in (("profile", list), ("tasks", list), ("reads", list),
+                          ("floor", dict), ("prefs", dict)):
+            if key in state and not isinstance(state[key], kind):
+                raise DamagedState(f"Invalid state field {key}")
+        return state
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise DamagedState("Invalid state.json") from exc
     except FileNotFoundError:
         return {}

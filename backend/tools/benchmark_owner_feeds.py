@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from anzhu.domain.schema import SCHEMA_VERSION
 from anzhu.feed.checkpoints import ReplayModel
 from anzhu.feed.editorial import Exclusion, deliberately_skipped
-from anzhu.feed.ledger import commit
+from anzhu.feed.ledger import record_snapshot
 from anzhu.feed.mix import project
 from anzhu.feed.model import CodexModel
 from anzhu.feed.production import NoUpdate, produce
@@ -50,7 +50,7 @@ def check(run, source, owner):
         view = project({"schema_version": SCHEMA_VERSION, "posts": []}, run, owner)
         with TemporaryDirectory() as tmp:
             args = (Path(tmp) / "history.json", run, view, owner, run["as_of"])
-            if commit(*args) != len(approved) or commit(*args) != 0:
+            if record_snapshot(*args) != len(approved) or record_snapshot(*args) != 0:
                 raise ValueError("重复回读产生额外记录")
     return {
         "input": len(source["events"]),

@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,18 @@ def publish_github(receipt):
     print("GitHub verified", commit, tag, flush=True)
 
 
+def prepare(pending, marker):
+    receipt = {"release": "rel-" + secrets.token_hex(4), "marker": marker,
+               "previous": remote("readlink -f " + CURRENT)}
+    scratch = pending.with_suffix(".tmp")
+    with scratch.open("w") as stream:
+        json.dump(receipt, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    scratch.replace(pending)
+    return receipt
+
+
 def finish(pending):
     receipt = json.loads(pending.read_text())
     verify(receipt)
@@ -91,7 +104,11 @@ def publish(args, pending):
     commit = repo_check()
     if args.resume:
         require(pending.exists(), "No pending release")
-        require(json.loads(pending.read_text())["marker"]["commit"] == commit, "Check out the pending commit first")
+        receipt = json.loads(pending.read_text())
+        require(receipt["marker"]["commit"] == commit, "Check out the pending commit first")
+        if receipt.get("previous") and remote("readlink -f " + CURRENT) == receipt["previous"]:
+            raise SystemExit("JD still points to the previous build. Confirm no switch is in progress "
+                             "before archiving the pending receipt and retrying.")
         finish(pending)
         return
     require(not pending.exists(), "Use --resume for the pending release")
@@ -126,15 +143,12 @@ def publish(args, pending):
         if args.check:
             return
         require(git("rev-parse", "HEAD") == commit, "Local commit changed")
-        env = {**os.environ, "F1_EXPECTED_CONTENT_SHA256": current,
+        receipt = prepare(pending, marker)
+        env = {**os.environ, "F1_RELEASE_NAME": receipt["release"], "F1_EXPECTED_CONTENT_SHA256": current,
                "F1_KEEP_CONTENT": "0" if args.content else "1", "F1_HEALTH_PATH": "/api/health"}
         log = output("bash", "deploy/deploy-f1.sh", "service", candidate, cwd=work, env=env)
         match = re.search(r"^current=/srv/f1-site/releases/(rel-[a-zA-Z0-9]{8})$", log, re.M)
-        require(match, "Missing JD receipt")
-        receipt = {"release": match[1], "marker": marker}
-        scratch = pending.with_suffix(".tmp")
-        scratch.write_text(json.dumps(receipt) + "\n")
-        scratch.replace(pending)
+        require(match and match[1] == receipt["release"], "Wrong or missing JD receipt")
         finish(pending)
 
 

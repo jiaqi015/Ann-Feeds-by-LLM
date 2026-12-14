@@ -2,6 +2,10 @@ import { $, $$, esc } from './dom.js';
 import { isKeyPost, renderPost } from './cards.js';
 import { api } from './api.js';
 
+function swatch(color) {
+  return /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color) ? color : 'transparent';
+}
+
 export function createFeed(boot, state) {
   const { posts: POSTS, display = {} } = boot;
   const HOUSE_OF = boot.house_of || {};
@@ -54,17 +58,17 @@ export function createFeed(boot, state) {
         HOUSES.map(
           (h) =>
             '<button class="hh" data-house-filter="' +
-            h.key +
+            esc(h.key) +
             '">' +
             '<span class="hh-av" style="--c1:' +
-            h.c1 +
+            swatch(h.c1) +
             ';--c2:' +
-            h.c2 +
+            swatch(h.c2) +
             '">' +
-            h.short +
+            esc(h.short) +
             '</span>' +
             '<span class="hh-label">' +
-            h.label +
+            esc(h.label) +
             '</span></button>',
         ).join('');
     }

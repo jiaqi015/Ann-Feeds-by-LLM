@@ -18,7 +18,13 @@ ssh jd-openclaw 'set -eu
     if printf "%s\n" "$dump" | grep -Eq "location[[:space:]]+([^ {]+[[:space:]]+)?/f1(/|[[:space:]{])"; then echo "/f1 路由已占用"; exit 1; fi
     test ! -e /srv/f1-site/current || { echo "已有版本指针，请确认归属"; exit 1; }
   fi'
-REL=$(ssh jd-openclaw 'set -eu; install -d -m 755 /srv/f1-site/releases; mktemp -d /srv/f1-site/releases/rel-XXXXXXXX')
+if [[ -n "${F1_RELEASE_NAME:-}" ]]; then
+  [[ "$F1_RELEASE_NAME" =~ ^rel-[A-Za-z0-9]{8}$ ]]
+  REL="/srv/f1-site/releases/$F1_RELEASE_NAME"
+  ssh jd-openclaw "mkdir -m 755 '$REL'"
+else
+  REL=$(ssh jd-openclaw 'set -eu; install -d -m 755 /srv/f1-site/releases; mktemp -d /srv/f1-site/releases/rel-XXXXXXXX')
+fi
 [[ "$REL" =~ ^/srv/f1-site/releases/rel-[A-Za-z0-9]{8}$ ]]
 ( cd "$WEB_DIR" && COPYFILE_DISABLE=1 tar --no-xattrs -cf - . ) | ssh -o BatchMode=yes jd-openclaw "tar -C '$REL' -xf -"
 ssh jd-openclaw "chmod 755 '$REL'"

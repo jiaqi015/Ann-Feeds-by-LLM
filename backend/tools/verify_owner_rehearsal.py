@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from anzhu.domain.schema import SCHEMA_VERSION
 from anzhu.feed.context import resolve_events
 from anzhu.feed.history import filter_delivered_events
-from anzhu.feed.ledger import commit
+from anzhu.feed.ledger import record_snapshot
 from anzhu.feed.memory import apply_memory
 from anzhu.feed.mix import project, verify_inputs
 
@@ -36,8 +36,8 @@ def verify(run):
         print("首条", first["title"], first["recommendation"]["reason"])
         for eid, row in run["editorial_plans"].items():
             print("选用" if row.get("selected", row.get("publish")) else "搁置", eid, row["reason"])
-        n = commit(memory, run, readback, owner, src["as_of"])
-        if n != len(cards) or commit(memory, run, readback, owner, src["as_of"]) != 0:
+        n = record_snapshot(memory, run, readback, owner, src["as_of"])
+        if n != len(cards) or record_snapshot(memory, run, readback, owner, src["as_of"]) != 0:
             raise ValueError("登记不一致")
 
         def remaining(data):

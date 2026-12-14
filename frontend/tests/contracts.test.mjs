@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bootstrap, conversation } from '../src/api.js';
+import { chartHtml } from '../src/charts.js';
 import { renderPost } from '../src/cards.js';
 
 test('initial data and API fallback use the same contract', async (t) => {
@@ -102,5 +103,31 @@ test('feed text and relevance stay visible without a disclosure control', () => 
     const html = renderPost(post, {}, false, false);
     assert.match(html, /提供助餐。<\/p><p class="post-analysis">向街道核实。<\/p><p class="post-why">就近咨询。/);
     assert.doesNotMatch(html, /<details|<summary/);
+  }
+});
+
+test('only paired editorial bold survives, with no double escaping of stored entities', () => {
+  const raw = '<em title="sample">demo</em>';
+  const post = {
+    id: 'entry" sample="test', time: raw, title: raw, kind: raw, lead: '<b>重点 &amp; 详情</b>' + raw,
+    analysis: '<b class="extra">text</b>', why: raw, tier: 'brief',
+    house: { name: raw, meta: raw, price: raw, unit: raw, status: raw },
+    q: [{ qid: raw, label: raw }],
+  };
+  for (const meta of [{}, { format_version: 'decision-feed-v1' }]) {
+    const html = renderPost({ ...post, meta }, {}, false, true);
+    assert.match(html, /<b>重点 &amp; 详情<\/b>/);
+    assert.doesNotMatch(html, /<em|<b class="extra"| sample="test"|&amp;amp;/);
+    assert.match(html, /&lt;em/);
+  }
+  for (const chart of [
+    { type: 'vs', sides: [{ label: raw, value: raw, sub: raw }] },
+    { type: 'progress', items: [{ label: raw, value: raw }] },
+    { type: 'quote', items: [{ display: raw }] },
+    { type: 'timeline', items: [[raw, raw]] },
+    { type: 'steps', points: [[raw, raw]] },
+    { type: 'spark', points: [1, 2], labels: [raw, raw] },
+  ]) {
+    assert.doesNotMatch(chartHtml({ ...chart, caption: raw, note: raw }), /<em/);
   }
 });

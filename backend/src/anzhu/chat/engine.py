@@ -66,6 +66,16 @@ _OPENING_ACTIVITY_COUNT = re.compile(
 TextSink = Callable[[str], None]
 
 
+def _number_checks(ctx, data, evidence=""):
+    trusted = ctx["fact_numbers"] | ctx["owner_numbers"] | _nums(presentation.INLINE.sub("", evidence))
+    numbers = _nums(presentation.plain(data))
+    return {
+        "unverified_numbers": sorted(numbers - trusted - {str(i) for i in range(1, 13)}),
+        "card_copy_numbers": sorted((numbers & ctx["card_numbers"]) - trusted),
+        "number_source": "facts" if numbers and numbers <= trusted else "mixed",
+    }
+
+
 class IncompleteModelReply(InterruptedError):
     def __init__(self, raw: str):
         super().__init__("model stream ended before the answer was complete")
@@ -247,11 +257,6 @@ class Engine:
             self._log(question, post_id, intent, out)
             return out
         steps, sources, cites = presentation.render(reg, data)
-        # 可信数字 = 事实块 + 业主自填状态；卡片正文属于演示文案，不再自动放行。
-        trusted = ctx.get("fact_numbers", set()) | ctx.get("owner_numbers", set())
-        answer_nums = _nums(presentation.plain(data))
-        unverified = sorted(answer_nums - trusted - {str(i) for i in range(1, 13)})
-        card_hits = sorted(answer_nums & ctx.get("card_numbers", set()) - trusted)
         asked = {turn["text"] for turn in history if turn.get("role") == "user"}
         chips = [
             {"label": row.get("label") or row["ask"], "ask": row["ask"]}
@@ -282,9 +287,7 @@ class Engine:
                 "cites": len(cites),
                 "owner_guide": ctx["used"]["owner_guide"],
                 "scenario_refs": ctx["used"]["scenario_refs"],
-                "unverified_numbers": unverified,
-                "card_copy_numbers": card_hits,
-                "number_source": "facts" if answer_nums and answer_nums <= trusted else "mixed",
+                **_number_checks(ctx, data),
                 "latency_ms": int((time.time() - t0) * 1000),
                 "context_sources": ["openhouse"] if oh_sources else [],
                 "opening_ms": ctx["used"].get("opening_ms"),
@@ -442,6 +445,11 @@ class Engine:
                 "tools": res["tools"],
                 "usage": res.get("usage") or {},
                 "model_synthesis": bool(synthesis),
+                **_number_checks(ctx, {"answer": synthesis or answer},
+                                 answer if record_keys else "\n".join(
+                                     fact_line(ref[2:]) for ref in cites
+                                     if ref.startswith("F:") and ref[2:] in reg.facts
+                                 )),
                 "owner_guide": ctx["used"]["owner_guide"],
                 "history_turns": ctx["used"]["history"],
                 "scenario_refs": ctx["used"]["scenario_refs"],

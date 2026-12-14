@@ -408,6 +408,16 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(first["messages"], retry["messages"])
         self.assertEqual(retry["thinking"], {"type": "disabled"})
 
+    def test_both_lookup_routes_flag_unsubstantiated_numbers(self):
+        dsh = Mock(profile="anzhu")
+        dsh.ask.return_value = {"ok": True, "tools": ["read"], "text": "待核实。[F:mine_fields_missing]"}
+        engine = Engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
+        for route in ("", "dsh"):
+            with patch.object(engine, "_model_text", return_value="未经证实的数值 98765。"):
+                result = engine.reply("查我家档案，电梯核实了吗？", engine=route, on_text=lambda _: None)
+            self.assertEqual(result["meta"]["engine"], route or "owner_record")
+            self.assertIn("98765", result["meta"]["unverified_numbers"])
+
     def test_owner_field_lookup_keeps_other_homes_and_projects_out(self):
         self.assertEqual(owner_record_keys("核对我家档案的建成年代和套内面积"), ["mine_fields_missing"])
         for query in ("核对那套房的电梯", "查我家加装电梯立项记录", "我家电梯核实后怎么跟那套对比",

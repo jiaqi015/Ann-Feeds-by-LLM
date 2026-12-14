@@ -1,4 +1,4 @@
-import { esc } from './dom.js';
+import { feedText } from './dom.js';
 
 function chartQuantity(text, funnel) {
   const match = String(text)
@@ -47,11 +47,11 @@ function chartMetrics(items, funnel) {
           '<div class="c-meter-row' +
           (track ? '' : ' only-value') +
           '"><span class="c-meter-label">' +
-          esc(item.label) +
+          feedText(item.label) +
           '</span>' +
           track +
           '<span class="c-meter-value">' +
-          esc(display) +
+          feedText(display) +
           '</span></div>'
         );
       })
@@ -77,7 +77,7 @@ function chartRatio(c) {
       '</div><div class="c-composition-labels">' +
       segments
         .map(
-          (item) => '<div><strong>' + esc(item.pct) + '%</strong><span>' + esc(item.label) + '</span></div>',
+          (item) => '<div><strong>' + feedText(item.pct) + '%</strong><span>' + feedText(item.label) + '</span></div>',
         )
         .join('') +
       '</div></div>'
@@ -92,9 +92,9 @@ function chartRatio(c) {
     : '';
   return (
     '<div class="c-ratio"><div><strong>' +
-    esc(value) +
+    feedText(value) +
     '</strong>' +
-    (c.label && !String(c.caption || '').includes(c.label) ? '<span>' + esc(c.label) + '</span>' : '') +
+    (c.label && !String(c.caption || '').includes(c.label) ? '<span>' + feedText(c.label) + '</span>' : '') +
     '</div>' +
     track +
     '</div>'
@@ -104,7 +104,7 @@ function chartRatio(c) {
 // Structured, validated facts only. Layout stays local, the writer never supplies HTML.
 function ownerFigure(c) {
   const rows = c.items;
-  if (c.type === 'quote') return '<blockquote class="buyer-voice">' + rows[0].display + '</blockquote>';
+  if (c.type === 'quote') return '<blockquote class="buyer-voice">' + feedText(rows[0].display) + '</blockquote>';
   if (c.type === 'week') {
     return (
       '<div class="open-week">' +
@@ -112,12 +112,12 @@ function ownerFigure(c) {
         .map(
           (group, i) =>
             '<div><b>' +
-            rows[i].label +
+            feedText(rows[i].label) +
             '</b><section>' +
             group
               .map(
                 ([day, start, end]) =>
-                  '<span>' + esc(day) + ' <time>' + esc(start) + ' – ' + esc(end) + '</time></span>',
+                  '<span>' + feedText(day) + ' <time>' + feedText(start) + ' – ' + feedText(end) + '</time></span>',
               )
               .join('') +
             '</section></div>',
@@ -129,9 +129,9 @@ function ownerFigure(c) {
   if (c.type === 'gap') {
     const node = (i) =>
       '<div><b>' +
-      esc(c.dates[i].slice(5).replace('-', '.')) +
+      feedText(c.dates[i].slice(5).replace('-', '.')) +
       '</b><span>' +
-      rows[i].label +
+      feedText(rows[i].label) +
       '</span></div>';
     return (
       '<div class="handoff">' +
@@ -159,7 +159,7 @@ function ownerFigure(c) {
     '<div class="furniture">' +
     rows
       .map(
-        (row) => '<div>' + icon(row.label) + '<span>' + row.label + '<b>' + row.display + '</b></span></div>',
+        (row) => '<div>' + icon(row.label) + '<span>' + feedText(row.label) + '<b>' + feedText(row.display) + '</b></span></div>',
       )
       .join('') +
     '</div>'
@@ -182,12 +182,12 @@ export function chartHtml(c) {
             '<div class="c-vs-side' +
             (sd.hl ? ' hl' : '') +
             '"><span class="c-vs-k">' +
-            sd.label +
+            feedText(sd.label) +
             '</span>' +
             '<span class="c-vs-v">' +
-            sd.value +
+            feedText(sd.value) +
             '</span>' +
-            (sd.sub ? '<span class="c-vs-s">' + sd.sub + '</span>' : '') +
+            (sd.sub ? '<span class="c-vs-s">' + feedText(sd.sub) + '</span>' : '') +
             '</div>',
         )
         .join('') +
@@ -203,9 +203,9 @@ export function chartHtml(c) {
             '<li class="c-step' +
             (i === c.points.length - 1 ? ' now' : '') +
             '"><span class="c-step-d">' +
-            pt[0] +
+            feedText(pt[0]) +
             '</span><b>' +
-            pt[1] +
+            feedText(pt[1]) +
             '</b></li>',
         )
         .join('') +
@@ -237,11 +237,11 @@ export function chartHtml(c) {
       '" r="3" fill="#376dcc"/>' +
       '</svg>' +
       '<div class="c-spark-x"><span>' +
-      c.labels[0] +
+      feedText(c.labels[0]) +
       '</span><span class="c-spark-range">' +
       (low === high ? low : low + '–' + high) +
       '</span><span>' +
-      c.labels[c.labels.length - 1] +
+      feedText(c.labels[c.labels.length - 1]) +
       '</span></div>';
   } else if (c.type === 'band') {
     const span = c.max - c.min || 1;
@@ -265,16 +265,16 @@ export function chartHtml(c) {
     const height = (Math.max(1, ...stack.values()) + 2) * 6;
     body =
       '<div class="c-band">' +
-      (c.me !== undefined && c.meLabel ? '<div class="c-band-focus">' + esc(c.meLabel) + '</div>' : '') +
+      (c.me !== undefined && c.meLabel ? '<div class="c-band-focus">' + feedText(c.meLabel) + '</div>' : '') +
       '<div class="c-band-track" aria-hidden="true" style="height:' +
       height +
       'px">' +
       dots +
       (c.me !== undefined ? '<span class="c-band-me" style="left:' + x(c.me) + '"></span>' : '') +
       '</div><div class="c-band-x"><span>' +
-      esc(chartEdgeLabel(c.minLabel, c.min)) +
+      feedText(chartEdgeLabel(c.minLabel, c.min)) +
       '</span><span>' +
-      esc(chartEdgeLabel(c.maxLabel, c.max)) +
+      feedText(chartEdgeLabel(c.maxLabel, c.max)) +
       '</span></div></div>';
   } else if (c.type === 'progress') {
     body =
@@ -286,9 +286,9 @@ export function chartHtml(c) {
             (it.done ? ' on' : '') +
             '"></span>' +
             '<span class="c-prog-t">' +
-            it.label +
+            feedText(it.label) +
             '</span>' +
-            (it.value ? '<span class="c-prog-v">' + it.value + '</span>' : '') +
+            (it.value ? '<span class="c-prog-v">' + feedText(it.value) + '</span>' : '') +
             '</div>',
         )
         .join('') +
@@ -300,9 +300,9 @@ export function chartHtml(c) {
         .map(
           (it) =>
             '<div class="c-tl-row"><span class="c-tl-d">' +
-            it[0] +
+            feedText(it[0]) +
             '</span><span class="c-tl-t">' +
-            it[1] +
+            feedText(it[1]) +
             '</span></div>',
         )
         .join('') +
@@ -312,11 +312,11 @@ export function chartHtml(c) {
   }
   return (
     '<div class="chart chart-' +
-    c.type +
+    feedText(c.type) +
     '">' +
-    (c.caption ? '<div class="chart-cap">' + c.caption + '</div>' : '') +
+    (c.caption ? '<div class="chart-cap">' + feedText(c.caption) + '</div>' : '') +
     body +
-    (c.note ? '<div class="chart-note">' + c.note + '</div>' : '') +
+    (c.note ? '<div class="chart-note">' + feedText(c.note) + '</div>' : '') +
     '</div>'
   );
 }

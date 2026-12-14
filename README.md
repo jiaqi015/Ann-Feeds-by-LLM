@@ -146,9 +146,11 @@ python3 deploy/build_release.py --content backend/data/content.json --output "$c
 
 1. 校验 Git 远端、提交关系和工作区，扫描敏感文件，从提交快照运行测试。默认在临时目录读取京东当前动态，只有显式传入已验收的 `content.json` 才更新内容。
 2. 在京东发布锁内复核原动态库摘要，切换服务后核对版本、页面、模型状态与公网全部动态。每个版本根目录的 `build.json` 记录提交号、动态库和卡片列表的 SHA-256。
-3. 向私有仓库原子推送 main 和 `jd-rel-XXXXXXXX` 标签，回读验证两者均指向该提交。GitHub Actions 执行离线测试，不持有生产密钥。
+3. 向 GitHub 仓库原子推送 main 和 `jd-rel-XXXXXXXX` 标签，回读验证两者均指向该提交。GitHub Actions 执行离线测试，不持有生产密钥。
 
-两端无法共用一次原子事务。京东返回成功回执后，若公网检查或 GitHub 推送失败，保留本地回执，修复后执行 `bash deploy-to-f1.sh --resume`。它会重新核验京东版本，只补发 GitHub。若上传过程中连接中断且未取得回执，先核实京东 current 与 build.json。需要回退代码时在 main 创建恢复提交，再按同一流程发布，保留线上数据和历史。
+上传前把预定版本、原版本和构建摘要写入本地 Git 目录的 ann-publish.json。京东已切换但回执丢失或 GitHub 推送失败时，执行 `bash deploy-to-f1.sh --resume`。它会核实线上版本及内容，只补发 GitHub。若京东仍为原版本，先确认远端没有发布进程，再归档待处理回执并重新发布。回退代码通过 main 上的恢复提交和同一发布流程完成。
+
+运行 `anzhu.feed.ledger` 登记实际交付时始终核对公网动态，旧的 `--verify-live` 参数可省略。离线演练工具单独以临时文件验证快照。独立环境扩写命令也支持 `--provider runtime`，使用服务配置的模型。
 
 ## 在线接口
 

@@ -13,10 +13,17 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import threading
+import json
+from http.client import HTTPConnection
+from pathlib import Path
+from unittest.mock import patch
+from collections import defaultdict, deque
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from anzhu.api import server
 from anzhu.chat import context as ctxmod  # noqa: E402
 from anzhu.domain.schema import validate_post  # noqa: E402
 
@@ -64,38 +71,91 @@ class NumberSourceTests(unittest.TestCase):
             self.assertNotIn(fake, trusted, f"{fake} 不应进入可信集合")
 
 
-class RateLimitKeyTests(unittest.TestCase):
-    """限流键不能被客户端头伪造。"""
+class HttpGuardTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        (root / "static").mkdir()
+        (root / "static/index.html").write_text("<html>home</html>")
+        (root / "outside.txt").write_text("private")
+        self.state = root / "state.json"
+        for overrides in (
+            patch.multiple(server, STATIC_DIR=str(root / "static"), STATE={}, STATE_DAMAGED=False, CONTENT={}, ENGINE=None,
+                           TRUSTED_PROXY_HOPS=0, RATE_LIMIT=1, WRITE_TOKEN="", PUBLIC_ORIGIN="",
+                           _hits=defaultdict(deque)),
+            patch.object(server.repo, "DATA_DIR", str(root)),
+        ):
+            overrides.start()
+            self.addCleanup(overrides.stop)
+        http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.address = http.server_address
+        self.origin = "http://%s:%d" % self.address
+        worker = threading.Thread(target=http.serve_forever, args=(0.02,), daemon=True)
+        worker.start()
+        self.addCleanup(http.server_close)
+        self.addCleanup(worker.join, 2)
+        self.addCleanup(http.shutdown)
 
-    def _key(self, headers, peer="203.0.113.9", hops=0):
-        # 复刻 server.Handler._client_key 的取值逻辑
-        if hops <= 0:
-            return peer
-        chain = [x.strip() for x in (headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
-        return chain[-hops] if len(chain) >= hops else peer
+    def request(self, method, path, origins=(), **headers):
+        conn = HTTPConnection(*self.address, timeout=3)
+        try:
+            body = json.dumps({"title": "test", "text": "test"}).encode()
+            conn.putrequest(method, path, skip_host="Host" in headers)
+            for origin in origins:
+                conn.putheader("Origin", origin)
+            for key, value in headers.items():
+                conn.putheader(key, value)
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Length", str(len(body)))
+            conn.endheaders(body)
+            response = conn.getresponse()
+            response.read()
+            return response.status
+        finally:
+            conn.close()
 
-    def test_spoofed_header_is_ignored_by_default(self):
-        a = self._key({"X-Forwarded-For": "1.1.1.1"})
-        b = self._key({"X-Forwarded-For": "2.2.2.2"})
-        self.assertEqual(a, b, "默认配置下伪造 XFF 不应改变限流键")
+    def test_rejected_writes_leave_state_untouched(self):
+        for origins in ([], [""], ["null"], ["https://other.example"], [self.origin, self.origin],
+                        [self.origin.replace("http:", "https:")]):
+            for method, path in (("POST", "/api/tasks"), ("POST", "/api/prefs"),
+                                 ("PATCH", "/api/profile/0"), ("PATCH", "/api/tasks/test")):
+                self.assertEqual(self.request(method, path, origins), 403)
+        self.assertFalse(self.state.exists())
+        self.assertEqual(server.STATE, {})
+        self.assertEqual(self.request("POST", "/api/tasks", [self.origin]), 200)
+        self.assertEqual(len(json.loads(self.state.read_bytes())["tasks"]), 1)
 
-    def test_header_used_only_when_proxy_trusted(self):
-        a = self._key({"X-Forwarded-For": "1.1.1.1"}, hops=1)
-        b = self._key({"X-Forwarded-For": "2.2.2.2"}, hops=1)
-        self.assertNotEqual(a, b, "显式信任代理时才应按 XFF 区分")
+    def test_corrupt_state_is_never_replaced_with_an_empty_profile(self):
+        for raw in (b"{", b"[]", b'{"tasks": "invalid"}', b"\xff"):
+            self.state.write_bytes(raw)
+            server.STATE, server.STATE_DAMAGED = server.load_site_state()
+            self.assertEqual(self.request("GET", "/"), 200)
+            self.assertEqual(self.request("GET", "/api/health"), 503)
+            self.assertEqual(self.request("POST", "/api/tasks", [self.origin]), 503)
+            self.assertEqual(self.state.read_bytes(), raw)
 
+    def test_proxy_origin_and_token(self):
+        server.PUBLIC_ORIGIN = "https://app.example"
+        server.WRITE_TOKEN = "unit-test"
+        headers = {"Host": "app.example", "X-Anzu-Token": "unit-test"}
+        self.assertEqual(self.request("POST", "/api/tasks", ["null"], **headers), 403)
+        self.assertEqual(self.request("POST", "/api/tasks", ["http://app.example"], **headers), 403)
+        self.assertEqual(self.request("POST", "/api/tasks", [server.PUBLIC_ORIGIN], Host="app.example"), 401)
+        self.assertEqual(self.request("POST", "/api/tasks", **headers), 200)
+        self.assertEqual(self.request("POST", "/api/tasks", [server.PUBLIC_ORIGIN], **headers), 200)
 
-class StaticPathTests(unittest.TestCase):
-    """静态托管不能逃出静态目录。"""
+    def test_limiter_uses_configured_peer(self):
+        for hops, status in ((0, 429), (1, 200)):
+            server.TRUSTED_PROXY_HOPS = hops
+            server._hits.clear()
+            for addr, expected in (("192.0.2.1", 200), ("192.0.2.2", status)):
+                self.assertEqual(self.request("POST", "/api/conversation", [self.origin],
+                                              **{"X-Forwarded-For": addr}), expected)
 
-    def test_containment_check(self):
-        from pathlib import Path
-        root = Path(tempfile.mkdtemp()).resolve()
-        (root / "index.html").write_text("ok", encoding="utf-8")
-        inside = (root / "index.html").resolve()
-        outside = (root / ".." / "secret.txt").resolve()
-        self.assertTrue(root == inside or root in inside.parents)
-        self.assertFalse(root == outside or root in outside.parents)
+    def test_static_files_stay_inside_root(self):
+        self.assertEqual(self.request("GET", "/index.html"), 200)
+        self.assertEqual(self.request("GET", "/../outside.txt"), 403)
 
 
 class MixOrderTests(unittest.TestCase):
