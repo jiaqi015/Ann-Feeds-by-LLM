@@ -1,10 +1,12 @@
 """Check the evidence actually shown to an owner, independently of model judgement."""
 
+import re
 from enum import Enum
 
 from anzhu.feed.presentation import check_questions, with_calendar_math
 from anzhu.feed.revisions import finding, heading_width
 from anzhu.feed.validation import FIELDS, check_draft
+from anzhu.property.events import PropertyRelation
 
 
 def evidence_use(draft, ctx):
@@ -19,7 +21,7 @@ def evidence_use(draft, ctx):
 
     for key in FIELDS:
         note(key, draft[key]["facts"])
-    for index, q in enumerate(draft["questions"], 1):
+    for index, q in enumerate(draft.get("questions", []), 1):
         note(f"q{index}", q["answer"]["facts"])
     if draft.get("comparison") and ctx.comparison:
         note("visual", [ctx.comparison[k]["id"] for k in ("before", "after")])
@@ -39,11 +41,42 @@ def visible_evidence(used, ctx):
     return visible | {base for ref in visible for base in ctx.facts.get(ref, {}).get("basis", [])}
 
 
+_ASK_SELLER = re.compile(
+    r"(?:^|[，。；！？]|建议你|我该|我要|我先|前|怎么|如何|你)(?:可以|需要)?(?:先|再)?(?:帮您|帮你)?"
+    r"(?:(?:问问?|告诉|回应|回复)业主|找业主确认|[跟向和]业主(?:确认|核实|商量))"
+)
+
+
+def decision_issues(draft, ctx):
+    """Check advice addressed to the seller and answers that repeat a visible passage."""
+    if ctx.relation is PropertyRelation.HOME:
+        fields = {"analysis": [draft["analysis"]["text"]]}
+        for i, q in enumerate(draft["questions"], 1):
+            fields[f"q{i}"] = [q.get("label", ""), q["question"], q["answer"]["text"]]
+        for field, parts in fields.items():
+            if any(_ASK_SELLER.search(re.sub(r"“[^”]*”|「[^」]*」", "", text)) for text in parts):
+                yield finding(field, "decision", "读者就是卖家，分清他要做的选择和需要向谁核实的条件。")
+
+    def prose(text):
+        return re.sub(r"\s", "", text).rstrip("。！？")
+
+    seen = {prose(draft[key]["text"]) for key in ("lead", "analysis")}
+    for i, question in enumerate(draft["questions"], 1):
+        answer = prose(question["answer"]["text"])
+        if len(answer) >= 12 and answer in seen:
+            if i == 1:
+                yield finding("q1", "decision", "首答照搬卡面，补充一个会改变做法的条件或可直接发送的话。")
+            else:
+                yield finding("questions", "decision", "第二答重复已有内容，没有独立问题时只保留首问并填 single_reason。")
+        seen.add(answer)
+
+
 def inspect_draft(draft, ctx, *, locked=False):
     ctx = with_calendar_math(ctx)
     issues = []
     check_draft(draft, ctx, publishing=True, findings=issues)
     issues.extend(finding("questions", "decision", msg) for msg in check_questions(draft))
+    issues.extend(decision_issues(draft, ctx))
     if not locked and heading_width(draft["title"]["text"]) > 19.5:
         issues.append(
             finding("title", "readability", "标题超过一行，保留主体和变化，把范围数字放到摘要。")

@@ -14,7 +14,7 @@ from anzhu.feed.contracts import VISUAL_CHOICE, matches
 from anzhu.feed.presentation import with_calendar_math
 from anzhu.feed.production import produce
 from anzhu.feed.review import review_batch, revise
-from anzhu.feed.revisions import finding, heading_width, patch, visual_fields
+from anzhu.feed.revisions import clean_inline_references, finding, heading_width, patch, visual_fields
 from anzhu.feed.validation import check_claim, check_draft, check_graphic
 from test_feed_agent import INPUT, ModelDouble
 
@@ -68,16 +68,28 @@ class RevisionTests(TestCase):
         self.assertEqual(repaired, snapshot)
         self.assertEqual(self.row["questions"][1], snapshot["questions"][0])
 
+    def test_generated_references_stay_in_metadata(self):
+        self.ctx.facts.update(f1={"display": "已约"}, f2={"display": "待定"})
+        answer = self.row["questions"][0]["answer"]
+        answer.update(text="有预约（f1），待回复（f1、f2）。保留（东门）和（f3）。", facts=["f1", "f2"])
+        self.row["lead"].update(text="锁定文案（f1）", facts=["f1"])
+        clean_inline_references(self.row, self.ctx, locked=True)
+        self.assertEqual(answer["text"], "有预约，待回复。保留（东门）和（f3）。")
+        self.assertEqual(answer["facts"], ["f1", "f2"])
+        self.assertEqual(self.row["lead"]["text"], "锁定文案（f1）")
+
     def test_repair_budget_deducts_the_locked_paragraph_without_trimming_it(self):
         model = Mock()
         model.ask.return_value = {self.key: {"analysis": self.row["analysis"]}}
         lead = self.row["lead"]["text"]
+        self.row["analysis"]["text"] = "字" * (144 - len(lead))
         result = revise(
             model, "rewrite", {self.key: {}}, {self.key: self.row},
             {self.key: [finding("analysis", "readability", "摘要与解读超长")]}, {self.key: []},
         )
         task = model.ask.call_args.args[2]["tasks"][self.key]
         self.assertEqual(task["正文剩余字数"], 140 - len(lead))
+        self.assertIn("至少删 4 字", task["精简要求"])
         self.assertEqual(result[self.key]["lead"]["text"], lead)
 
     def test_editor_cannot_rewrite_the_title_while_fixing_a_button(self):

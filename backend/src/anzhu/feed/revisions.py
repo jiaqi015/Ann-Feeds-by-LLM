@@ -32,6 +32,27 @@ def fields_for(issues, draft):
     return sorted(targets)
 
 
+def revision_budget(draft, fields, limit):
+    """Reserve space for immutable copy and give an overlong field a shorter writing target."""
+    budget = {}
+    if "analysis" in fields or "lead" in fields:
+        locked = sum(len(draft[k]["text"].strip()) for k in ("lead", "analysis") if k not in fields)
+        budget["正文剩余字数"] = max(0, limit - locked)
+        body = [k for k in ("lead", "analysis") if k in fields]
+        if len(body) == 1:
+            key = body[0]
+            size = len(draft[key]["text"].strip())
+            cap = min(100 if key == "lead" else 150, max(0, limit - locked))
+            if size > cap:
+                target = min(45 if key == "lead" else 55, max(1, cap * 3 // 4))
+                budget["精简要求"] = (
+                    f"{key} 现在 {size} 字，上限 {cap} 字，至少删 {size - cap} 字。"
+                    f"重写成约 {target} 字的一句话。只留关键条件和取舍。"
+                    "不要保留问答里的整句对话，也不要重复锁定段落。不得原样提交。"
+                )
+    return budget
+
+
 def patch(draft, changes):
     result = deepcopy(draft)
     for field, value in changes.items():
@@ -50,6 +71,25 @@ def patch(draft, changes):
     ):
         result["lead_focus"] = ""
     return result
+
+
+def clean_inline_references(draft, ctx, *, locked):
+    """Keep structured citations. Remove only parenthesized IDs cited by this generated field."""
+    claims = [q["answer"] for q in draft["questions"]]
+    if not locked:
+        claims.extend(draft[k] for k in ("title", "lead", "analysis"))
+    for claim in claims:
+        ids = set(claim["facts"]) & ctx.facts.keys()
+
+        def clean(match):
+            refs = re.split(r"\s*[、，,]\s*", match[1].strip())
+            if not all(ref in ids and re.fullmatch(r"[a-z]+[0-9]+", ref) for ref in refs):
+                return match[0]
+            if any(match[0] in ctx.facts[ref]["display"] for ref in refs):
+                return match[0]
+            return ""
+
+        claim["text"] = re.sub(r"[（(]([^（）()]+)[）)]", clean, claim["text"])
 
 
 def bind_window(draft, ctx):

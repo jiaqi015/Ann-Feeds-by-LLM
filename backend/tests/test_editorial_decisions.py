@@ -40,6 +40,7 @@ class Editor(ModelDouble):
             event = data["events"][0]
             assert "comparison" not in event and "possible_graphics" not in event
             return {
+                "overlaps": [],
                 "cards": [
                     dict(
                         event_id=event["event_id"],

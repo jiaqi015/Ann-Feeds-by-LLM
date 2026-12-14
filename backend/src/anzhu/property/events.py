@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
@@ -85,6 +86,35 @@ class PropertyEvent:
             for at in visits
             if max(self.as_of, self.starts) <= at < self.ends
         )
+
+
+# Match only explicit, identical day + clock mentions inside one source event.
+_SLOT = re.compile(r"(?:\d{1,2}月\d{1,2}日|下?周[一二三四五六日天]|今天|明天)(?:上午|下午|晚上)?(?:[01]?\d|2[0-3]):[0-5]\d")
+
+
+def pending_viewing(ctx: PropertyEvent) -> tuple[str, ...]:
+    """Evidence to check before replying. Matching times do not identify buyers."""
+    if ctx.relation is not PropertyRelation.HOME or ctx.event["channel"] != "买家带看":
+        return ()
+    booked, requests, pending = {}, {}, []
+    for ref, fact in ctx.facts.items():
+        text = re.sub(r"\s", "", str(fact["value"])).replace("：", ":")
+        if re.search(r"取消|作废|已改期|已撤回|上周|已结束|已(?:经)?(?:答复|回复)", text):
+            return ()
+        if re.search(r"(?:尚未|还没|未|待)(?:回复|答复)", text):
+            pending.append(ref)
+        slots = _SLOT.findall(text)
+        if len(slots) != 1:
+            continue
+        if re.search(r"已(?:经)?(?:约好|预约|约定|有预约)", text):
+            booked[slots[0]] = ref
+        elif re.search(r"提出|提议|想来|回复|申请|希望", text):
+            requests[slots[0]] = ref
+    for slot, ref in booked.items():
+        if pending and slot in requests:
+            return tuple(dict.fromkeys([ref, requests[slot], *pending]))
+    return ()
+
 
 def applicable(subject: dict, home: dict, scope: str) -> bool:
     same_community = (

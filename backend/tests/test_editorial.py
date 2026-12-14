@@ -107,7 +107,7 @@ class EditorialTests(TestCase):
         ]
         rows[-1]["selected"] = False
         model = Mock()
-        model.ask.return_value = {"cards": rows}
+        model.ask.return_value = {"overlaps": [], "cards": rows}
         result, plans = select_topics(batch, model)
         self.assertEqual(len(result.contexts), len(batch.contexts) - 1)
         self.assertEqual(writing_context(result.contexts[0])["editorial_brief"]["angle"], "如何展示")

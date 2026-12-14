@@ -93,6 +93,7 @@ PATCHES = {
 }
 
 SELECTION = object_schema(
+    overlaps=array(object_schema(keep=TEXT, basis=TEXT, skip=TEXT)),
     cards=array(
         object_schema(
             event_id=TEXT,

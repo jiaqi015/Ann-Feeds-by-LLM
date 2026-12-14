@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import sys
+from collections import deque
 
-from anzhu.feed.assessment import ReviewDecision, decide_review, inspect_draft
+from anzhu.feed.assessment import ReviewDecision, decide_review, evidence_use, inspect_draft, visible_evidence
 from anzhu.feed.cards import assemble, screen_visual
 from anzhu.feed.checkpoints import save_history
 from anzhu.feed.context import EventBatch, EventContext
@@ -23,11 +24,16 @@ from anzhu.feed.prompts import (
     for_appointments,
     repair,
 )
-from anzhu.feed.revisions import bind_window, fields_for, patch, visual_fields
+from anzhu.feed.revisions import (
+    bind_window, clean_inline_references, fields_for, patch, revision_budget, visual_fields,
+)
+from anzhu.feed.validation import body_limit
+from anzhu.property.events import PropertyRelation
 
 
 def revise(model, stage, packets, drafts, issues, history, *, contexts=()):
     tasks = {}
+    by_id = {c.event["id"]: c for c in contexts}
     for eid, blockers in issues.items():
         fields = fields_for(blockers, drafts[eid])
         tasks[eid] = {
@@ -37,11 +43,10 @@ def revise(model, stage, packets, drafts, issues, history, *, contexts=()):
             "issues": blockers,
             "previous": [r["issues"] for r in history[eid][:-1]],
         }
-        if "analysis" in fields or "lead" in fields:
-            locked = sum(len(drafts[eid][k]["text"].strip()) for k in ("lead", "analysis") if k not in fields)
-            tasks[eid]["正文剩余字数"] = max(0, 140 - locked)
+        limit = body_limit(drafts[eid], by_id[eid]) if eid in by_id else 140
+        tasks[eid].update(revision_budget(drafts[eid], fields, limit))
     request = repair(stage, {eid: task["repair_only"] for eid, task in tasks.items()})
-    changes = for_appointments(request, contexts).run(model, {"tasks": tasks})
+    changes = for_appointments(request, by_id.values()).run(model, {"tasks": tasks})
     if not matches(changes, request.output):
         raise ValueError("返修字段缺失或超出审稿范围")
     return {eid: patch(drafts[eid], edits) for eid, edits in changes.items()}
@@ -51,9 +56,11 @@ def edit_followups(contexts: dict[str, EventContext], articles: dict, model) -> 
     items = []
     for eid, context in contexts.items():
         article = articles[eid]
+        visible = visible_evidence(evidence_use(article, context), context)
         items.append(
             {
                 "context": decision_context(context),
+                "unused_facts": [key for key in context.facts if key not in visible],
                 "card": {k: article[k]["text"] for k in ("title", "lead", "analysis")},
                 "screen_visual": screen_visual(article, context),
             }
@@ -75,8 +82,16 @@ def review_item(ctx: EventContext, draft: dict) -> dict:
     return item
 
 
+def home_summary(draft):
+    return {
+        "lead": draft["lead"]["text"],
+        "analysis": draft["analysis"]["text"],
+        "answers": [q["answer"]["text"] for q in draft["questions"]],
+    }
+
+
 def review_batch(
-    contexts: dict[str, EventContext], mode: str, model, articles: dict | None = None, *, history=None
+    contexts: dict[str, EventContext], mode: str, model, articles: dict | None = None, *, history=None, reviewed=None
 ) -> tuple[dict, dict]:
     """One combined inspection per round. Accepted cards and non-targeted fields stay immutable."""
     if history is None:
@@ -99,11 +114,15 @@ def review_batch(
     buttons = edit_followups(contexts, drafts, model)
     for eid, draft in drafts.items():
         draft.update(buttons[eid])
+        clean_inline_references(draft, contexts[eid], locked=articles is not None)
         if articles is None:
             drafts[eid] = bind_window(draft, contexts[eid])
     accepted, excluded = {}, {}
     pending = list(contexts)
     seen = {eid: [] for eid in contexts}
+    # Short review-only continuity across groups and retries. Never append these to citable facts.
+    if reviewed is None:
+        reviewed = deque(maxlen=8)
     audit = audit_stage(locked=articles is not None)
     for step in ("write", "rewrite", "repair"):
         items = []
@@ -119,15 +138,19 @@ def review_batch(
                     "previous": history[eid][-1]["issues"] if history[eid] else [],
                 }
             )
+        request = {"mode": mode, "items": items}
+        if reviewed and any(contexts[k].relation is PropertyRelation.HOME for k in pending):
+            request["reviewed_home_cards"] = list(reviewed)
         rows = keyed_cards(
-            for_appointments(audit, (contexts[k] for k in pending)).run(
-                model, {"mode": mode, "items": items}
-            ),
+            for_appointments(audit, (contexts[k] for k in pending)).run(model, request),
             pending,
         )
         todo = {}
         for eid, item in zip(pending, items):
-            issues = item["checks"] + rows[eid]["issues"]
+            issues = list(item["checks"])
+            for issue in rows[eid]["issues"]:
+                if issue not in issues:
+                    issues.append(issue)
             fields = fields_for(issues, drafts[eid])
             deferred = rows[eid].get("defer_reason", "").strip()
             decision = decide_review(
@@ -146,6 +169,8 @@ def review_batch(
                 excluded[eid] = Exclusion.DEFERRED.record(eid, deferred)
             elif decision is ReviewDecision.APPROVE:
                 accepted[eid] = drafts[eid]
+                if contexts[eid].editorial_brief and contexts[eid].relation is PropertyRelation.HOME:
+                    reviewed.append(home_summary(drafts[eid]))
                 record["evidence_use"] = item["evidence_use"]
             elif decision is ReviewDecision.REJECT:
                 excluded[eid] = Exclusion.REJECTED.record(
@@ -167,6 +192,7 @@ def review_batch(
         )
         pending = []
         for eid, row in changed.items():
+            clean_inline_references(row, contexts[eid], locked=articles is not None)
             if articles is None:
                 row = bind_window(row, contexts[eid])
             if row in seen[eid]:
@@ -212,9 +238,10 @@ def write_and_review(
     batch: EventBatch, model: TextModel, articles: dict | None = None, *, history=None
 ) -> tuple[dict, dict, dict]:
     posts, drafts, excluded = {}, {}, {}
+    recent = deque(maxlen=8)
     for offset in range(0, len(batch.contexts), 8):
         contexts = {c.event["id"]: c for c in batch.contexts[offset : offset + 8]}
-        approved, withheld = review_batch(contexts, batch.mode, model, articles, history=history)
+        approved, withheld = review_batch(contexts, batch.mode, model, articles, history=history, reviewed=recent)
         drafts.update(approved)
         excluded.update(withheld)
         posts.update({eid: assemble(batch, contexts[eid], draft) for eid, draft in approved.items()})

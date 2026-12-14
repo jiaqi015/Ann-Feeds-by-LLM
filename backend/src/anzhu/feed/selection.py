@@ -11,8 +11,9 @@ from anzhu.feed.editorial import EditorialBrief, Exclusion
 from anzhu.feed.presentation import preference
 from anzhu.feed.prompts import selection_stage
 from anzhu.feed.prompts.selection import CASES
+from anzhu.property.events import pending_viewing
 
-VERSION = "owner-editor-3"
+VERSION = "owner-editor-4"
 
 
 def case_for(ctx: EventContext) -> list[dict]:
@@ -40,6 +41,21 @@ def topic_context(ctx: EventContext, conflict: bool) -> dict:
     return {**packet, "case_methods": case_for(ctx), "appointment_conflict": conflict}
 
 
+def check_overlaps(rows, overlaps):
+    """Only a retained decision can explain skipping another one in this group."""
+    replacements = {}
+    for pair in overlaps:
+        keep, skip = pair["keep"], pair["skip"]
+        if keep not in rows or skip not in rows or skip in replacements:
+            raise ValueError("overlaps 只能用本组编号，每个被略过的事件只能归到一个保留项")
+        if not rows[keep]["selected"] or rows[skip]["selected"]:
+            raise ValueError("overlaps 与选题不符，keep 必须选中且 skip 必须略过")
+        if pair["basis"] not in rows[keep]["facts"]:
+            raise ValueError("overlaps 的 basis 必须是保留项自己引用的决定性事实编号")
+        replacements[skip] = pair
+    return replacements
+
+
 def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict]:
     if len(batch.owners) != 1:
         raise ValueError("个性化选题需要单独的业主上下文")
@@ -50,16 +66,32 @@ def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict
     lens = batch.contexts[0].owner or {}
     keys = ("work", "pending", "remember", "focus", "recent_titles")
     needs = {k: lens[k] for k in keys if lens.get(k)}
-    for start in range(0, len(batch.contexts), 6):
-        group = {c.event["id"]: c for c in batch.contexts[start : start + 6]}
+    # See newer developments before older requests, regardless of event id.
+    candidates = sorted(batch.contexts, key=lambda ctx: ctx.observed, reverse=True)
+    for start in range(0, len(candidates), 6):
+        group = {c.event["id"]: c for c in candidates[start : start + 6]}
         visits = {eid: len(c.affected_visits(owner)) for eid, c in group.items()}
         packets = [topic_context(ctx, bool(visits[eid])) for eid, ctx in group.items()]
-        prior = [p["angle"] for p in plans.values() if p["selected"]][-8:]
+        for ctx, packet in zip(group.values(), packets):
+            if refs := pending_viewing(ctx):
+                packet["pending_viewing"] = list(refs)
+        # Compare decisions across groups. An earlier idea is neither a fact nor a sent notice.
+        prior = [
+            {"angle": p["angle"], "decision": p["decision"]}
+            for p in plans.values() if p["selected"]
+        ][-8:]
         payload = {"version": VERSION, "owner": needs, "already_selected": prior, "events": packets}
         stage = selection_stage(any("continuation" in event for event in packets))
         for attempt in range(2):
             try:
-                rows = keyed_cards(stage.run(model, payload), group)
+                response = stage.run(model, payload)
+                rows = keyed_cards(response, group)
+                for packet in packets:
+                    refs = packet.get("pending_viewing")
+                    eid = packet["event_id"]
+                    if refs and (not rows[eid]["selected"] or not set(refs) <= set(rows[eid]["facts"])):
+                        raise ValueError(f"{eid} 有同一时段待核对，必须选中并引用 {refs}，不能当成重复确认")
+                replacements = check_overlaps(rows, response["overlaps"])
                 briefs = {
                     eid: EditorialBrief.from_selection(rows[eid], ctx.facts, ctx.changed_facts, visits[eid])
                     for eid, ctx in group.items()
@@ -71,6 +103,9 @@ def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict
                 payload["correction"] = str(exc)
         for eid, ctx in group.items():
             pitch = dict(rows[eid])
+            if eid in replacements:
+                pitch["covered_by"] = replacements[eid]["keep"]
+                pitch["coverage_basis"] = replacements[eid]["basis"]
             plans[eid] = pitch
             if briefs[eid] is None:
                 held.append(Exclusion.NOT_SELECTED.record(eid, pitch["reason"]))
