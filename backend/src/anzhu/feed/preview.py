@@ -1,0 +1,185 @@
+"""Render a self-contained comparison of the actual produced feeds."""
+
+from __future__ import annotations
+
+from html import escape
+
+STYLE = """
+:root{color:#192b40;background:#f3f6fa;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0}button,summary{font:inherit;cursor:pointer}a{color:#2459b3}
+main{max-width:1240px;margin:0 auto;padding:34px 28px 72px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(390px,1fr);gap:20px;align-items:start}
+header{margin-bottom:23px}h1{font-size:32px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:23px;line-height:1.4;margin:5px 0 9px}
+p{margin:0 0 9px}small,.muted{color:#53657b}.simulation{color:#784c22;font-weight:650}
+.comparison,.feed{background:white;border:1px solid #e2e9f3;border-radius:14px}
+.comparison{padding:17px 18px;position:sticky;top:16px}
+.comparison td{font-size:13px}.comparison th{font-size:13px}.comparison small{font-size:12px}
+table{border-collapse:collapse;width:100%;text-align:left}th,td{border-bottom:1px solid #e9eef5;padding:8px 10px;vertical-align:top}
+tbody tr:last-child td{border-bottom:0}th:first-child,td:first-child{padding-left:0;width:3em;color:#5b6c80}
+td a{text-decoration:none;font-weight:600}td a:hover{text-decoration:underline}td small{display:block;line-height:1.45}
+.tabs{display:flex;gap:8px;margin-bottom:12px}button{margin:0;padding:8px 14px;border:1px solid #d5dfed;border-radius:8px;color:#344b68;background:#fff}
+button[aria-selected=true]{background:#1e4d96;border-color:#1e4d96;color:#fff}
+.feed{padding:3px 22px 8px}article{border-bottom:1px solid #e6edf5;padding:20px 2px;scroll-margin-top:20px}
+article:last-child{border-bottom:0}article:target{background:#f2f7ff}article p{color:#30343b;max-width:66ch}
+.meta{font-size:13px;color:#4e6480;font-weight:600}.why{font-weight:600;color:#3e5776}
+figure{margin:13px 0;max-width:580px}figure img{display:block;width:100%;height:auto;border-radius:10px}figcaption{color:#49607d;font-size:13px;font-weight:600;margin:5px 0}
+.chart{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chart div{background:#edf3fc;padding:10px 12px;border-radius:8px;color:#3b5578}
+.chart div+div{background:#e5efff}.chart strong{display:block;color:#193d71;font-size:22px}
+.questions{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+details{color:#415976;margin:8px 0;font-size:13px}details p{margin:6px 0}
+.questions details{margin:0;background:#f6f9ff;border:1px solid #dbe6f6;border-radius:10px;max-width:100%}
+.questions summary{padding:5px 10px;color:#255290}.questions p{padding:0 10px}
+ul{padding-left:20px;margin:5px 0 10px}
+:focus-visible{outline:2px solid #467ac1;outline-offset:3px}.foot{margin-top:20px}
+"""
+
+SCRIPT = """
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(next) {
+  for (const tab of tabs) {
+    const selected = next === tab;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowLeft' ? -1 : 1;
+    const at = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+      : (tabs.indexOf(tab) + step + tabs.length) % tabs.length;
+    selectTab(tabs[at]);
+    tabs[at].focus();
+  });
+}
+function revealLink() {
+  const card = document.getElementById(location.hash.slice(1));
+  if (!card) return;
+  const section = card.closest('[role=tabpanel]');
+  selectTab(tabs.find(tab => tab.getAttribute('aria-controls') === section.id));
+  card.scrollIntoView();
+}
+window.addEventListener('hashchange', revealLink);
+revealLink();
+"""
+
+
+def e(value) -> str:
+    return escape(str(value), quote=True)
+
+
+def summary(row: dict) -> str:
+    meaningful = [f["detail"] for f in row["factors"] if f["signal"] not in ("新鲜度", "与我家的关系")]
+    return "。".join(meaningful or [row["factors"][0]["detail"]])
+
+
+def chart_html(chart: dict | None) -> str:
+    if not chart:
+        return ""
+    if chart["type"] in ("room","week","gap","quote"):
+        items = "".join(f'<div>{r["label"]}<strong>{r["display"]}</strong></div>' for r in chart["items"])
+        return f'<figure><figcaption>{chart["caption"]}</figcaption><div class="chart">{items}</div></figure>'
+    if chart["type"] == "progress":
+        items = "".join(f'<li>{"✓" if row["done"] else "○"} {row["label"]} · {row.get("value", "")}</li>' for row in chart["items"])
+        return f'<figure><figcaption>{chart["caption"]}</figcaption><ul>{items}</ul></figure>'
+    if chart["type"] in ("steps", "timeline", "bars"):
+        rows = ([(r["label"], r["display"]) for r in chart["items"]] if chart["type"] == "bars"
+                else chart["points"] if chart["type"] == "steps" else chart["items"])
+        items = "".join(f'<div>{label}<strong>{value}</strong></div>' for label, value in rows)
+        return f'<figure><figcaption>{chart["caption"]}</figcaption><div class="chart">{items}</div></figure>'
+    sides = "".join(f'<div>{side["label"]}<strong>{side["value"]}</strong>{side.get("sub", "")}</div>' for side in chart["sides"])
+    return f'<figure><figcaption>{chart["caption"]}</figcaption><div class="chart">{sides}</div></figure>'
+
+
+def article(run: dict, oid: str, row: dict) -> str:
+    eid = row["event_id"]
+    post = run["posts"][eid]
+    draft = run["drafts"][eid]
+    facts = post["evidence"]
+    image = post.get("illustration")
+    figure = ""
+    if image:
+        labels = "".join(f'<span>{e(label)}</span>' for label in image.get("labels", []))
+        if labels:
+            labels = f'<div style="display:grid;grid-template-columns:1fr 1fr">{labels}</div>'
+        figure = (f'<figure><img src="assets/feed-photos/{e(image["file"])}" alt="{e(image["alt"])}">'
+                  f'<figcaption>{labels}AI 生成示意图 · {e(image["caption"])}</figcaption></figure>')
+    why = e(row["priority_reason"]) if row.get("priority_reason") else post["why"]
+    question_html = "".join(
+        f'<details><summary>{e(q.get("label", q["question"]))}</summary><p>{e(q["answer"]["text"])}</p></details>'
+        for q in draft["questions"]
+    )
+    rank_html = "".join(
+        f'<li>{e(f["signal"])} +{f["points"]} · {e(f["detail"])}</li>' for f in row["factors"]
+    )
+    if row.get("placement"):
+        rank_html += "<li>" + e(row["placement"]) + "</li>"
+    sources = "".join(
+        f'<li>{e(fact["label"])} · {e(fact["value"])} <small>（{e(fact["source"])}）</small></li>'
+        for fact in facts.values()
+    )
+    return f'''<article id="{oid}-{eid}">
+      <div class="meta">{row["position"]} · {post["time"]} · {e(post["channel"])}</div>
+      <h3>{post["title"]}</h3>
+      <p>{post["lead"]}</p>
+      <p>{post["analysis"]}</p>
+      {figure or chart_html(post["chart"])}
+
+      <div class="questions">{question_html}</div>
+      <details><summary>为什么排第 {row["position"]} · {row["score"]} 分</summary><p>{why}</p><ul>{rank_html}</ul></details>
+      <details><summary>这张卡用了哪些资料</summary><ul>{sources}</ul></details>
+    </article>'''
+
+
+def render(run: dict) -> str:
+    feeds = list(run["feeds"].items())
+    headings = "".join(f'<th>{e(f["owner"]["label"])}</th>' for _, f in feeds)
+    ranked_rows = []
+    count = max((len(f["ranking"]) for _, f in feeds), default=0)
+    for index in range(count):
+        cells = [f"<td>{index + 1}</td>"]
+        for oid, feed in feeds:
+            row = feed["ranking"][index]
+            event_id = row["event_id"]
+            title = run["posts"][event_id]["title"]
+            cells.append(f'<td><a href="#{oid}-{event_id}">{title}</a><small>{e(summary(row))}</small></td>')
+        ranked_rows.append("<tr>" + "".join(cells) + "</tr>")
+    tabs = []
+    panels = []
+    for index, (oid, feed) in enumerate(feeds):
+        selected = index == 0
+        hidden = "" if selected else " hidden"
+        tabs.append(f'<button id="tab-{oid}" role="tab" aria-controls="panel-{oid}" aria-selected="{str(selected).lower()}" tabindex="{0 if selected else -1}">{e(feed["owner"]["label"])}</button>')
+        items = "".join(article(run, oid, row) for row in feed["ranking"])
+        if not items:
+            items = "<p>这批素材暂时没有能成卡的事件。</p>"
+        panels.append(f'<section id="panel-{oid}" role="tabpanel" aria-labelledby="tab-{oid}"{hidden}><p class="muted">{e(feed["owner"]["work"])}</p><div class="feed">{items}</div></section>')
+    excluded = "".join(f'<li>{e(row["event_id"])} · {e(row["reason"])}</li>' for row in run["excluded"])
+    models = "、".join(dict.fromkeys(r["model"] for r in run["model_runs"]))
+    mode = "虚构演练" if run["mode"] == "simulated" else "资料回放"
+    ranking_title = "同一批动态，两种排序" if len(feeds) == 2 else "本次动态排序"
+    return f'''<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小安动态 · {mode}</title><style>{STYLE}</style>
+<main>
+  <header><h1>小安动态</h1><p><span class="simulation">{mode}</span> · {len(run["posts"])} 张新动态 · {e(run["as_of"][:10])}</p></header>
+  <div class="workspace">
+    <div>
+      <div class="tabs" role="tablist" aria-label="选择业主状态">{"".join(tabs)}</div>
+      {"".join(panels)}
+    </div>
+    <aside class="comparison" aria-label="{ranking_title}">
+      <h2>{ranking_title}</h2>
+      <table><thead><tr><th scope="col">顺位</th>{headings}</tr></thead><tbody>{"".join(ranked_rows)}</tbody></table>
+    </aside>
+  </div>
+  <div class="foot">
+    <p class="muted">模型 {e(models or "无合格输入")} · <a href="run.json">查看完整生产记录</a></p>
+    <details><summary>本批未入列的事件 · {len(run["excluded"])}</summary><ul>{excluded}</ul></details>
+  </div>
+</main><script>{SCRIPT}</script></html>'''

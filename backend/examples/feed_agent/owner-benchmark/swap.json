@@ -1,0 +1,163 @@
+{
+  "id": "willow-handoff",
+  "mode": "simulated",
+  "as_of": "2026-12-12T19:00:00+08:00",
+  "home_id": "willow",
+  "subjects": [
+    {
+      "id": "willow",
+      "label": "柳影里这套两居",
+      "community_id": "willow-village",
+      "market_id": "west",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "swap",
+      "label": "卖旧买新，争取只搬一次",
+      "work": "和买家商量交接时间，尽量不用临时租房。",
+      "focus": [
+        "交房衔接",
+        "买家反馈"
+      ],
+      "pending": [
+        "先谈腾房还是先问新房交钥匙？"
+      ],
+      "remember": [
+        "不想把暂定日说死，想知道分别怎么和双方说。"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "handoff",
+      "type": "handoff",
+      "subject_id": "willow",
+      "scope": "房源",
+      "topic": "交房衔接",
+      "label": "交钥匙改期",
+      "channel": "卖房策略",
+      "occurred_at": "2026-12-12T17:00:00+08:00",
+      "source_ids": [
+        "src-handoff"
+      ],
+      "unknowns": [
+        "实际交房日期及买家的宽限意愿"
+      ]
+    },
+    {
+      "id": "sofa",
+      "type": "sofa",
+      "subject_id": "willow",
+      "scope": "房源",
+      "topic": "买家反馈",
+      "label": "买家希望留下家具",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T17:00:00+08:00",
+      "source_ids": [
+        "src-sofa"
+      ],
+      "unknowns": [
+        "是否愿意交换条件及家具成色"
+      ]
+    },
+    {
+      "id": "flowers",
+      "type": "flowers",
+      "subject_id": "willow",
+      "scope": "房源",
+      "topic": "社区见闻",
+      "label": "前台摆花",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-12T17:00:00+08:00",
+      "source_ids": [
+        "src-flowers"
+      ],
+      "unknowns": [
+        "是否影响带看"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-handoff",
+      "subject_id": "willow",
+      "mode": "simulated",
+      "label": "演练记录 · 交钥匙改期",
+      "reference": "scenario://willow/handoff",
+      "observed_at": "2026-12-12T17:00:00+08:00",
+      "facts": [
+        {
+          "id": "handoff0",
+          "label": "买家提出的旧房腾空日",
+          "value": "2027-01-09",
+          "unit": ""
+        },
+        {
+          "id": "handoff1",
+          "label": "上家刚转来的新房拟交钥匙日",
+          "value": "2027-01-15",
+          "unit": ""
+        },
+        {
+          "id": "handoff2",
+          "label": "新房原拟交钥匙日",
+          "value": "2027-01-07",
+          "unit": ""
+        },
+        {
+          "id": "handoff3",
+          "label": "约定进度",
+          "value": "两边都还在商量，交房日未书面确认",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-sofa",
+      "subject_id": "willow",
+      "mode": "simulated",
+      "label": "演练记录 · 买家希望留下家具",
+      "reference": "scenario://willow/sofa",
+      "observed_at": "2026-12-12T17:00:00+08:00",
+      "facts": [
+        {
+          "id": "sofa0",
+          "label": "买家发来的原话",
+          "value": "如果客厅沙发能留下，我们可以再聊聊腾房时间。",
+          "unit": ""
+        },
+        {
+          "id": "sofa1",
+          "label": "业主发出的物品清单",
+          "value": "只列了餐桌和鞋柜，没有沙发",
+          "unit": ""
+        },
+        {
+          "id": "sofa2",
+          "label": "回访记录",
+          "value": "买家还没提能宽限到哪天，也没有谈家具折价",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-flowers",
+      "subject_id": "willow",
+      "mode": "simulated",
+      "label": "演练记录 · 前台摆花",
+      "reference": "scenario://willow/flowers",
+      "observed_at": "2026-12-12T17:00:00+08:00",
+      "facts": [
+        {
+          "id": "flowers0",
+          "label": "门店布置记录",
+          "value": "接待桌上的花从白百合换成了小雏菊",
+          "unit": ""
+        }
+      ]
+    }
+  ]
+}

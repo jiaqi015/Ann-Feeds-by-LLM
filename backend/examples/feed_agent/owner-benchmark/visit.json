@@ -1,0 +1,238 @@
+{
+  "id": "qiyun-selling",
+  "mode": "simulated",
+  "as_of": "2026-12-11T18:00:00+08:00",
+  "home_id": "home",
+  "subjects": [
+    {
+      "id": "home",
+      "label": "栖云里这套两居",
+      "community_id": "qiyun",
+      "market_id": "north-district",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "nearby-cut",
+      "label": "栖云里同户型在售房",
+      "community_id": "qiyun",
+      "market_id": "north-district",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "nearby-new",
+      "label": "栖云里新上的两居",
+      "community_id": "qiyun",
+      "market_id": "north-district",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "栖云里",
+      "community_id": "qiyun",
+      "market_id": "north-district"
+    },
+    {
+      "id": "district",
+      "label": "城北片区",
+      "market_id": "north-district"
+    },
+    {
+      "id": "different-community",
+      "label": "河景里",
+      "community_id": "riverside",
+      "market_id": "north-district"
+    }
+  ],
+  "owners": [
+    {
+      "id": "visit",
+      "label": "周六在现场接待",
+      "work": "优先保证约好的买家能准时到，其他事留到下午。",
+      "focus": [
+        "带看安排",
+        "带看反馈"
+      ],
+      "remember": [
+        "只给我今天就该处理的事，最好有能直接发的话。"
+      ],
+      "pending": [
+        "进门路线变了要怎么通知？"
+      ],
+      "appointments": [
+        {
+          "at": "2026-12-12T10:00:00+08:00",
+          "entry": "north"
+        },
+        {
+          "at": "2026-12-12T11:00:00+08:00",
+          "entry": "north"
+        },
+        {
+          "at": "2026-12-12T15:00:00+08:00",
+          "entry": "north"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-gate-detour",
+      "subject_id": "community",
+      "observed_at": "2026-12-11T16:50:00+08:00",
+      "mode": "simulated",
+      "label": "虚构物业公告与实走计时",
+      "reference": "虚构材料/src-gate-detour",
+      "facts": [
+        {
+          "id": "gate-hours",
+          "label": "封闭范围和时间",
+          "value": "周六 12 月 12 日 09:00–12:00，栖云里北门封闭",
+          "unit": ""
+        },
+        {
+          "id": "south-open",
+          "label": "可用入口",
+          "value": "封闭期间南门正常通行，可作为集合点",
+          "unit": ""
+        },
+        {
+          "id": "north-walk",
+          "label": "原路线",
+          "value": "从地铁口经北门到这栋楼",
+          "unit": ""
+        },
+        {
+          "id": "north-min",
+          "label": "北门路线实走用时",
+          "value": 4,
+          "unit": "分钟"
+        },
+        {
+          "id": "south-min",
+          "label": "南门路线实走用时",
+          "value": 10,
+          "unit": "分钟"
+        }
+      ]
+    },
+    {
+      "id": "src-weekend-interest",
+      "subject_id": "community",
+      "observed_at": "2026-12-11T12:30:00+08:00",
+      "mode": "simulated",
+      "label": "虚构同户型预约需求汇总",
+      "reference": "虚构材料/src-weekend-interest",
+      "facts": [
+        {
+          "id": "visit-window",
+          "label": "统计窗口",
+          "value": "过去 7 天",
+          "unit": ""
+        },
+        {
+          "id": "visit-total",
+          "label": "周末预约申请总数",
+          "value": 8,
+          "unit": "组"
+        },
+        {
+          "id": "visit-am",
+          "label": "其中希望周六上午的申请",
+          "value": 5,
+          "unit": "组"
+        },
+        {
+          "id": "visit-other",
+          "label": "其余周末时段的申请",
+          "value": 3,
+          "unit": "组"
+        },
+        {
+          "id": "visit-scope",
+          "label": "统计边界",
+          "value": "栖云里两居样本；按申请去重计算，申请未必约成，也没有计入平日申请",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-parcel-weekend",
+      "subject_id": "community",
+      "observed_at": "2026-12-10T15:20:00+08:00",
+      "mode": "simulated",
+      "label": "虚构社区便民站公告",
+      "reference": "虚构材料/src-parcel-weekend",
+      "facts": [
+        {
+          "id": "parcel-change",
+          "label": "新增时段",
+          "value": "原来只在工作日开门的便民站，本周起周日下午开放",
+          "unit": ""
+        },
+        {
+          "id": "parcel-scope",
+          "label": "这次开放的业务",
+          "value": "可寄存包裹和领取代收快递，不提供搬家大件寄存",
+          "unit": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "gate-detour",
+      "subject_id": "community",
+      "scope": "片区",
+      "occurred_at": "2026-12-11T16:50:00+08:00",
+      "type": "access_change",
+      "label": "进门路线",
+      "topic": "带看安排",
+      "channel": "小区生活",
+      "source_ids": [
+        "src-gate-detour"
+      ],
+      "effective_from": "2026-12-12T09:00:00+08:00",
+      "effective_until": "2026-12-12T12:00:00+08:00",
+      "appointment_entry": "north",
+      "unknowns": [
+        "临时封闭结束后是否会有后续施工"
+      ],
+      "comparison": {
+        "before": "north-min",
+        "after": "south-min",
+        "caption": "从同一个地铁口走到楼栋",
+        "before_label": "经北门",
+        "after_label": "经南门"
+      }
+    },
+    {
+      "id": "weekend-interest",
+      "subject_id": "community",
+      "scope": "片区",
+      "occurred_at": "2026-12-11T12:30:00+08:00",
+      "type": "viewing_requests",
+      "label": "周末预约分布",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "source_ids": [
+        "src-weekend-interest"
+      ],
+      "observe": true
+    },
+    {
+      "id": "parcel-weekend",
+      "subject_id": "community",
+      "scope": "片区",
+      "occurred_at": "2026-12-10T15:20:00+08:00",
+      "type": "amenity_change",
+      "label": "便民服务",
+      "topic": "小区变化",
+      "channel": "小区生活",
+      "source_ids": [
+        "src-parcel-weekend"
+      ],
+      "observe": true,
+      "positive": true
+    }
+  ]
+}

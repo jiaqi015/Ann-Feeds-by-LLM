@@ -1,0 +1,206 @@
+"""Contracts at the boundaries most likely to drift during an F1 change."""
+
+import ast
+import json
+import subprocess
+import sys
+from copy import deepcopy
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+from anzhu.api.bootstrap import bootstrap
+from anzhu.application.owner import OwnerService
+from anzhu.domain.owner import InvalidOwnerInput
+from anzhu.feed import prompts
+from anzhu.feed.checkpoints import ReplayModel, atomic_json, codex_request
+from anzhu.feed.editorial import check_candidate_batch
+from anzhu.feed.prompts.__main__ import main, stages
+
+ROOT = Path(__file__).resolve().parents[2]
+ANZHU = ROOT / "backend/src/anzhu"
+
+
+def test_rules_do_not_import_transports_or_writers():
+    pure = [
+        "values",
+        "context",
+        "charts",
+        "history",
+        "assessment",
+        "editorial",
+        "ranking",
+        "taste",
+        "validation",
+        "presentation",
+        "revisions",
+        "cards",
+        "contracts",
+    ]
+    allowed = {f"anzhu.feed.{name}" for name in pure}
+    for file in [*(ANZHU / "domain").glob("*.py"), *(ANZHU / f"feed/{name}.py" for name in pure)]:
+        tree = ast.parse(file.read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                assert not node.level, file
+                names = (
+                    [node.module] if node.module != "anzhu" else ["anzhu." + n.name for n in node.names]
+                )
+            elif isinstance(node, ast.Import):
+                names = [n.name for n in node.names]
+            else:
+                continue
+            for name in names:
+                if name.startswith("anzhu"):
+                    assert name.startswith("anzhu.domain") or (
+                        file.parent.name == "feed" and name in allowed
+                    ), (file, name)
+                assert name.split(".")[0] not in {"http", "subprocess", "fcntl", "requests", "socket"}, (
+                    file,
+                    name,
+                )
+
+
+def test_catalog_runs_the_prompts_it_displays(capsys):
+    fake = Mock()
+    for key, stage in stages(["q2"]).items():
+        stage.run(fake, {"one": "item"})
+        fake.ask.assert_called_with(stage.name, stage.instruction, {"one": "item"}, stage.output)
+        main([key, "--schema"] + (["--fields", "q2"] if key in {"rewrite", "repair"} else []))
+        assert json.loads(capsys.readouterr().out) == stage.output
+    assert prompts.selection_stage(True).instruction != prompts.SELECT.instruction
+    assert prompts.audit_stage(True).instruction != prompts.AUDIT.instruction
+    repair = prompts.repair("repair", {"one": ["q1"], "two": ["analysis", "visual"]})
+    assert repair.output["properties"]["one"]["required"] == ["q1"]
+    assert repair.output["properties"]["two"]["required"] == ["analysis", "visual"]
+    assert not repair.output["properties"]["one"]["additionalProperties"]
+
+
+def test_replay_never_falls_through_or_writes(tmp_path):
+    model = ReplayModel("test", tmp_path)
+    stage = prompts.WRITE
+    with pytest.raises(ValueError, match="离线回放"):
+        stage.run(model, {})
+    assert not list(tmp_path.iterdir())
+    _, _, key = codex_request(tmp_path, stage.name, "test", stage.instruction, {}, stage.output)
+    atomic_json(key, {"receipt": {"stage": "write", "model": "test"}, "answer": {"cards": []}})
+    prior = key.read_bytes()
+    assert stage.run(model, {}) == {"cards": []}
+    assert model.receipts[0]["replayed"]
+    with pytest.raises(ValueError, match="离线回放"):
+        stage.run(model, {"owner": "other"})
+    assert key.read_bytes() == prior and list(tmp_path.iterdir()) == [key]
+
+
+def test_delivery_can_skip_a_held_topic_but_not_a_failed_review():
+    run = {"input_events": 2, "posts": {"a": {}}, "excluded": [{"reason": "本次不推荐"}]}
+    check_candidate_batch(run, curated=True)
+    with pytest.raises(ValueError):
+        check_candidate_batch(run, new_only=True)
+    with pytest.raises(ValueError):
+        check_candidate_batch(run, event="b", curated=True)
+    run["excluded"][0]["reason"] = "成卡审核未通过"
+    with pytest.raises(ValueError):
+        check_candidate_batch(run, curated=True)
+
+
+def test_owner_writes_validate_first_and_preserve_content():
+    content = {"prefs": [{"key": "lessLife", "def": False}], "profile": [{"text": "原文"}]}
+    original = deepcopy(content)
+    state = {}
+    service = OwnerService(content, lambda edit: edit(state), lambda: "2026-12-13T01:00:00+00:00")
+    with pytest.raises(InvalidOwnerInput, match="invalid_floor"):
+        service.change_preferences({"floor": {"price": False}, "prefs": {"lessLife": True}})
+    assert service.update_profile(10, {"confirm": True}) is None
+    assert state == {}
+    service.update_profile(0, {"text": " 新目标 "})
+    service.update_profile(0, {"confirm": True})
+    result = service.change_preferences(
+        {"prefs": {"lessLife": True, "surprise": True}, "floor": {"price": 480}}
+    )
+    assert result["preferences"] == {"lessLife": True}
+    assert service.record_reads({"ids": ["a", "a", "b"]}) == {"reads": ["a", "b"]}
+    assert state["profile"][0]["text"] == "新目标"
+    assert content == original
+    state["tasks"] = [{"id": "persisted"}]
+    boot = bootstrap(
+        content, state, model_available=False, chat_available=True, dsh=False, history=8, max_text=500
+    )
+    assert boot["tasks"] == state["tasks"] and boot["profile"] == state["profile"]
+    assert boot["floor"]["price"] == 480
+    assert "totalShows" not in boot["me"] and boot["pool_size"] is None
+
+
+def test_release_is_self_contained_and_excludes_editor_data(tmp_path):
+    target = tmp_path / "candidate"
+    # Build from the current development snapshot without relying on the previous release.
+    content = ROOT / "backend/data/content.json"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "deploy/build_release.py"),
+            "--content",
+            str(content),
+            "--output",
+            str(target),
+        ],
+        cwd=tmp_path,
+        check=True,
+    )
+    original = json.loads(content.read_bytes())
+    delivered = json.loads((target / "backend/data/content.json").read_bytes())
+    assert [p["id"] for p in delivered["posts"]] == [p["id"] for p in original["posts"]]
+    for post, source in zip(delivered["posts"], original["posts"]):
+        assert post["chat"] == {"name": source["chat"]["name"]}
+        assert "compare" not in post and "original_detail" not in post
+        assert post["q"] == source["q"] and post.get("evidence") == source.get("evidence")
+    assert all(set(item) == {"user"} for item in delivered.get("shared", {}).values())
+    assert (target / "frontend/index.html").read_bytes() == (ROOT / "frontend/index.html").read_bytes()
+    for name in (
+        "backend/tests",
+        "backend/tools",
+        "backend/fixtures",
+        "backend/data/chat_log.jsonl",
+        "backend/data/config_import.json",
+        "backend/data/runs",
+        "backend/src/anzhu/feed/prompts",
+        "backend/src/anzhu/feed/context.py",
+        "backend/src/anzhu/feed/editorial.py",
+        "backend/legacy",
+        "frontend/build_frontend.py",
+        "frontend/index.template.html",
+    ):
+        assert not (target / name).exists()
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            "-c",
+            """
+import sys
+sys.path.insert(0,"backend/src")
+from anzhu.api import server
+from anzhu import repo
+repo.DATA_DIR = "backend/data"
+content = repo.load_content()
+assert content["posts"] and server.bootstrap(content,{},model_available=False,chat_available=False,
+    dsh=False,history=1,max_text=500)["display"]
+assert "anzhu.feed.prompts" not in sys.modules
+""",
+        ],
+        cwd=target,
+        check=True,
+    )
+
+
+def test_active_code_never_imports_retired_generators():
+    for file in ANZHU.rglob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text())):
+            if isinstance(node, (ast.ImportFrom, ast.Import)):
+                modules = (
+                    [node.module or ""]
+                    if isinstance(node, ast.ImportFrom)
+                    else [x.name for x in node.names]
+                )
+                assert all(name.split(".")[0] != "legacy" for name in modules), file

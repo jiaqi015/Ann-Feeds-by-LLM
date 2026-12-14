@@ -1,0 +1,3783 @@
+{
+  "scenario": "f1-mix-dec11",
+  "mode": "simulated",
+  "as_of": "2026-12-11T18:00:00+08:00",
+  "input_events": 10,
+  "rank_version": "owner-context-v2",
+  "source_records": {
+    "id": "f1-mix-dec11",
+    "mode": "simulated",
+    "as_of": "2026-12-11T18:00:00+08:00",
+    "home_id": "mine",
+    "subjects": [
+      {
+        "id": "mine",
+        "label": "华清嘉园这套 56 平方米两居",
+        "community_id": "huaqing",
+        "market_id": "zhongguancun",
+        "layout": "2室1厅"
+      },
+      {
+        "id": "peer-a",
+        "label": "华清嘉园另一套同为两居的在售房",
+        "community_id": "huaqing",
+        "market_id": "zhongguancun",
+        "layout": "2室1厅"
+      },
+      {
+        "id": "peer-b",
+        "label": "华清嘉园本周新上的一套两居",
+        "community_id": "huaqing",
+        "market_id": "zhongguancun",
+        "layout": "2室1厅"
+      },
+      {
+        "id": "community",
+        "label": "华清嘉园",
+        "community_id": "huaqing",
+        "market_id": "zhongguancun"
+      },
+      {
+        "id": "district",
+        "label": "中关村片区",
+        "market_id": "zhongguancun"
+      }
+    ],
+    "owners": [
+      {
+        "id": "showings",
+        "label": "已挂牌，周六有带看",
+        "work": "先确认周六带看的集合点，再跟进房源呈现。",
+        "focus": [
+          "带看安排",
+          "带看反馈",
+          "房源呈现"
+        ],
+        "appointments": [
+          {
+            "at": "2026-12-12T02:20:00+00:00",
+            "entry": "west-lobby"
+          },
+          {
+            "at": "2026-12-12T11:30:00+08:00",
+            "entry": "west-lobby"
+          },
+          {
+            "at": "2026-12-12T10:30:00+08:00",
+            "entry": "east-lobby"
+          }
+        ]
+      },
+      {
+        "id": "prelisting",
+        "label": "准备挂牌，先看定价和首图",
+        "work": "核对本小区两居报价，再把自己的首图和素材准备好。",
+        "focus": [
+          "价格参考",
+          "房源呈现",
+          "带看反馈"
+        ],
+        "appointments": []
+      }
+    ],
+    "events": [
+      {
+        "id": "gate-notice",
+        "subject_id": "community",
+        "scope": "片区",
+        "type": "visitor_access_notice",
+        "label": "访客登记暂停通知",
+        "topic": "带看安排",
+        "channel": "买家带看",
+        "occurred_at": "2026-12-11T10:00:00+08:00",
+        "effective_from": "2026-12-12T09:00:00+08:00",
+        "effective_until": "2026-12-12T11:30:00+08:00",
+        "appointment_entry": "west-lobby",
+        "positive": false,
+        "observe": false,
+        "unknowns": [
+          "读卡器更换实际完成时间"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-gate-notice"
+        ]
+      },
+      {
+        "id": "price-cut",
+        "subject_id": "peer-a",
+        "scope": "房源",
+        "type": "price_reduction",
+        "label": "同一套两居挂牌报价调整",
+        "topic": "价格参考",
+        "channel": "相似房动态",
+        "occurred_at": "2026-12-11T11:00:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": false,
+        "observe": true,
+        "unknowns": [
+          "房况",
+          "成交价格",
+          "调价原因"
+        ],
+        "comparison": {
+          "before": "earlier-price",
+          "after": "later-price",
+          "caption": "同一挂牌页的两次报价快照",
+          "before_label": "前次挂牌报价",
+          "after_label": "本次挂牌报价"
+        },
+        "source_ids": [
+          "sim-price-cut"
+        ]
+      },
+      {
+        "id": "photo-preview",
+        "subject_id": "mine",
+        "scope": "房源",
+        "type": "photo_preview",
+        "label": "首图缩略图预览核对",
+        "topic": "房源呈现",
+        "channel": "营销推广",
+        "occurred_at": "2026-12-11T11:20:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": false,
+        "observe": true,
+        "unknowns": [
+          "备选图是否会上线",
+          "更换首图后的浏览表现"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-photo-preview"
+        ]
+      },
+      {
+        "id": "viewing-moves",
+        "subject_id": "mine",
+        "scope": "房源",
+        "type": "viewing_reschedule",
+        "label": "已约带看改期记录",
+        "topic": "带看反馈",
+        "channel": "买家带看",
+        "occurred_at": "2026-12-11T18:00:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": false,
+        "observe": true,
+        "unknowns": [
+          "改期原因",
+          "改期后的带看履约情况"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-viewing-moves"
+        ]
+      },
+      {
+        "id": "walkway-canopy",
+        "subject_id": "community",
+        "scope": "片区",
+        "type": "canopy_opening",
+        "label": "西侧公共步道遮雨棚验收开放",
+        "topic": "小区生活",
+        "channel": "小区生活",
+        "occurred_at": "2026-12-11T12:00:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": true,
+        "observe": false,
+        "unknowns": [
+          "雨天实际使用情况"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-walkway-canopy"
+        ]
+      },
+      {
+        "id": "tool-loan",
+        "subject_id": "community",
+        "scope": "片区",
+        "type": "tool_loan_trial",
+        "label": "物业共享工具借用点试运行",
+        "topic": "小区生活",
+        "channel": "小区生活",
+        "occurred_at": "2026-12-11T13:30:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": true,
+        "observe": true,
+        "unknowns": [
+          "家庭施工率",
+          "试运行结束日期"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-tool-loan"
+        ]
+      },
+      {
+        "id": "park-ramp",
+        "subject_id": "district",
+        "scope": "片区",
+        "type": "park_ramp_opening",
+        "label": "片区公园坡道验收及通行",
+        "topic": "小区生活",
+        "channel": "小区生活",
+        "occurred_at": "2026-12-11T14:20:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": true,
+        "observe": false,
+        "unknowns": [
+          "公园其他路线的无台阶通行情况"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-park-ramp"
+        ]
+      },
+      {
+        "id": "new-floorplan",
+        "subject_id": "peer-b",
+        "scope": "房源",
+        "type": "listing_floor_plan",
+        "label": "新上两居挂牌页材料记录",
+        "topic": "相似房动态",
+        "channel": "相似房动态",
+        "occurred_at": "2026-12-11T15:10:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": false,
+        "observe": true,
+        "unknowns": [
+          "装修年份",
+          "成交情况",
+          "挂牌材料对竞争力的影响"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-new-floorplan"
+        ]
+      },
+      {
+        "id": "listing-check",
+        "subject_id": "mine",
+        "scope": "房源",
+        "type": "listing_details_check",
+        "label": "本户补充资料核对记录",
+        "topic": "资料核对",
+        "channel": "卖房策略",
+        "occurred_at": "2026-12-11T16:00:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": false,
+        "observe": true,
+        "unknowns": [
+          "预计交房日期，待业主确认"
+        ],
+        "comparison": null,
+        "source_ids": [
+          "sim-listing-check"
+        ]
+      },
+      {
+        "id": "reading-seats",
+        "subject_id": "community",
+        "scope": "片区",
+        "type": "reading_room_seat_increase",
+        "label": "阅览室可用座位验收记录",
+        "topic": "小区生活",
+        "channel": "小区生活",
+        "occurred_at": "2026-12-11T16:30:00+08:00",
+        "effective_from": "",
+        "effective_until": "",
+        "appointment_entry": "",
+        "positive": true,
+        "observe": false,
+        "unknowns": [
+          "增座后的座位使用率"
+        ],
+        "comparison": {
+          "before": "earlier-seats",
+          "after": "later-seats",
+          "caption": "同一间阅览室的验收可用座位数",
+          "before_label": "前次验收",
+          "after_label": "本次验收"
+        },
+        "source_ids": [
+          "sim-reading-seats"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "sim-gate-notice",
+        "subject_id": "community",
+        "label": "虚构｜物业访客登记及读卡器更换通知",
+        "observed_at": "2026-12-11T10:00:00+08:00",
+        "facts": [
+          {
+            "id": "notice",
+            "label": "已发布通知",
+            "value": "物业已发布西门门厅读卡器更换通知",
+            "unit": ""
+          },
+          {
+            "id": "closure",
+            "label": "通知载明的暂停安排",
+            "value": "12月12日周六09:00–11:30，西门门厅暂停访客登记",
+            "unit": ""
+          },
+          {
+            "id": "alternate",
+            "label": "暂停期间可用入口",
+            "value": "东门",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/gate-notice"
+      },
+      {
+        "id": "sim-price-cut",
+        "subject_id": "peer-a",
+        "label": "虚构｜同一套两居挂牌页前后快照",
+        "observed_at": "2026-12-11T11:00:00+08:00",
+        "facts": [
+          {
+            "id": "earlier-price",
+            "label": "2026-12-09T11:00:00+08:00挂牌页报价",
+            "value": 530,
+            "unit": "万元"
+          },
+          {
+            "id": "later-price",
+            "label": "2026-12-11T11:00:00+08:00挂牌页报价",
+            "value": 518,
+            "unit": "万元"
+          },
+          {
+            "id": "basis",
+            "label": "对照口径",
+            "value": "同小区同一套两居、同一挂牌页面的总报价",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/price-cut"
+      },
+      {
+        "id": "sim-photo-preview",
+        "subject_id": "mine",
+        "label": "虚构｜维护人手机列表双图预览核对记录",
+        "observed_at": "2026-12-11T11:20:00+08:00",
+        "facts": [
+          {
+            "id": "current",
+            "label": "现有首图缩略图可辨内容",
+            "value": "只看清沙发",
+            "unit": ""
+          },
+          {
+            "id": "alternate",
+            "label": "备选图缩略图可辨内容",
+            "value": "同时看见窗和餐桌",
+            "unit": ""
+          },
+          {
+            "id": "basis",
+            "label": "预览口径",
+            "value": "两张图均由维护人在同一个手机列表预览中核对",
+            "unit": ""
+          },
+          {
+            "id": "status",
+            "label": "线上首图状态",
+            "value": "尚未换图",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/photo-preview"
+      },
+      {
+        "id": "sim-viewing-moves",
+        "subject_id": "mine",
+        "label": "虚构｜本户带看改期确认台账七日截取",
+        "observed_at": "2026-12-11T18:00:00+08:00",
+        "facts": [
+          {
+            "id": "confirmed-moves",
+            "label": "改至工作日19:00以后的已确认改期记录",
+            "value": 3,
+            "unit": "次"
+          },
+          {
+            "id": "window",
+            "label": "统计窗口",
+            "value": "2026-12-04T18:00:00+08:00至2026-12-11T18:00:00+08:00",
+            "unit": ""
+          },
+          {
+            "id": "basis",
+            "label": "统计对象",
+            "value": "窗口内确认的本户既有带看预约改期记录",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/viewing-moves"
+      },
+      {
+        "id": "sim-walkway-canopy",
+        "subject_id": "community",
+        "label": "虚构｜物业西侧步道遮雨棚验收开放通告",
+        "observed_at": "2026-12-11T12:00:00+08:00",
+        "facts": [
+          {
+            "id": "status",
+            "label": "验收及开放状态",
+            "value": "已完成验收并开放",
+            "unit": ""
+          },
+          {
+            "id": "coverage",
+            "label": "遮雨棚覆盖范围",
+            "value": "仅覆盖小区西侧从门厅到快递区的公共步道",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/walkway-canopy"
+      },
+      {
+        "id": "sim-tool-loan",
+        "subject_id": "community",
+        "label": "虚构｜共享工具借用点试运行现场布置记录",
+        "observed_at": "2026-12-11T13:30:00+08:00",
+        "facts": [
+          {
+            "id": "site",
+            "label": "点位和状态",
+            "value": "物业服务台共享工具借用点已开始试运行",
+            "unit": ""
+          },
+          {
+            "id": "tools",
+            "label": "现场摆放工具",
+            "value": "充气泵、手推车",
+            "unit": ""
+          },
+          {
+            "id": "return",
+            "label": "归还方式",
+            "value": "按现场登记办理归还",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/tool-loan"
+      },
+      {
+        "id": "sim-park-ramp",
+        "subject_id": "district",
+        "label": "虚构｜片区公园西口步行踏查记录",
+        "observed_at": "2026-12-11T14:20:00+08:00",
+        "facts": [
+          {
+            "id": "status",
+            "label": "现场验收公示",
+            "value": "踏查时看到该段坡道已完成验收的现场公示",
+            "unit": ""
+          },
+          {
+            "id": "route",
+            "label": "现场核对的通行路线",
+            "value": "已可从公园西口沿无台阶路线到达休息平台",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/park-ramp"
+      },
+      {
+        "id": "sim-new-floorplan",
+        "subject_id": "peer-b",
+        "label": "虚构｜本周新上两居平台挂牌页快照",
+        "observed_at": "2026-12-11T15:10:00+08:00",
+        "facts": [
+          {
+            "id": "plan",
+            "label": "挂牌页可见图件",
+            "value": "新上两居已展示带开间标注的平面图",
+            "unit": ""
+          },
+          {
+            "id": "year-field",
+            "label": "装修年份页面状态",
+            "value": "页面暂无装修年份",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/new-floorplan"
+      },
+      {
+        "id": "sim-listing-check",
+        "subject_id": "mine",
+        "label": "虚构｜本户补充资料核对单",
+        "observed_at": "2026-12-11T16:00:00+08:00",
+        "facts": [
+          {
+            "id": "viewing-hours",
+            "label": "可看时段核对状态",
+            "value": "核对单已标记为核对完成",
+            "unit": ""
+          },
+          {
+            "id": "area",
+            "label": "核对单面积",
+            "value": 56,
+            "unit": "平方米"
+          },
+          {
+            "id": "handover",
+            "label": "预计交房日期栏状态",
+            "value": "留空，待业主确认",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/listing-check"
+      },
+      {
+        "id": "sim-reading-seats",
+        "subject_id": "community",
+        "label": "虚构｜社区阅览室座位验收台账",
+        "observed_at": "2026-12-11T16:30:00+08:00",
+        "facts": [
+          {
+            "id": "earlier-seats",
+            "label": "前次验收记录可用座位",
+            "value": 12,
+            "unit": "个"
+          },
+          {
+            "id": "later-seats",
+            "label": "本次验收记录可用座位",
+            "value": 28,
+            "unit": "个"
+          },
+          {
+            "id": "basis",
+            "label": "统计口径",
+            "value": "同一间社区阅览室历次验收记录中的可用座位",
+            "unit": ""
+          },
+          {
+            "id": "hours",
+            "label": "场地开放时间",
+            "value": "沿用原开放安排",
+            "unit": ""
+          }
+        ],
+        "mode": "simulated",
+        "reference": "Codex 虚构素材/reading-seats"
+      }
+    ]
+  },
+  "input_sha256": "adf0467572b62568215c79edb93452048d2ab565a5a4172305a9cf87697b22ed",
+  "posts": {
+    "listing-check": {
+      "schema_version": "1.0",
+      "id": "feed-701df9594bff96d8",
+      "group": "today",
+      "time": "16:00",
+      "kind": "虚构演练 · 本户补充资料核对记录",
+      "channel": "卖房策略",
+      "tier": "brief",
+      "tone": "neutral",
+      "topic": "房源",
+      "observe": true,
+      "title": "你家可看时段已标记为核对完成，预计交房日期还空着",
+      "lead": "你家的补充资料核对单上，可看时段已标记为核对完成，预计交房日期栏留空，待你确认。",
+      "analysis": "如果交房日期还定不下来，可以先看看哪天能腾空房子，心里有个底再填。",
+      "chart": null,
+      "why": "买家问你家何时能交房时，这一栏暂时给不了日期。",
+      "q": [
+        {
+          "label": "买家问交房怎么回",
+          "qid": "post:feed-701df9594bff96d8:detail",
+          "ask": "我家交房日期还没定，买家约看时顺口问起，我怎么回？"
+        },
+        {
+          "label": "怎么定交房日",
+          "qid": "post:feed-701df9594bff96d8:compare",
+          "ask": "我家腾空时间有了大概范围，怎么定一个能填进核对单的预计交房日期？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "买家问交房怎么回",
+          "qid": "post:feed-701df9594bff96d8:detail",
+          "ask": "我家交房日期还没定，买家约看时顺口问起，我怎么回？"
+        },
+        {
+          "label": "怎么定交房日",
+          "qid": "post:feed-701df9594bff96d8:compare",
+          "ask": "我家腾空时间有了大概范围，怎么定一个能填进核对单的预计交房日期？"
+        }
+      ],
+      "evidence": {
+        "F:feed-701df9594bff96d8-handover": {
+          "id": "F:feed-701df9594bff96d8-handover",
+          "type": "fact",
+          "key": "feed-701df9594bff96d8-handover",
+          "label": "预计交房日期栏状态",
+          "value": "留空，待业主确认",
+          "source": "虚构｜本户补充资料核对单",
+          "as_of": "2026-12-11T16:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-701df9594bff96d8-viewing-hours": {
+          "id": "F:feed-701df9594bff96d8-viewing-hours",
+          "type": "fact",
+          "key": "feed-701df9594bff96d8-viewing-hours",
+          "label": "可看时段核对状态",
+          "value": "核对单已标记为核对完成",
+          "source": "虚构｜本户补充资料核对单",
+          "as_of": "2026-12-11T16:00:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园这套 56 平方米两居",
+        "lead": "你家的补充资料核对单上，可看时段已标记为核对完成，预计交房日期栏留空，待你确认。",
+        "points": [
+          "「看房可以先按已核对的时段约，交房日期我还在确认。您如果有最晚入住时间，可以先告诉我，我看看能不能配合。」",
+          "按能稳妥腾空的那天往后排，把清理和交钥匙也算进去。等这些事都有把握办妥，再把预计日期填进核对单。"
+        ],
+        "next": "如果交房日期还定不下来，可以先看看哪天能腾空房子，心里有个底再填。",
+        "lead_cites": [
+          "F:feed-701df9594bff96d8-viewing-hours",
+          "F:feed-701df9594bff96d8-handover"
+        ],
+        "followups": [
+          {
+            "question": "我家交房日期还没定，买家约看时顺口问起，我怎么回？",
+            "answer": "「看房可以先按已核对的时段约，交房日期我还在确认。您如果有最晚入住时间，可以先告诉我，我看看能不能配合。」",
+            "cites": [
+              "F:feed-701df9594bff96d8-viewing-hours",
+              "F:feed-701df9594bff96d8-handover"
+            ],
+            "label": "买家问交房怎么回"
+          },
+          {
+            "question": "我家腾空时间有了大概范围，怎么定一个能填进核对单的预计交房日期？",
+            "answer": "按能稳妥腾空的那天往后排，把清理和交钥匙也算进去。等这些事都有把握办妥，再把预计日期填进核对单。",
+            "cites": [
+              "F:feed-701df9594bff96d8-handover"
+            ],
+            "label": "怎么定交房日"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "listing-check",
+        "subject_id": "mine",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T16:00:00+08:00",
+        "facts": [
+          "feed-701df9594bff96d8-handover",
+          "feed-701df9594bff96d8-viewing-hours"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "park-ramp": {
+      "schema_version": "1.0",
+      "id": "feed-bec4b49a18e236e6",
+      "group": "today",
+      "time": "14:20",
+      "kind": "虚构演练 · 片区公园坡道验收及通行",
+      "channel": "小区生活",
+      "tier": "brief",
+      "tone": "good",
+      "topic": "片区",
+      "observe": false,
+      "title": "中关村片区公园西口到休息平台，已有无台阶路线",
+      "lead": "现场踏查确认，从公园西口到休息平台可以全程走无台阶路线。现场公示显示，这段坡道已完成验收。",
+      "analysis": "如果来看你家的买家问附近哪里方便推婴儿车散步，可以告诉他从公园西口进去，一路到休息平台都不用过台阶。",
+      "chart": null,
+      "why": "来看你家的买家如果想顺路逛公园，可以按这个入口走一段。",
+      "q": [
+        {
+          "label": "平台后还有无台阶路吗",
+          "qid": "post:feed-bec4b49a18e236e6:detail",
+          "ask": "从中关村片区这个公园西口进去，过了休息平台还能继续走无台阶路线吗？"
+        },
+        {
+          "label": "轮椅怎么踩点",
+          "qid": "post:feed-bec4b49a18e236e6:compare",
+          "ask": "来看我家的买家用轮椅，想顺路看看公园这段坡道，现场该看什么？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "平台后还有无台阶路吗",
+          "qid": "post:feed-bec4b49a18e236e6:detail",
+          "ask": "从中关村片区这个公园西口进去，过了休息平台还能继续走无台阶路线吗？"
+        },
+        {
+          "label": "轮椅怎么踩点",
+          "qid": "post:feed-bec4b49a18e236e6:compare",
+          "ask": "来看我家的买家用轮椅，想顺路看看公园这段坡道，现场该看什么？"
+        }
+      ],
+      "evidence": {
+        "F:feed-bec4b49a18e236e6-route": {
+          "id": "F:feed-bec4b49a18e236e6-route",
+          "type": "fact",
+          "key": "feed-bec4b49a18e236e6-route",
+          "label": "现场核对的通行路线",
+          "value": "已可从公园西口沿无台阶路线到达休息平台",
+          "source": "虚构｜片区公园西口步行踏查记录",
+          "as_of": "2026-12-11T14:20:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-bec4b49a18e236e6-status": {
+          "id": "F:feed-bec4b49a18e236e6-status",
+          "type": "fact",
+          "key": "feed-bec4b49a18e236e6-status",
+          "label": "现场验收公示",
+          "value": "踏查时看到该段坡道已完成验收的现场公示",
+          "source": "虚构｜片区公园西口步行踏查记录",
+          "as_of": "2026-12-11T14:20:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "中关村片区",
+        "lead": "现场踏查确认，从公园西口到休息平台可以全程走无台阶路线。现场公示显示，这段坡道已完成验收。",
+        "points": [
+          "休息平台之后的路况尚未核实。已确认西口到平台这一段没有台阶，想全程走已核实的路线，可以到平台折返。",
+          "先看坡有多陡、最窄处有多宽，再看平台够不够转身。西口到休息平台这一段已经核实没有台阶，可以沿这段看看是否适合自己的轮椅和使用习惯。"
+        ],
+        "next": "如果来看你家的买家问附近哪里方便推婴儿车散步，可以告诉他从公园西口进去，一路到休息平台都不用过台阶。",
+        "lead_cites": [
+          "F:feed-bec4b49a18e236e6-route",
+          "F:feed-bec4b49a18e236e6-status"
+        ],
+        "followups": [
+          {
+            "question": "从中关村片区这个公园西口进去，过了休息平台还能继续走无台阶路线吗？",
+            "answer": "休息平台之后的路况尚未核实。已确认西口到平台这一段没有台阶，想全程走已核实的路线，可以到平台折返。",
+            "cites": [
+              "F:feed-bec4b49a18e236e6-route"
+            ],
+            "label": "平台后还有无台阶路吗"
+          },
+          {
+            "question": "来看我家的买家用轮椅，想顺路看看公园这段坡道，现场该看什么？",
+            "answer": "先看坡有多陡、最窄处有多宽，再看平台够不够转身。西口到休息平台这一段已经核实没有台阶，可以沿这段看看是否适合自己的轮椅和使用习惯。",
+            "cites": [
+              "F:feed-bec4b49a18e236e6-route"
+            ],
+            "label": "轮椅怎么踩点"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "park-ramp",
+        "subject_id": "district",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T14:20:00+08:00",
+        "facts": [
+          "feed-bec4b49a18e236e6-route",
+          "feed-bec4b49a18e236e6-status"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "gate-notice": {
+      "schema_version": "1.0",
+      "id": "feed-92e6e9caa44f8c87",
+      "group": "today",
+      "time": "10:00",
+      "kind": "虚构演练 · 访客登记暂停通知",
+      "channel": "买家带看",
+      "tier": "brief",
+      "tone": "neutral",
+      "topic": "片区",
+      "observe": false,
+      "title": "12月12日09:00–11:30，华清嘉园西门门厅暂停访客登记",
+      "lead": "物业发了读卡器更换通知。12月12日周六09:00–11:30，华清嘉园西门门厅暂停访客登记，期间可从东门进。",
+      "analysis": "如果你家的带看约在这段时间，可以先和经纪人把碰头地点改到东门。买家还没出发的话，提前说一声，能省一趟绕路。",
+      "chart": null,
+      "why": "你家如果已约在西门碰头，这段时间的带看可以提前改地点。",
+      "q": [
+        {
+          "label": "改东门怎么说",
+          "qid": "post:feed-92e6e9caa44f8c87:detail",
+          "ask": "我家的买家预计在西门门厅暂停访客登记时到，怎么发消息改到东门碰头？"
+        },
+        {
+          "label": "按到门口的时间算吗",
+          "qid": "post:feed-92e6e9caa44f8c87:compare",
+          "ask": "我家的带看如果跨过西门暂停访客登记的时段，该按买家到门口还是离开小区的时间安排碰头？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "改东门怎么说",
+          "qid": "post:feed-92e6e9caa44f8c87:detail",
+          "ask": "我家的买家预计在西门门厅暂停访客登记时到，怎么发消息改到东门碰头？"
+        },
+        {
+          "label": "按到门口的时间算吗",
+          "qid": "post:feed-92e6e9caa44f8c87:compare",
+          "ask": "我家的带看如果跨过西门暂停访客登记的时段，该按买家到门口还是离开小区的时间安排碰头？"
+        }
+      ],
+      "evidence": {
+        "F:feed-92e6e9caa44f8c87-alternate": {
+          "id": "F:feed-92e6e9caa44f8c87-alternate",
+          "type": "fact",
+          "key": "feed-92e6e9caa44f8c87-alternate",
+          "label": "暂停期间可用入口",
+          "value": "东门",
+          "source": "虚构｜物业访客登记及读卡器更换通知",
+          "as_of": "2026-12-11T10:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-92e6e9caa44f8c87-closure": {
+          "id": "F:feed-92e6e9caa44f8c87-closure",
+          "type": "fact",
+          "key": "feed-92e6e9caa44f8c87-closure",
+          "label": "通知载明的暂停安排",
+          "value": "12月12日周六09:00–11:30，西门门厅暂停访客登记",
+          "source": "虚构｜物业访客登记及读卡器更换通知",
+          "as_of": "2026-12-11T10:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-92e6e9caa44f8c87-notice": {
+          "id": "F:feed-92e6e9caa44f8c87-notice",
+          "type": "fact",
+          "key": "feed-92e6e9caa44f8c87-notice",
+          "label": "已发布通知",
+          "value": "物业已发布西门门厅读卡器更换通知",
+          "source": "虚构｜物业访客登记及读卡器更换通知",
+          "as_of": "2026-12-11T10:00:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园",
+        "lead": "物业发了读卡器更换通知。12月12日周六09:00–11:30，华清嘉园西门门厅暂停访客登记，期间可从东门进。",
+        "points": [
+          "您好，12月12日周六09:00–11:30，华清嘉园西门门厅暂停访客登记。您如果这段时间到，咱们就在东门碰头。",
+          "按买家到门口办访客登记的时间算。预计在12月12日周六09:00–11:30到门口，就约东门。原本约得更早、但可能迟到这段时间，也可以提前把碰头点定在东门。"
+        ],
+        "next": "如果你家的带看约在这段时间，可以先和经纪人把碰头地点改到东门。买家还没出发的话，提前说一声，能省一趟绕路。",
+        "lead_cites": [
+          "F:feed-92e6e9caa44f8c87-notice",
+          "F:feed-92e6e9caa44f8c87-closure",
+          "F:feed-92e6e9caa44f8c87-alternate"
+        ],
+        "followups": [
+          {
+            "question": "我家的买家预计在西门门厅暂停访客登记时到，怎么发消息改到东门碰头？",
+            "answer": "您好，12月12日周六09:00–11:30，华清嘉园西门门厅暂停访客登记。您如果这段时间到，咱们就在东门碰头。",
+            "cites": [
+              "F:feed-92e6e9caa44f8c87-closure",
+              "F:feed-92e6e9caa44f8c87-alternate"
+            ],
+            "label": "改东门怎么说"
+          },
+          {
+            "question": "我家的带看如果跨过西门暂停访客登记的时段，该按买家到门口还是离开小区的时间安排碰头？",
+            "answer": "按买家到门口办访客登记的时间算。预计在12月12日周六09:00–11:30到门口，就约东门。原本约得更早、但可能迟到这段时间，也可以提前把碰头点定在东门。",
+            "cites": [
+              "F:feed-92e6e9caa44f8c87-closure",
+              "F:feed-92e6e9caa44f8c87-alternate"
+            ],
+            "label": "按到门口的时间算吗"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "gate-notice",
+        "subject_id": "community",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T10:00:00+08:00",
+        "facts": [
+          "feed-92e6e9caa44f8c87-alternate",
+          "feed-92e6e9caa44f8c87-closure",
+          "feed-92e6e9caa44f8c87-notice"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "new-floorplan": {
+      "schema_version": "1.0",
+      "id": "feed-43ac22eb8faf8719",
+      "group": "today",
+      "time": "15:10",
+      "kind": "虚构演练 · 新上两居挂牌页材料记录",
+      "channel": "相似房动态",
+      "tier": "brief",
+      "tone": "neutral",
+      "topic": "房源",
+      "observe": true,
+      "title": "华清嘉园本周新上一套两居，户型图标了开间",
+      "lead": "华清嘉园本周新上的这套两居，挂牌页已经展示带开间标注的平面图。",
+      "analysis": "买家手里如果已有沙发或床的尺寸，能先用图上的开间粗估摆不摆得下。你也可以翻一眼自家挂牌页，看看买家能不能从页面上找到这类尺寸。",
+      "chart": null,
+      "why": "你家如果有户型图，标清可用尺寸能方便买家提前比对手头的家具。",
+      "q": [
+        {
+          "label": "估过道还要量什么",
+          "qid": "post:feed-43ac22eb8faf8719:detail",
+          "ask": "这套新上两居的户型图标了开间，想估沙发靠墙摆好后能留多宽的过道，还要量什么？"
+        },
+        {
+          "label": "我家先标哪儿",
+          "qid": "post:feed-43ac22eb8faf8719:compare",
+          "ask": "参考这套两居的开间标注，我家的户型图如果先补一处尺寸，量哪里最实用？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "估过道还要量什么",
+          "qid": "post:feed-43ac22eb8faf8719:detail",
+          "ask": "这套新上两居的户型图标了开间，想估沙发靠墙摆好后能留多宽的过道，还要量什么？"
+        },
+        {
+          "label": "我家先标哪儿",
+          "qid": "post:feed-43ac22eb8faf8719:compare",
+          "ask": "参考这套两居的开间标注，我家的户型图如果先补一处尺寸，量哪里最实用？"
+        }
+      ],
+      "evidence": {
+        "F:feed-43ac22eb8faf8719-plan": {
+          "id": "F:feed-43ac22eb8faf8719-plan",
+          "type": "fact",
+          "key": "feed-43ac22eb8faf8719-plan",
+          "label": "挂牌页可见图件",
+          "value": "新上两居已展示带开间标注的平面图",
+          "source": "虚构｜本周新上两居平台挂牌页快照",
+          "as_of": "2026-12-11T15:10:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园本周新上的一套两居",
+        "lead": "华清嘉园本周新上的这套两居，挂牌页已经展示带开间标注的平面图。",
+        "points": [
+          "还要量沙发靠墙后突出多少，以及这面墙到对面障碍物的净距离。用净距离减掉沙发占的深度，看看走道最窄处能留多宽。图上的开间可以先用来粗比沙发宽度。",
+          "先量客厅放沙发那段墙的可用净长度。墙边如果有门洞或凸柱，就标实际能靠放的那一段，方便买家拿沙发宽度来比。"
+        ],
+        "next": "买家手里如果已有沙发或床的尺寸，能先用图上的开间粗估摆不摆得下。你也可以翻一眼自家挂牌页，看看买家能不能从页面上找到这类尺寸。",
+        "lead_cites": [
+          "F:feed-43ac22eb8faf8719-plan"
+        ],
+        "followups": [
+          {
+            "question": "这套新上两居的户型图标了开间，想估沙发靠墙摆好后能留多宽的过道，还要量什么？",
+            "answer": "还要量沙发靠墙后突出多少，以及这面墙到对面障碍物的净距离。用净距离减掉沙发占的深度，看看走道最窄处能留多宽。图上的开间可以先用来粗比沙发宽度。",
+            "cites": [
+              "F:feed-43ac22eb8faf8719-plan"
+            ],
+            "label": "估过道还要量什么"
+          },
+          {
+            "question": "参考这套两居的开间标注，我家的户型图如果先补一处尺寸，量哪里最实用？",
+            "answer": "先量客厅放沙发那段墙的可用净长度。墙边如果有门洞或凸柱，就标实际能靠放的那一段，方便买家拿沙发宽度来比。",
+            "cites": [
+              "F:feed-43ac22eb8faf8719-plan"
+            ],
+            "label": "我家先标哪儿"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "new-floorplan",
+        "subject_id": "peer-b",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T15:10:00+08:00",
+        "facts": [
+          "feed-43ac22eb8faf8719-plan"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "price-cut": {
+      "schema_version": "1.0",
+      "id": "feed-c7785f9f5ee5f73c",
+      "group": "today",
+      "time": "11:00",
+      "kind": "虚构演练 · 同一套两居挂牌报价调整",
+      "channel": "相似房动态",
+      "tier": "hero",
+      "tone": "neutral",
+      "topic": "房源",
+      "observe": true,
+      "title": "同小区一套两居挂牌总价从530 万元调到518 万元",
+      "lead": "华清嘉园另一套在售两居，同一挂牌页的总报价从12月9日的530 万元调到12月11日的518 万元。",
+      "analysis": "如果有买家拿这套房和你家比，可以先问对方在比总价还是也在比房况。对方提到的数字是这套房的挂牌报价。",
+      "chart": {
+        "type": "vs",
+        "caption": "同一挂牌页的两次报价快照",
+        "sides": [
+          {
+            "label": "前次挂牌报价",
+            "value": "530 万元",
+            "sub": ""
+          },
+          {
+            "label": "本次挂牌报价",
+            "value": "518 万元",
+            "sub": "",
+            "hl": true
+          }
+        ]
+      },
+      "why": "买家比较同小区两居时，可能会拿这笔新报价做参考。",
+      "q": [
+        {
+          "label": "买家提降价怎么回",
+          "qid": "post:feed-c7785f9f5ee5f73c:detail",
+          "ask": "买家拿同小区这套两居降到518 万元的挂牌报价来谈我家的价格，我怎么回？"
+        },
+        {
+          "label": "和我家能比吗",
+          "qid": "post:feed-c7785f9f5ee5f73c:compare",
+          "ask": "同小区这套挂牌518 万元的两居，要和我家比价，先对齐哪些条件？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "买家提降价怎么回",
+          "qid": "post:feed-c7785f9f5ee5f73c:detail",
+          "ask": "买家拿同小区这套两居降到518 万元的挂牌报价来谈我家的价格，我怎么回？"
+        },
+        {
+          "label": "和我家能比吗",
+          "qid": "post:feed-c7785f9f5ee5f73c:compare",
+          "ask": "同小区这套挂牌518 万元的两居，要和我家比价，先对齐哪些条件？"
+        }
+      ],
+      "evidence": {
+        "F:feed-c7785f9f5ee5f73c-basis": {
+          "id": "F:feed-c7785f9f5ee5f73c-basis",
+          "type": "fact",
+          "key": "feed-c7785f9f5ee5f73c-basis",
+          "label": "对照口径",
+          "value": "同小区同一套两居、同一挂牌页面的总报价",
+          "source": "虚构｜同一套两居挂牌页前后快照",
+          "as_of": "2026-12-11T11:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-c7785f9f5ee5f73c-earlier-price": {
+          "id": "F:feed-c7785f9f5ee5f73c-earlier-price",
+          "type": "fact",
+          "key": "feed-c7785f9f5ee5f73c-earlier-price",
+          "label": "2026-12-09T11:00:00+08:00挂牌页报价",
+          "value": "530 万元",
+          "source": "虚构｜同一套两居挂牌页前后快照",
+          "as_of": "2026-12-11T11:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-c7785f9f5ee5f73c-later-price": {
+          "id": "F:feed-c7785f9f5ee5f73c-later-price",
+          "type": "fact",
+          "key": "feed-c7785f9f5ee5f73c-later-price",
+          "label": "2026-12-11T11:00:00+08:00挂牌页报价",
+          "value": "518 万元",
+          "source": "虚构｜同一套两居挂牌页前后快照",
+          "as_of": "2026-12-11T11:00:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园另一套同为两居的在售房",
+        "lead": "华清嘉园另一套在售两居，同一挂牌页的总报价从12月9日的530 万元调到12月11日的518 万元。",
+        "points": [
+          "可以回「518 万元是那套房现在的挂牌报价。您看那套的时候，除了总价，还比较在意哪一点？咱们可以把两套的具体条件摆在一起看看。」",
+          "先对齐面积、楼层、朝向和房况，再看两套挂牌总价放在一起有没有参考价值。现在能确认的是，同小区这套两居的挂牌总价是518 万元。"
+        ],
+        "next": "如果有买家拿这套房和你家比，可以先问对方在比总价还是也在比房况。对方提到的数字是这套房的挂牌报价。",
+        "lead_cites": [
+          "F:feed-c7785f9f5ee5f73c-basis",
+          "F:feed-c7785f9f5ee5f73c-earlier-price",
+          "F:feed-c7785f9f5ee5f73c-later-price"
+        ],
+        "followups": [
+          {
+            "question": "买家拿同小区这套两居降到518 万元的挂牌报价来谈我家的价格，我怎么回？",
+            "answer": "可以回「518 万元是那套房现在的挂牌报价。您看那套的时候，除了总价，还比较在意哪一点？咱们可以把两套的具体条件摆在一起看看。」",
+            "cites": [
+              "F:feed-c7785f9f5ee5f73c-basis",
+              "F:feed-c7785f9f5ee5f73c-later-price"
+            ],
+            "label": "买家提降价怎么回"
+          },
+          {
+            "question": "同小区这套挂牌518 万元的两居，要和我家比价，先对齐哪些条件？",
+            "answer": "先对齐面积、楼层、朝向和房况，再看两套挂牌总价放在一起有没有参考价值。现在能确认的是，同小区这套两居的挂牌总价是518 万元。",
+            "cites": [
+              "F:feed-c7785f9f5ee5f73c-basis",
+              "F:feed-c7785f9f5ee5f73c-later-price"
+            ],
+            "label": "和我家能比吗"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "price-cut",
+        "subject_id": "peer-a",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T11:00:00+08:00",
+        "facts": [
+          "feed-c7785f9f5ee5f73c-basis",
+          "feed-c7785f9f5ee5f73c-earlier-price",
+          "feed-c7785f9f5ee5f73c-later-price"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "tool-loan": {
+      "schema_version": "1.0",
+      "id": "feed-68bf256f058729fa",
+      "group": "today",
+      "time": "13:30",
+      "kind": "虚构演练 · 物业共享工具借用点试运行",
+      "channel": "小区生活",
+      "tier": "brief",
+      "tone": "good",
+      "topic": "片区",
+      "observe": true,
+      "title": "华清嘉园物业服务台开始试借充气泵和手推车",
+      "lead": "物业服务台的共享工具借用点已开始试运行，现场摆了充气泵和手推车，归还按现场登记办理。",
+      "analysis": "如果你最近在收拾家里，要搬几箱东西，可以先到物业服务台问问手推车当时能不能借，顺便看一下现场怎么登记归还。",
+      "chart": null,
+      "why": "你家整理杂物要搬箱子时，多了个可以问手推车的地方。",
+      "q": [
+        {
+          "label": "借车搬几趟怎么安排",
+          "qid": "post:feed-68bf256f058729fa:detail",
+          "ask": "我家想借物业服务台的手推车分几趟搬箱子，可以怎么安排？"
+        },
+        {
+          "label": "气泵能接自行车气嘴吗",
+          "qid": "post:feed-68bf256f058729fa:compare",
+          "ask": "我想用物业服务台试借的充气泵给自行车打气，怎么知道接不接得上？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "借车搬几趟怎么安排",
+          "qid": "post:feed-68bf256f058729fa:detail",
+          "ask": "我家想借物业服务台的手推车分几趟搬箱子，可以怎么安排？"
+        },
+        {
+          "label": "气泵能接自行车气嘴吗",
+          "qid": "post:feed-68bf256f058729fa:compare",
+          "ask": "我想用物业服务台试借的充气泵给自行车打气，怎么知道接不接得上？"
+        }
+      ],
+      "evidence": {
+        "F:feed-68bf256f058729fa-return": {
+          "id": "F:feed-68bf256f058729fa-return",
+          "type": "fact",
+          "key": "feed-68bf256f058729fa-return",
+          "label": "归还方式",
+          "value": "按现场登记办理归还",
+          "source": "虚构｜共享工具借用点试运行现场布置记录",
+          "as_of": "2026-12-11T13:30:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-68bf256f058729fa-site": {
+          "id": "F:feed-68bf256f058729fa-site",
+          "type": "fact",
+          "key": "feed-68bf256f058729fa-site",
+          "label": "点位和状态",
+          "value": "物业服务台共享工具借用点已开始试运行",
+          "source": "虚构｜共享工具借用点试运行现场布置记录",
+          "as_of": "2026-12-11T13:30:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-68bf256f058729fa-tools": {
+          "id": "F:feed-68bf256f058729fa-tools",
+          "type": "fact",
+          "key": "feed-68bf256f058729fa-tools",
+          "label": "现场摆放工具",
+          "value": "充气泵、手推车",
+          "source": "虚构｜共享工具借用点试运行现场布置记录",
+          "as_of": "2026-12-11T13:30:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园",
+        "lead": "物业服务台的共享工具借用点已开始试运行，现场摆了充气泵和手推车，归还按现场登记办理。",
+        "points": [
+          "按手推车能借多久来安排趟数。先向服务台问清可借时长，箱子可以提前集中到门边，借到车就能开始搬，搬完按现场登记办理归还。",
+          "能否接上，要看自行车的气嘴和现场充气泵的接头是否匹配。你可以先拍张气嘴近照，到服务台对一下接头，顺便问问有没有合用的转接头。"
+        ],
+        "next": "如果你最近在收拾家里，要搬几箱东西，可以先到物业服务台问问手推车当时能不能借，顺便看一下现场怎么登记归还。",
+        "lead_cites": [
+          "F:feed-68bf256f058729fa-site",
+          "F:feed-68bf256f058729fa-tools",
+          "F:feed-68bf256f058729fa-return"
+        ],
+        "followups": [
+          {
+            "question": "我家想借物业服务台的手推车分几趟搬箱子，可以怎么安排？",
+            "answer": "按手推车能借多久来安排趟数。先向服务台问清可借时长，箱子可以提前集中到门边，借到车就能开始搬，搬完按现场登记办理归还。",
+            "cites": [
+              "F:feed-68bf256f058729fa-site",
+              "F:feed-68bf256f058729fa-tools",
+              "F:feed-68bf256f058729fa-return"
+            ],
+            "label": "借车搬几趟怎么安排"
+          },
+          {
+            "question": "我想用物业服务台试借的充气泵给自行车打气，怎么知道接不接得上？",
+            "answer": "能否接上，要看自行车的气嘴和现场充气泵的接头是否匹配。你可以先拍张气嘴近照，到服务台对一下接头，顺便问问有没有合用的转接头。",
+            "cites": [
+              "F:feed-68bf256f058729fa-site",
+              "F:feed-68bf256f058729fa-tools"
+            ],
+            "label": "气泵能接自行车气嘴吗"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "tool-loan",
+        "subject_id": "community",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T13:30:00+08:00",
+        "facts": [
+          "feed-68bf256f058729fa-return",
+          "feed-68bf256f058729fa-site",
+          "feed-68bf256f058729fa-tools"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "reading-seats": {
+      "schema_version": "1.0",
+      "id": "feed-ec05ed35d7850068",
+      "group": "today",
+      "time": "16:30",
+      "kind": "虚构演练 · 阅览室可用座位验收记录",
+      "channel": "小区生活",
+      "tier": "hero",
+      "tone": "good",
+      "topic": "片区",
+      "observe": false,
+      "title": "华清嘉园社区阅览室两次验收，可用座位从12 个增到28 个",
+      "lead": "同一间社区阅览室，前次验收记录有12 个可用座位，本次验收记录有28 个。",
+      "analysis": "带看时如果买家问小区里有没有地方坐下看书，可以提到这间阅览室。要是对方想顺路看看，可以带他去看一眼当时有多少空位。",
+      "chart": {
+        "type": "vs",
+        "caption": "同一间阅览室的验收可用座位数",
+        "sides": [
+          {
+            "label": "前次验收",
+            "value": "12 个",
+            "sub": ""
+          },
+          {
+            "label": "本次验收",
+            "value": "28 个",
+            "sub": "",
+            "hl": true
+          }
+        ]
+      },
+      "why": "买家问小区里哪儿能坐下看书，你有个具体地方可介绍。",
+      "q": [
+        {
+          "label": "带看后去有座吗",
+          "qid": "post:feed-ec05ed35d7850068:detail",
+          "ask": "我家带看结束后想顺路去社区阅览室，从本次验收记录能知道到时有没有空位吗？"
+        },
+        {
+          "label": "还按原时间去吗",
+          "qid": "post:feed-ec05ed35d7850068:compare",
+          "ask": "我家带看结束后想顺路去社区阅览室，还能按原开放安排去吗？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "带看后去有座吗",
+          "qid": "post:feed-ec05ed35d7850068:detail",
+          "ask": "我家带看结束后想顺路去社区阅览室，从本次验收记录能知道到时有没有空位吗？"
+        },
+        {
+          "label": "还按原时间去吗",
+          "qid": "post:feed-ec05ed35d7850068:compare",
+          "ask": "我家带看结束后想顺路去社区阅览室，还能按原开放安排去吗？"
+        }
+      ],
+      "evidence": {
+        "F:feed-ec05ed35d7850068-basis": {
+          "id": "F:feed-ec05ed35d7850068-basis",
+          "type": "fact",
+          "key": "feed-ec05ed35d7850068-basis",
+          "label": "统计口径",
+          "value": "同一间社区阅览室历次验收记录中的可用座位",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "as_of": "2026-12-11T16:30:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-ec05ed35d7850068-earlier-seats": {
+          "id": "F:feed-ec05ed35d7850068-earlier-seats",
+          "type": "fact",
+          "key": "feed-ec05ed35d7850068-earlier-seats",
+          "label": "前次验收记录可用座位",
+          "value": "12 个",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "as_of": "2026-12-11T16:30:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-ec05ed35d7850068-hours": {
+          "id": "F:feed-ec05ed35d7850068-hours",
+          "type": "fact",
+          "key": "feed-ec05ed35d7850068-hours",
+          "label": "场地开放时间",
+          "value": "沿用原开放安排",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "as_of": "2026-12-11T16:30:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-ec05ed35d7850068-later-seats": {
+          "id": "F:feed-ec05ed35d7850068-later-seats",
+          "type": "fact",
+          "key": "feed-ec05ed35d7850068-later-seats",
+          "label": "本次验收记录可用座位",
+          "value": "28 个",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "as_of": "2026-12-11T16:30:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园",
+        "lead": "同一间社区阅览室，前次验收记录有12 个可用座位，本次验收记录有28 个。",
+        "points": [
+          "到访时有没有空位，要看现场占用情况。28 个是本次验收记录里的可用座位总数。",
+          "可以，阅览室沿用原开放安排。"
+        ],
+        "next": "带看时如果买家问小区里有没有地方坐下看书，可以提到这间阅览室。要是对方想顺路看看，可以带他去看一眼当时有多少空位。",
+        "lead_cites": [
+          "F:feed-ec05ed35d7850068-basis",
+          "F:feed-ec05ed35d7850068-earlier-seats",
+          "F:feed-ec05ed35d7850068-later-seats"
+        ],
+        "followups": [
+          {
+            "question": "我家带看结束后想顺路去社区阅览室，从本次验收记录能知道到时有没有空位吗？",
+            "answer": "到访时有没有空位，要看现场占用情况。28 个是本次验收记录里的可用座位总数。",
+            "cites": [
+              "F:feed-ec05ed35d7850068-later-seats"
+            ],
+            "label": "带看后去有座吗"
+          },
+          {
+            "question": "我家带看结束后想顺路去社区阅览室，还能按原开放安排去吗？",
+            "answer": "可以，阅览室沿用原开放安排。",
+            "cites": [
+              "F:feed-ec05ed35d7850068-hours"
+            ],
+            "label": "还按原时间去吗"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "reading-seats",
+        "subject_id": "community",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T16:30:00+08:00",
+        "facts": [
+          "feed-ec05ed35d7850068-basis",
+          "feed-ec05ed35d7850068-earlier-seats",
+          "feed-ec05ed35d7850068-hours",
+          "feed-ec05ed35d7850068-later-seats"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "walkway-canopy": {
+      "schema_version": "1.0",
+      "id": "feed-9ca2915401b895aa",
+      "group": "today",
+      "time": "12:00",
+      "kind": "虚构演练 · 西侧公共步道遮雨棚验收开放",
+      "channel": "小区生活",
+      "tier": "brief",
+      "tone": "good",
+      "topic": "片区",
+      "observe": false,
+      "title": "华清嘉园西侧取快递路上的遮雨棚开放了",
+      "lead": "华清嘉园西侧遮雨棚已验收开放，只覆盖从门厅到快递区的公共步道。",
+      "analysis": "下次下雨取件，你可以顺路留意门厅一出来能不能接上雨棚、到了快递区入口还用不用撑伞。买家问起，你就能按自己走过的路线说。",
+      "chart": null,
+      "why": "带看聊到雨天取件，你可以顺路指给买家看。",
+      "q": [
+        {
+          "label": "我家能用上吗",
+          "qid": "post:feed-9ca2915401b895aa:detail",
+          "ask": "从我家楼栋去取快递，怎么判断平时走的路有多少能用上西侧新雨棚？"
+        },
+        {
+          "label": "怎么跟买家说",
+          "qid": "post:feed-9ca2915401b895aa:compare",
+          "ask": "买家问从我家楼栋出门下雨怎么取快递，我可以怎么用一句话介绍西侧雨棚？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "我家能用上吗",
+          "qid": "post:feed-9ca2915401b895aa:detail",
+          "ask": "从我家楼栋去取快递，怎么判断平时走的路有多少能用上西侧新雨棚？"
+        },
+        {
+          "label": "怎么跟买家说",
+          "qid": "post:feed-9ca2915401b895aa:compare",
+          "ask": "买家问从我家楼栋出门下雨怎么取快递，我可以怎么用一句话介绍西侧雨棚？"
+        }
+      ],
+      "evidence": {
+        "F:feed-9ca2915401b895aa-coverage": {
+          "id": "F:feed-9ca2915401b895aa-coverage",
+          "type": "fact",
+          "key": "feed-9ca2915401b895aa-coverage",
+          "label": "遮雨棚覆盖范围",
+          "value": "仅覆盖小区西侧从门厅到快递区的公共步道",
+          "source": "虚构｜物业西侧步道遮雨棚验收开放通告",
+          "as_of": "2026-12-11T12:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-9ca2915401b895aa-status": {
+          "id": "F:feed-9ca2915401b895aa-status",
+          "type": "fact",
+          "key": "feed-9ca2915401b895aa-status",
+          "label": "验收及开放状态",
+          "value": "已完成验收并开放",
+          "source": "虚构｜物业西侧步道遮雨棚验收开放通告",
+          "as_of": "2026-12-11T12:00:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园",
+        "lead": "华清嘉园西侧遮雨棚已验收开放，只覆盖从门厅到快递区的公共步道。",
+        "points": [
+          "如果你平时取件会经过西侧门厅到快递区的公共步道，和这段步道重合的路就能用上雨棚。走一遍平时的路线，看看从哪儿上这段步道、又从哪儿离开。",
+          "可以直接说：“西侧从门厅到快递区的公共步道已经有棚了，从我家楼栋到取件点的其余路段要看你实际怎么走。”"
+        ],
+        "next": "下次下雨取件，你可以顺路留意门厅一出来能不能接上雨棚、到了快递区入口还用不用撑伞。买家问起，你就能按自己走过的路线说。",
+        "lead_cites": [
+          "F:feed-9ca2915401b895aa-coverage",
+          "F:feed-9ca2915401b895aa-status"
+        ],
+        "followups": [
+          {
+            "question": "从我家楼栋去取快递，怎么判断平时走的路有多少能用上西侧新雨棚？",
+            "answer": "如果你平时取件会经过西侧门厅到快递区的公共步道，和这段步道重合的路就能用上雨棚。走一遍平时的路线，看看从哪儿上这段步道、又从哪儿离开。",
+            "cites": [
+              "F:feed-9ca2915401b895aa-coverage",
+              "F:feed-9ca2915401b895aa-status"
+            ],
+            "label": "我家能用上吗"
+          },
+          {
+            "question": "买家问从我家楼栋出门下雨怎么取快递，我可以怎么用一句话介绍西侧雨棚？",
+            "answer": "可以直接说：“西侧从门厅到快递区的公共步道已经有棚了，从我家楼栋到取件点的其余路段要看你实际怎么走。”",
+            "cites": [
+              "F:feed-9ca2915401b895aa-coverage",
+              "F:feed-9ca2915401b895aa-status"
+            ],
+            "label": "怎么跟买家说"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "walkway-canopy",
+        "subject_id": "community",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T12:00:00+08:00",
+        "facts": [
+          "feed-9ca2915401b895aa-coverage",
+          "feed-9ca2915401b895aa-status"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "viewing-moves": {
+      "schema_version": "1.0",
+      "id": "feed-c60ece88f6904d95",
+      "group": "today",
+      "time": "18:00",
+      "kind": "虚构演练 · 已约带看改期记录",
+      "channel": "买家带看",
+      "tier": "brief",
+      "tone": "neutral",
+      "topic": "房源",
+      "observe": true,
+      "title": "近 7 天，你家有 3 次带看改期确认到工作日19:00以后",
+      "lead": "从 12 月 4 日 18:00 到 12 月 11 日 18:00，你家已有的带看预约里，确认改到工作日19:00以后的记录有 3 次。",
+      "analysis": "这 3 次数的是已确认的改期记录。接下来可以看看改期后实际来了几次，再考虑要不要给晚间带看多留点时间。",
+      "chart": null,
+      "why": "晚间要不要特意留出时间，可以等你家的改期预约有了到访结果再看。",
+      "q": [
+        {
+          "label": "晚间更好约吗",
+          "qid": "post:feed-c60ece88f6904d95:detail",
+          "ask": "从我家这几次已确认的改期，能看出工作日19:00以后比白天更容易约成带看吗？"
+        },
+        {
+          "label": "晚间怎么留",
+          "qid": "post:feed-c60ece88f6904d95:compare",
+          "ask": "如果我家的带看预约下次又想改到工作日19:00以后，我怎么留时间比较省事？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "晚间更好约吗",
+          "qid": "post:feed-c60ece88f6904d95:detail",
+          "ask": "从我家这几次已确认的改期，能看出工作日19:00以后比白天更容易约成带看吗？"
+        },
+        {
+          "label": "晚间怎么留",
+          "qid": "post:feed-c60ece88f6904d95:compare",
+          "ask": "如果我家的带看预约下次又想改到工作日19:00以后，我怎么留时间比较省事？"
+        }
+      ],
+      "evidence": {
+        "F:feed-c60ece88f6904d95-basis": {
+          "id": "F:feed-c60ece88f6904d95-basis",
+          "type": "fact",
+          "key": "feed-c60ece88f6904d95-basis",
+          "label": "统计对象",
+          "value": "窗口内确认的本户既有带看预约改期记录",
+          "source": "虚构｜本户带看改期确认台账七日截取",
+          "as_of": "2026-12-11T18:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-c60ece88f6904d95-confirmed-moves": {
+          "id": "F:feed-c60ece88f6904d95-confirmed-moves",
+          "type": "fact",
+          "key": "feed-c60ece88f6904d95-confirmed-moves",
+          "label": "改至工作日19:00以后的已确认改期记录",
+          "value": "3 次",
+          "source": "虚构｜本户带看改期确认台账七日截取",
+          "as_of": "2026-12-11T18:00:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-c60ece88f6904d95-window": {
+          "id": "F:feed-c60ece88f6904d95-window",
+          "type": "fact",
+          "key": "feed-c60ece88f6904d95-window",
+          "label": "统计窗口",
+          "value": "2026-12-04T18:00:00+08:00至2026-12-11T18:00:00+08:00（近 7 天）",
+          "source": "虚构｜本户带看改期确认台账七日截取",
+          "as_of": "2026-12-11T18:00:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园这套 56 平方米两居",
+        "lead": "从 12 月 4 日 18:00 到 12 月 11 日 18:00，你家已有的带看预约里，确认改到工作日19:00以后的记录有 3 次。",
+        "points": [
+          "要判断晚间是否更好约，得比较同一时期工作日白天和19:00以后各自的预约成功率。你家这 3 次记的是已确认的改期，算成功率还需要知道两个时段各有多少预约请求、各约成多少。",
+          "先挑自己方便的晚间时段，等双方确认了具体时间再留出来。如果下次也是已有预约要改到工作日19:00以后，有人提改期时，再把你方便的时间告诉经纪人。"
+        ],
+        "next": "这 3 次数的是已确认的改期记录。接下来可以看看改期后实际来了几次，再考虑要不要给晚间带看多留点时间。",
+        "lead_cites": [
+          "F:feed-c60ece88f6904d95-window",
+          "F:feed-c60ece88f6904d95-basis",
+          "F:feed-c60ece88f6904d95-confirmed-moves"
+        ],
+        "followups": [
+          {
+            "question": "从我家这几次已确认的改期，能看出工作日19:00以后比白天更容易约成带看吗？",
+            "answer": "要判断晚间是否更好约，得比较同一时期工作日白天和19:00以后各自的预约成功率。你家这 3 次记的是已确认的改期，算成功率还需要知道两个时段各有多少预约请求、各约成多少。",
+            "cites": [
+              "F:feed-c60ece88f6904d95-basis",
+              "F:feed-c60ece88f6904d95-confirmed-moves"
+            ],
+            "label": "晚间更好约吗"
+          },
+          {
+            "question": "如果我家的带看预约下次又想改到工作日19:00以后，我怎么留时间比较省事？",
+            "answer": "先挑自己方便的晚间时段，等双方确认了具体时间再留出来。如果下次也是已有预约要改到工作日19:00以后，有人提改期时，再把你方便的时间告诉经纪人。",
+            "cites": [
+              "F:feed-c60ece88f6904d95-basis",
+              "F:feed-c60ece88f6904d95-confirmed-moves"
+            ],
+            "label": "晚间怎么留"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "viewing-moves",
+        "subject_id": "mine",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T18:00:00+08:00",
+        "facts": [
+          "feed-c60ece88f6904d95-basis",
+          "feed-c60ece88f6904d95-confirmed-moves",
+          "feed-c60ece88f6904d95-window"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      }
+    },
+    "photo-preview": {
+      "schema_version": "1.0",
+      "id": "feed-b96427e620374d2a",
+      "group": "today",
+      "time": "11:20",
+      "kind": "虚构演练 · 首图缩略图预览核对",
+      "channel": "营销推广",
+      "tier": "brief",
+      "tone": "neutral",
+      "topic": "房源",
+      "observe": true,
+      "title": "手机预览里，你家首图只看清沙发，备选图能看见窗和餐桌",
+      "lead": "维护人在同一个手机列表里预览了你家的现有首图和备选图。现有首图只看清沙发，备选图能同时看见窗和餐桌。线上首图还没换。",
+      "analysis": "如果想让买家看小图时就知道屋里有用餐区，可以先挑备选图。换之前，用手机列表的大小再预览一遍，看看裁切后窗和餐桌还能不能同时看清。",
+      "chart": null,
+      "why": "如果换上备选图，买家刷到你家时，有机会从小图里多看出一点屋内布置。",
+      "q": [
+        {
+          "label": "裁图看哪里",
+          "qid": "post:feed-b96427e620374d2a:detail",
+          "ask": "我家如果用备选图做首图，在手机列表里检查裁切时，窗和餐桌要留到什么程度？"
+        },
+        {
+          "label": "换图后看什么",
+          "qid": "post:feed-b96427e620374d2a:compare",
+          "ask": "如果我家换上备选首图，怎么看买家从列表点进详情的比例有没有变化？"
+        }
+      ],
+      "actions": [
+        {
+          "label": "裁图看哪里",
+          "qid": "post:feed-b96427e620374d2a:detail",
+          "ask": "我家如果用备选图做首图，在手机列表里检查裁切时，窗和餐桌要留到什么程度？"
+        },
+        {
+          "label": "换图后看什么",
+          "qid": "post:feed-b96427e620374d2a:compare",
+          "ask": "如果我家换上备选首图，怎么看买家从列表点进详情的比例有没有变化？"
+        }
+      ],
+      "evidence": {
+        "F:feed-b96427e620374d2a-alternate": {
+          "id": "F:feed-b96427e620374d2a-alternate",
+          "type": "fact",
+          "key": "feed-b96427e620374d2a-alternate",
+          "label": "备选图缩略图可辨内容",
+          "value": "同时看见窗和餐桌",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "as_of": "2026-12-11T11:20:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-b96427e620374d2a-basis": {
+          "id": "F:feed-b96427e620374d2a-basis",
+          "type": "fact",
+          "key": "feed-b96427e620374d2a-basis",
+          "label": "预览口径",
+          "value": "两张图均由维护人在同一个手机列表预览中核对",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "as_of": "2026-12-11T11:20:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-b96427e620374d2a-current": {
+          "id": "F:feed-b96427e620374d2a-current",
+          "type": "fact",
+          "key": "feed-b96427e620374d2a-current",
+          "label": "现有首图缩略图可辨内容",
+          "value": "只看清沙发",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "as_of": "2026-12-11T11:20:00+08:00",
+          "confidence": "虚构演练"
+        },
+        "F:feed-b96427e620374d2a-status": {
+          "id": "F:feed-b96427e620374d2a-status",
+          "type": "fact",
+          "key": "feed-b96427e620374d2a-status",
+          "label": "线上首图状态",
+          "value": "尚未换图",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "as_of": "2026-12-11T11:20:00+08:00",
+          "confidence": "虚构演练"
+        }
+      },
+      "chat": {
+        "name": "华清嘉园这套 56 平方米两居",
+        "lead": "维护人在同一个手机列表里预览了你家的现有首图和备选图。现有首图只看清沙发，备选图能同时看见窗和餐桌。线上首图还没换。",
+        "points": [
+          "缩到手机列表大小，窗要还能认出来，餐桌要能看出是张桌子。如果只剩桌角，可以试着把裁切范围放宽，再缩回列表大小看一眼。",
+          "如果平台能看到列表曝光和详情点击，就比较换图前后从列表点进详情的比例。尽量挑相近时段，有同时改过标题或挂牌价的话，也一起记下来。"
+        ],
+        "next": "如果想让买家看小图时就知道屋里有用餐区，可以先挑备选图。换之前，用手机列表的大小再预览一遍，看看裁切后窗和餐桌还能不能同时看清。",
+        "lead_cites": [
+          "F:feed-b96427e620374d2a-basis",
+          "F:feed-b96427e620374d2a-current",
+          "F:feed-b96427e620374d2a-alternate",
+          "F:feed-b96427e620374d2a-status"
+        ],
+        "followups": [
+          {
+            "question": "我家如果用备选图做首图，在手机列表里检查裁切时，窗和餐桌要留到什么程度？",
+            "answer": "缩到手机列表大小，窗要还能认出来，餐桌要能看出是张桌子。如果只剩桌角，可以试着把裁切范围放宽，再缩回列表大小看一眼。",
+            "cites": [
+              "F:feed-b96427e620374d2a-basis",
+              "F:feed-b96427e620374d2a-alternate"
+            ],
+            "label": "裁图看哪里"
+          },
+          {
+            "question": "如果我家换上备选首图，怎么看买家从列表点进详情的比例有没有变化？",
+            "answer": "如果平台能看到列表曝光和详情点击，就比较换图前后从列表点进详情的比例。尽量挑相近时段，有同时改过标题或挂牌价的话，也一起记下来。",
+            "cites": [
+              "F:feed-b96427e620374d2a-status",
+              "F:feed-b96427e620374d2a-alternate"
+            ],
+            "label": "换图后看什么"
+          }
+        ]
+      },
+      "meta": {
+        "event_id": "photo-preview",
+        "subject_id": "mine",
+        "revision": 1,
+        "source_mode": "simulated",
+        "event_time": "2026-12-11T11:20:00+08:00",
+        "facts": [
+          "feed-b96427e620374d2a-alternate",
+          "feed-b96427e620374d2a-basis",
+          "feed-b96427e620374d2a-current",
+          "feed-b96427e620374d2a-status"
+        ],
+        "check": "pass",
+        "prov": "codex+evidence-review"
+      },
+      "illustration": {
+        "file": "ai-a6bfceffebe44bc9a109e822c86ff1320396ce0861a5db9d3054206aa9f07450.jpg",
+        "caption": "把两张图缩到同样大小，看看哪张能一眼认出窗和餐桌。",
+        "alt": "同一间虚构客餐厅的两幅等大取景并排，左幅清楚呈现沙发，右幅同时看得见沙发、窗框、餐桌桌面、桌腿和餐椅。"
+      }
+    }
+  },
+  "drafts": {
+    "listing-check": {
+      "event_id": "listing-check",
+      "title": {
+        "text": "你家可看时段已标记为核对完成，预计交房日期还空着",
+        "facts": [
+          "viewing-hours",
+          "handover"
+        ]
+      },
+      "lead": {
+        "text": "你家的补充资料核对单上，可看时段已标记为核对完成，预计交房日期栏留空，待你确认。",
+        "facts": [
+          "viewing-hours",
+          "handover"
+        ]
+      },
+      "analysis": {
+        "text": "如果交房日期还定不下来，可以先看看哪天能腾空房子，心里有个底再填。",
+        "facts": [
+          "handover"
+        ]
+      },
+      "why": {
+        "text": "买家问你家何时能交房时，这一栏暂时给不了日期。",
+        "facts": [
+          "handover"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "买家问交房怎么回",
+          "question": "我家交房日期还没定，买家约看时顺口问起，我怎么回？",
+          "answer": {
+            "text": "「看房可以先按已核对的时段约，交房日期我还在确认。您如果有最晚入住时间，可以先告诉我，我看看能不能配合。」",
+            "facts": [
+              "viewing-hours",
+              "handover"
+            ]
+          }
+        },
+        {
+          "label": "怎么定交房日",
+          "question": "我家腾空时间有了大概范围，怎么定一个能填进核对单的预计交房日期？",
+          "answer": {
+            "text": "按能稳妥腾空的那天往后排，把清理和交钥匙也算进去。等这些事都有把握办妥，再把预计日期填进核对单。",
+            "facts": [
+              "handover"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "park-ramp": {
+      "event_id": "park-ramp",
+      "title": {
+        "text": "中关村片区公园西口到休息平台，已有无台阶路线",
+        "facts": [
+          "route"
+        ]
+      },
+      "lead": {
+        "text": "现场踏查确认，从公园西口到休息平台可以全程走无台阶路线。现场公示显示，这段坡道已完成验收。",
+        "facts": [
+          "route",
+          "status"
+        ]
+      },
+      "analysis": {
+        "text": "如果来看你家的买家问附近哪里方便推婴儿车散步，可以告诉他从公园西口进去，一路到休息平台都不用过台阶。",
+        "facts": [
+          "route"
+        ]
+      },
+      "why": {
+        "text": "来看你家的买家如果想顺路逛公园，可以按这个入口走一段。",
+        "facts": [
+          "route"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "平台后还有无台阶路吗",
+          "question": "从中关村片区这个公园西口进去，过了休息平台还能继续走无台阶路线吗？",
+          "answer": {
+            "text": "休息平台之后的路况尚未核实。已确认西口到平台这一段没有台阶，想全程走已核实的路线，可以到平台折返。",
+            "facts": [
+              "route"
+            ]
+          }
+        },
+        {
+          "label": "轮椅怎么踩点",
+          "question": "来看我家的买家用轮椅，想顺路看看公园这段坡道，现场该看什么？",
+          "answer": {
+            "text": "先看坡有多陡、最窄处有多宽，再看平台够不够转身。西口到休息平台这一段已经核实没有台阶，可以沿这段看看是否适合自己的轮椅和使用习惯。",
+            "facts": [
+              "route"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "gate-notice": {
+      "event_id": "gate-notice",
+      "title": {
+        "text": "12月12日09:00–11:30，华清嘉园西门门厅暂停访客登记",
+        "facts": [
+          "closure"
+        ]
+      },
+      "lead": {
+        "text": "物业发了读卡器更换通知。12月12日周六09:00–11:30，华清嘉园西门门厅暂停访客登记，期间可从东门进。",
+        "facts": [
+          "notice",
+          "closure",
+          "alternate"
+        ]
+      },
+      "analysis": {
+        "text": "如果你家的带看约在这段时间，可以先和经纪人把碰头地点改到东门。买家还没出发的话，提前说一声，能省一趟绕路。",
+        "facts": [
+          "closure",
+          "alternate"
+        ]
+      },
+      "why": {
+        "text": "你家如果已约在西门碰头，这段时间的带看可以提前改地点。",
+        "facts": [
+          "closure",
+          "alternate"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "改东门怎么说",
+          "question": "我家的买家预计在西门门厅暂停访客登记时到，怎么发消息改到东门碰头？",
+          "answer": {
+            "text": "您好，12月12日周六09:00–11:30，华清嘉园西门门厅暂停访客登记。您如果这段时间到，咱们就在东门碰头。",
+            "facts": [
+              "closure",
+              "alternate"
+            ]
+          }
+        },
+        {
+          "label": "按到门口的时间算吗",
+          "question": "我家的带看如果跨过西门暂停访客登记的时段，该按买家到门口还是离开小区的时间安排碰头？",
+          "answer": {
+            "text": "按买家到门口办访客登记的时间算。预计在12月12日周六09:00–11:30到门口，就约东门。原本约得更早、但可能迟到这段时间，也可以提前把碰头点定在东门。",
+            "facts": [
+              "closure",
+              "alternate"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "new-floorplan": {
+      "event_id": "new-floorplan",
+      "title": {
+        "text": "华清嘉园本周新上一套两居，户型图标了开间",
+        "facts": [
+          "plan"
+        ]
+      },
+      "lead": {
+        "text": "华清嘉园本周新上的这套两居，挂牌页已经展示带开间标注的平面图。",
+        "facts": [
+          "plan"
+        ]
+      },
+      "analysis": {
+        "text": "买家手里如果已有沙发或床的尺寸，能先用图上的开间粗估摆不摆得下。你也可以翻一眼自家挂牌页，看看买家能不能从页面上找到这类尺寸。",
+        "facts": [
+          "plan"
+        ]
+      },
+      "why": {
+        "text": "你家如果有户型图，标清可用尺寸能方便买家提前比对手头的家具。",
+        "facts": [
+          "plan"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "估过道还要量什么",
+          "question": "这套新上两居的户型图标了开间，想估沙发靠墙摆好后能留多宽的过道，还要量什么？",
+          "answer": {
+            "text": "还要量沙发靠墙后突出多少，以及这面墙到对面障碍物的净距离。用净距离减掉沙发占的深度，看看走道最窄处能留多宽。图上的开间可以先用来粗比沙发宽度。",
+            "facts": [
+              "plan"
+            ]
+          }
+        },
+        {
+          "label": "我家先标哪儿",
+          "question": "参考这套两居的开间标注，我家的户型图如果先补一处尺寸，量哪里最实用？",
+          "answer": {
+            "text": "先量客厅放沙发那段墙的可用净长度。墙边如果有门洞或凸柱，就标实际能靠放的那一段，方便买家拿沙发宽度来比。",
+            "facts": [
+              "plan"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "price-cut": {
+      "event_id": "price-cut",
+      "title": {
+        "text": "同小区一套两居挂牌总价从530 万元调到518 万元",
+        "facts": [
+          "basis",
+          "earlier-price",
+          "later-price"
+        ]
+      },
+      "lead": {
+        "text": "华清嘉园另一套在售两居，同一挂牌页的总报价从12月9日的530 万元调到12月11日的518 万元。",
+        "facts": [
+          "basis",
+          "earlier-price",
+          "later-price"
+        ]
+      },
+      "analysis": {
+        "text": "如果有买家拿这套房和你家比，可以先问对方在比总价还是也在比房况。对方提到的数字是这套房的挂牌报价。",
+        "facts": [
+          "basis",
+          "later-price"
+        ]
+      },
+      "why": {
+        "text": "买家比较同小区两居时，可能会拿这笔新报价做参考。",
+        "facts": [
+          "basis",
+          "later-price"
+        ]
+      },
+      "comparison": true,
+      "questions": [
+        {
+          "label": "买家提降价怎么回",
+          "question": "买家拿同小区这套两居降到518 万元的挂牌报价来谈我家的价格，我怎么回？",
+          "answer": {
+            "text": "可以回「518 万元是那套房现在的挂牌报价。您看那套的时候，除了总价，还比较在意哪一点？咱们可以把两套的具体条件摆在一起看看。」",
+            "facts": [
+              "basis",
+              "later-price"
+            ]
+          }
+        },
+        {
+          "label": "和我家能比吗",
+          "question": "同小区这套挂牌518 万元的两居，要和我家比价，先对齐哪些条件？",
+          "answer": {
+            "text": "先对齐面积、楼层、朝向和房况，再看两套挂牌总价放在一起有没有参考价值。现在能确认的是，同小区这套两居的挂牌总价是518 万元。",
+            "facts": [
+              "basis",
+              "later-price"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "tool-loan": {
+      "event_id": "tool-loan",
+      "title": {
+        "text": "华清嘉园物业服务台开始试借充气泵和手推车",
+        "facts": [
+          "site",
+          "tools"
+        ]
+      },
+      "lead": {
+        "text": "物业服务台的共享工具借用点已开始试运行，现场摆了充气泵和手推车，归还按现场登记办理。",
+        "facts": [
+          "site",
+          "tools",
+          "return"
+        ]
+      },
+      "analysis": {
+        "text": "如果你最近在收拾家里，要搬几箱东西，可以先到物业服务台问问手推车当时能不能借，顺便看一下现场怎么登记归还。",
+        "facts": [
+          "site",
+          "tools",
+          "return"
+        ]
+      },
+      "why": {
+        "text": "你家整理杂物要搬箱子时，多了个可以问手推车的地方。",
+        "facts": [
+          "site",
+          "tools"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "借车搬几趟怎么安排",
+          "question": "我家想借物业服务台的手推车分几趟搬箱子，可以怎么安排？",
+          "answer": {
+            "text": "按手推车能借多久来安排趟数。先向服务台问清可借时长，箱子可以提前集中到门边，借到车就能开始搬，搬完按现场登记办理归还。",
+            "facts": [
+              "site",
+              "tools",
+              "return"
+            ]
+          }
+        },
+        {
+          "label": "气泵能接自行车气嘴吗",
+          "question": "我想用物业服务台试借的充气泵给自行车打气，怎么知道接不接得上？",
+          "answer": {
+            "text": "能否接上，要看自行车的气嘴和现场充气泵的接头是否匹配。你可以先拍张气嘴近照，到服务台对一下接头，顺便问问有没有合用的转接头。",
+            "facts": [
+              "site",
+              "tools"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "reading-seats": {
+      "event_id": "reading-seats",
+      "title": {
+        "text": "华清嘉园社区阅览室两次验收，可用座位从12 个增到28 个",
+        "facts": [
+          "basis",
+          "earlier-seats",
+          "later-seats"
+        ]
+      },
+      "lead": {
+        "text": "同一间社区阅览室，前次验收记录有12 个可用座位，本次验收记录有28 个。",
+        "facts": [
+          "basis",
+          "earlier-seats",
+          "later-seats"
+        ]
+      },
+      "analysis": {
+        "text": "带看时如果买家问小区里有没有地方坐下看书，可以提到这间阅览室。要是对方想顺路看看，可以带他去看一眼当时有多少空位。",
+        "facts": [
+          "basis",
+          "later-seats"
+        ]
+      },
+      "why": {
+        "text": "买家问小区里哪儿能坐下看书，你有个具体地方可介绍。",
+        "facts": [
+          "basis"
+        ]
+      },
+      "comparison": true,
+      "questions": [
+        {
+          "label": "带看后去有座吗",
+          "question": "我家带看结束后想顺路去社区阅览室，从本次验收记录能知道到时有没有空位吗？",
+          "answer": {
+            "text": "到访时有没有空位，要看现场占用情况。28 个是本次验收记录里的可用座位总数。",
+            "facts": [
+              "later-seats"
+            ]
+          }
+        },
+        {
+          "label": "还按原时间去吗",
+          "question": "我家带看结束后想顺路去社区阅览室，还能按原开放安排去吗？",
+          "answer": {
+            "text": "可以，阅览室沿用原开放安排。",
+            "facts": [
+              "hours"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "walkway-canopy": {
+      "event_id": "walkway-canopy",
+      "title": {
+        "text": "华清嘉园西侧取快递路上的遮雨棚开放了",
+        "facts": [
+          "coverage",
+          "status"
+        ]
+      },
+      "lead": {
+        "text": "华清嘉园西侧遮雨棚已验收开放，只覆盖从门厅到快递区的公共步道。",
+        "facts": [
+          "coverage",
+          "status"
+        ]
+      },
+      "analysis": {
+        "text": "下次下雨取件，你可以顺路留意门厅一出来能不能接上雨棚、到了快递区入口还用不用撑伞。买家问起，你就能按自己走过的路线说。",
+        "facts": [
+          "coverage",
+          "status"
+        ]
+      },
+      "why": {
+        "text": "带看聊到雨天取件，你可以顺路指给买家看。",
+        "facts": [
+          "coverage",
+          "status"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "我家能用上吗",
+          "question": "从我家楼栋去取快递，怎么判断平时走的路有多少能用上西侧新雨棚？",
+          "answer": {
+            "text": "如果你平时取件会经过西侧门厅到快递区的公共步道，和这段步道重合的路就能用上雨棚。走一遍平时的路线，看看从哪儿上这段步道、又从哪儿离开。",
+            "facts": [
+              "coverage",
+              "status"
+            ]
+          }
+        },
+        {
+          "label": "怎么跟买家说",
+          "question": "买家问从我家楼栋出门下雨怎么取快递，我可以怎么用一句话介绍西侧雨棚？",
+          "answer": {
+            "text": "可以直接说：“西侧从门厅到快递区的公共步道已经有棚了，从我家楼栋到取件点的其余路段要看你实际怎么走。”",
+            "facts": [
+              "coverage",
+              "status"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "viewing-moves": {
+      "event_id": "viewing-moves",
+      "title": {
+        "text": "近 7 天，你家有 3 次带看改期确认到工作日19:00以后",
+        "facts": [
+          "window",
+          "basis",
+          "confirmed-moves"
+        ]
+      },
+      "lead": {
+        "text": "从 12 月 4 日 18:00 到 12 月 11 日 18:00，你家已有的带看预约里，确认改到工作日19:00以后的记录有 3 次。",
+        "facts": [
+          "window",
+          "basis",
+          "confirmed-moves"
+        ]
+      },
+      "analysis": {
+        "text": "这 3 次数的是已确认的改期记录。接下来可以看看改期后实际来了几次，再考虑要不要给晚间带看多留点时间。",
+        "facts": [
+          "basis",
+          "confirmed-moves"
+        ]
+      },
+      "why": {
+        "text": "晚间要不要特意留出时间，可以等你家的改期预约有了到访结果再看。",
+        "facts": [
+          "basis",
+          "confirmed-moves"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "晚间更好约吗",
+          "question": "从我家这几次已确认的改期，能看出工作日19:00以后比白天更容易约成带看吗？",
+          "answer": {
+            "text": "要判断晚间是否更好约，得比较同一时期工作日白天和19:00以后各自的预约成功率。你家这 3 次记的是已确认的改期，算成功率还需要知道两个时段各有多少预约请求、各约成多少。",
+            "facts": [
+              "basis",
+              "confirmed-moves"
+            ]
+          }
+        },
+        {
+          "label": "晚间怎么留",
+          "question": "如果我家的带看预约下次又想改到工作日19:00以后，我怎么留时间比较省事？",
+          "answer": {
+            "text": "先挑自己方便的晚间时段，等双方确认了具体时间再留出来。如果下次也是已有预约要改到工作日19:00以后，有人提改期时，再把你方便的时间告诉经纪人。",
+            "facts": [
+              "basis",
+              "confirmed-moves"
+            ]
+          }
+        }
+      ],
+      "single_reason": ""
+    },
+    "photo-preview": {
+      "event_id": "photo-preview",
+      "title": {
+        "text": "手机预览里，你家首图只看清沙发，备选图能看见窗和餐桌",
+        "facts": [
+          "basis",
+          "current",
+          "alternate"
+        ]
+      },
+      "lead": {
+        "text": "维护人在同一个手机列表里预览了你家的现有首图和备选图。现有首图只看清沙发，备选图能同时看见窗和餐桌。线上首图还没换。",
+        "facts": [
+          "basis",
+          "current",
+          "alternate",
+          "status"
+        ]
+      },
+      "analysis": {
+        "text": "如果想让买家看小图时就知道屋里有用餐区，可以先挑备选图。换之前，用手机列表的大小再预览一遍，看看裁切后窗和餐桌还能不能同时看清。",
+        "facts": [
+          "basis",
+          "alternate",
+          "status"
+        ]
+      },
+      "why": {
+        "text": "如果换上备选图，买家刷到你家时，有机会从小图里多看出一点屋内布置。",
+        "facts": [
+          "basis",
+          "current",
+          "alternate",
+          "status"
+        ]
+      },
+      "comparison": false,
+      "questions": [
+        {
+          "label": "裁图看哪里",
+          "question": "我家如果用备选图做首图，在手机列表里检查裁切时，窗和餐桌要留到什么程度？",
+          "answer": {
+            "text": "缩到手机列表大小，窗要还能认出来，餐桌要能看出是张桌子。如果只剩桌角，可以试着把裁切范围放宽，再缩回列表大小看一眼。",
+            "facts": [
+              "basis",
+              "alternate"
+            ]
+          }
+        },
+        {
+          "label": "换图后看什么",
+          "question": "如果我家换上备选首图，怎么看买家从列表点进详情的比例有没有变化？",
+          "answer": {
+            "text": "如果平台能看到列表曝光和详情点击，就比较换图前后从列表点进详情的比例。尽量挑相近时段，有同时改过标题或挂牌价的话，也一起记下来。",
+            "facts": [
+              "status",
+              "alternate"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "excluded": [],
+  "contexts": {
+    "gate-notice": {
+      "event_id": "gate-notice",
+      "event_type": "visitor_access_notice",
+      "topic": "带看安排",
+      "channel": "买家带看",
+      "scope": "片区",
+      "subject": "华清嘉园",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T10:00:00+08:00",
+      "effective_from": "2026-12-12T09:00:00+08:00",
+      "effective_until": "2026-12-12T11:30:00+08:00",
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "notice": {
+          "id": "notice",
+          "label": "已发布通知",
+          "value": "物业已发布西门门厅读卡器更换通知",
+          "unit": "",
+          "display": "物业已发布西门门厅读卡器更换通知",
+          "subject": "community",
+          "source_id": "sim-gate-notice",
+          "source": "虚构｜物业访客登记及读卡器更换通知",
+          "source_ref": "Codex 虚构素材/gate-notice",
+          "observed_at": "2026-12-11T10:00:00+08:00",
+          "mode": "simulated"
+        },
+        "closure": {
+          "id": "closure",
+          "label": "通知载明的暂停安排",
+          "value": "12月12日周六09:00–11:30，西门门厅暂停访客登记",
+          "unit": "",
+          "display": "12月12日周六09:00–11:30，西门门厅暂停访客登记",
+          "subject": "community",
+          "source_id": "sim-gate-notice",
+          "source": "虚构｜物业访客登记及读卡器更换通知",
+          "source_ref": "Codex 虚构素材/gate-notice",
+          "observed_at": "2026-12-11T10:00:00+08:00",
+          "mode": "simulated"
+        },
+        "alternate": {
+          "id": "alternate",
+          "label": "暂停期间可用入口",
+          "value": "东门",
+          "unit": "",
+          "display": "东门",
+          "subject": "community",
+          "source_id": "sim-gate-notice",
+          "source": "虚构｜物业访客登记及读卡器更换通知",
+          "source_ref": "Codex 虚构素材/gate-notice",
+          "observed_at": "2026-12-11T10:00:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "读卡器更换实际完成时间"
+      ]
+    },
+    "listing-check": {
+      "event_id": "listing-check",
+      "event_type": "listing_details_check",
+      "topic": "资料核对",
+      "channel": "卖房策略",
+      "scope": "房源",
+      "subject": "华清嘉园这套 56 平方米两居",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T16:00:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "viewing-hours": {
+          "id": "viewing-hours",
+          "label": "可看时段核对状态",
+          "value": "核对单已标记为核对完成",
+          "unit": "",
+          "display": "核对单已标记为核对完成",
+          "subject": "mine",
+          "source_id": "sim-listing-check",
+          "source": "虚构｜本户补充资料核对单",
+          "source_ref": "Codex 虚构素材/listing-check",
+          "observed_at": "2026-12-11T16:00:00+08:00",
+          "mode": "simulated"
+        },
+        "area": {
+          "id": "area",
+          "label": "核对单面积",
+          "value": 56,
+          "unit": "平方米",
+          "display": "56 平方米",
+          "subject": "mine",
+          "source_id": "sim-listing-check",
+          "source": "虚构｜本户补充资料核对单",
+          "source_ref": "Codex 虚构素材/listing-check",
+          "observed_at": "2026-12-11T16:00:00+08:00",
+          "mode": "simulated"
+        },
+        "handover": {
+          "id": "handover",
+          "label": "预计交房日期栏状态",
+          "value": "留空，待业主确认",
+          "unit": "",
+          "display": "留空，待业主确认",
+          "subject": "mine",
+          "source_id": "sim-listing-check",
+          "source": "虚构｜本户补充资料核对单",
+          "source_ref": "Codex 虚构素材/listing-check",
+          "observed_at": "2026-12-11T16:00:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "预计交房日期，待业主确认"
+      ]
+    },
+    "new-floorplan": {
+      "event_id": "new-floorplan",
+      "event_type": "listing_floor_plan",
+      "topic": "相似房动态",
+      "channel": "相似房动态",
+      "scope": "房源",
+      "subject": "华清嘉园本周新上的一套两居",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T15:10:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "plan": {
+          "id": "plan",
+          "label": "挂牌页可见图件",
+          "value": "新上两居已展示带开间标注的平面图",
+          "unit": "",
+          "display": "新上两居已展示带开间标注的平面图",
+          "subject": "peer-b",
+          "source_id": "sim-new-floorplan",
+          "source": "虚构｜本周新上两居平台挂牌页快照",
+          "source_ref": "Codex 虚构素材/new-floorplan",
+          "observed_at": "2026-12-11T15:10:00+08:00",
+          "mode": "simulated"
+        },
+        "year-field": {
+          "id": "year-field",
+          "label": "装修年份页面状态",
+          "value": "页面暂无装修年份",
+          "unit": "",
+          "display": "页面暂无装修年份",
+          "subject": "peer-b",
+          "source_id": "sim-new-floorplan",
+          "source": "虚构｜本周新上两居平台挂牌页快照",
+          "source_ref": "Codex 虚构素材/new-floorplan",
+          "observed_at": "2026-12-11T15:10:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "装修年份",
+        "成交情况",
+        "挂牌材料对竞争力的影响"
+      ]
+    },
+    "park-ramp": {
+      "event_id": "park-ramp",
+      "event_type": "park_ramp_opening",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "scope": "片区",
+      "subject": "中关村片区",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T14:20:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "status": {
+          "id": "status",
+          "label": "现场验收公示",
+          "value": "踏查时看到该段坡道已完成验收的现场公示",
+          "unit": "",
+          "display": "踏查时看到该段坡道已完成验收的现场公示",
+          "subject": "district",
+          "source_id": "sim-park-ramp",
+          "source": "虚构｜片区公园西口步行踏查记录",
+          "source_ref": "Codex 虚构素材/park-ramp",
+          "observed_at": "2026-12-11T14:20:00+08:00",
+          "mode": "simulated"
+        },
+        "route": {
+          "id": "route",
+          "label": "现场核对的通行路线",
+          "value": "已可从公园西口沿无台阶路线到达休息平台",
+          "unit": "",
+          "display": "已可从公园西口沿无台阶路线到达休息平台",
+          "subject": "district",
+          "source_id": "sim-park-ramp",
+          "source": "虚构｜片区公园西口步行踏查记录",
+          "source_ref": "Codex 虚构素材/park-ramp",
+          "observed_at": "2026-12-11T14:20:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "公园其他路线的无台阶通行情况"
+      ]
+    },
+    "photo-preview": {
+      "event_id": "photo-preview",
+      "event_type": "photo_preview",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "scope": "房源",
+      "subject": "华清嘉园这套 56 平方米两居",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T11:20:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "current": {
+          "id": "current",
+          "label": "现有首图缩略图可辨内容",
+          "value": "只看清沙发",
+          "unit": "",
+          "display": "只看清沙发",
+          "subject": "mine",
+          "source_id": "sim-photo-preview",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "source_ref": "Codex 虚构素材/photo-preview",
+          "observed_at": "2026-12-11T11:20:00+08:00",
+          "mode": "simulated"
+        },
+        "alternate": {
+          "id": "alternate",
+          "label": "备选图缩略图可辨内容",
+          "value": "同时看见窗和餐桌",
+          "unit": "",
+          "display": "同时看见窗和餐桌",
+          "subject": "mine",
+          "source_id": "sim-photo-preview",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "source_ref": "Codex 虚构素材/photo-preview",
+          "observed_at": "2026-12-11T11:20:00+08:00",
+          "mode": "simulated"
+        },
+        "basis": {
+          "id": "basis",
+          "label": "预览口径",
+          "value": "两张图均由维护人在同一个手机列表预览中核对",
+          "unit": "",
+          "display": "两张图均由维护人在同一个手机列表预览中核对",
+          "subject": "mine",
+          "source_id": "sim-photo-preview",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "source_ref": "Codex 虚构素材/photo-preview",
+          "observed_at": "2026-12-11T11:20:00+08:00",
+          "mode": "simulated"
+        },
+        "status": {
+          "id": "status",
+          "label": "线上首图状态",
+          "value": "尚未换图",
+          "unit": "",
+          "display": "尚未换图",
+          "subject": "mine",
+          "source_id": "sim-photo-preview",
+          "source": "虚构｜维护人手机列表双图预览核对记录",
+          "source_ref": "Codex 虚构素材/photo-preview",
+          "observed_at": "2026-12-11T11:20:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "备选图是否会上线",
+        "更换首图后的浏览表现"
+      ]
+    },
+    "price-cut": {
+      "event_id": "price-cut",
+      "event_type": "price_reduction",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "scope": "房源",
+      "subject": "华清嘉园另一套同为两居的在售房",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T11:00:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": true,
+      "comparison": {
+        "caption": "同一挂牌页的两次报价快照",
+        "before": "earlier-price",
+        "before_label": "前次挂牌报价",
+        "after": "later-price",
+        "after_label": "本次挂牌报价"
+      },
+      "facts": {
+        "earlier-price": {
+          "id": "earlier-price",
+          "label": "2026-12-09T11:00:00+08:00挂牌页报价",
+          "value": 530,
+          "unit": "万元",
+          "display": "530 万元",
+          "subject": "peer-a",
+          "source_id": "sim-price-cut",
+          "source": "虚构｜同一套两居挂牌页前后快照",
+          "source_ref": "Codex 虚构素材/price-cut",
+          "observed_at": "2026-12-11T11:00:00+08:00",
+          "mode": "simulated"
+        },
+        "later-price": {
+          "id": "later-price",
+          "label": "2026-12-11T11:00:00+08:00挂牌页报价",
+          "value": 518,
+          "unit": "万元",
+          "display": "518 万元",
+          "subject": "peer-a",
+          "source_id": "sim-price-cut",
+          "source": "虚构｜同一套两居挂牌页前后快照",
+          "source_ref": "Codex 虚构素材/price-cut",
+          "observed_at": "2026-12-11T11:00:00+08:00",
+          "mode": "simulated"
+        },
+        "basis": {
+          "id": "basis",
+          "label": "对照口径",
+          "value": "同小区同一套两居、同一挂牌页面的总报价",
+          "unit": "",
+          "display": "同小区同一套两居、同一挂牌页面的总报价",
+          "subject": "peer-a",
+          "source_id": "sim-price-cut",
+          "source": "虚构｜同一套两居挂牌页前后快照",
+          "source_ref": "Codex 虚构素材/price-cut",
+          "observed_at": "2026-12-11T11:00:00+08:00",
+          "mode": "simulated"
+        },
+        "comparison-change": {
+          "id": "comparison-change",
+          "label": "后项减前项",
+          "value": -12,
+          "unit": "万元",
+          "subject": "peer-a",
+          "source_id": "derived",
+          "source": "按对照值计算",
+          "observed_at": "2026-12-11T11:00:00+08:00",
+          "mode": "simulated",
+          "basis": [
+            "earlier-price",
+            "later-price"
+          ],
+          "display": "-12 万元"
+        }
+      },
+      "unknowns": [
+        "房况",
+        "成交价格",
+        "调价原因"
+      ]
+    },
+    "reading-seats": {
+      "event_id": "reading-seats",
+      "event_type": "reading_room_seat_increase",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "scope": "片区",
+      "subject": "华清嘉园",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T16:30:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": true,
+      "comparison": {
+        "caption": "同一间阅览室的验收可用座位数",
+        "before": "earlier-seats",
+        "before_label": "前次验收",
+        "after": "later-seats",
+        "after_label": "本次验收"
+      },
+      "facts": {
+        "earlier-seats": {
+          "id": "earlier-seats",
+          "label": "前次验收记录可用座位",
+          "value": 12,
+          "unit": "个",
+          "display": "12 个",
+          "subject": "community",
+          "source_id": "sim-reading-seats",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "source_ref": "Codex 虚构素材/reading-seats",
+          "observed_at": "2026-12-11T16:30:00+08:00",
+          "mode": "simulated"
+        },
+        "later-seats": {
+          "id": "later-seats",
+          "label": "本次验收记录可用座位",
+          "value": 28,
+          "unit": "个",
+          "display": "28 个",
+          "subject": "community",
+          "source_id": "sim-reading-seats",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "source_ref": "Codex 虚构素材/reading-seats",
+          "observed_at": "2026-12-11T16:30:00+08:00",
+          "mode": "simulated"
+        },
+        "basis": {
+          "id": "basis",
+          "label": "统计口径",
+          "value": "同一间社区阅览室历次验收记录中的可用座位",
+          "unit": "",
+          "display": "同一间社区阅览室历次验收记录中的可用座位",
+          "subject": "community",
+          "source_id": "sim-reading-seats",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "source_ref": "Codex 虚构素材/reading-seats",
+          "observed_at": "2026-12-11T16:30:00+08:00",
+          "mode": "simulated"
+        },
+        "hours": {
+          "id": "hours",
+          "label": "场地开放时间",
+          "value": "沿用原开放安排",
+          "unit": "",
+          "display": "沿用原开放安排",
+          "subject": "community",
+          "source_id": "sim-reading-seats",
+          "source": "虚构｜社区阅览室座位验收台账",
+          "source_ref": "Codex 虚构素材/reading-seats",
+          "observed_at": "2026-12-11T16:30:00+08:00",
+          "mode": "simulated"
+        },
+        "comparison-change": {
+          "id": "comparison-change",
+          "label": "后项减前项",
+          "value": 16,
+          "unit": "个",
+          "subject": "community",
+          "source_id": "derived",
+          "source": "按对照值计算",
+          "observed_at": "2026-12-11T16:30:00+08:00",
+          "mode": "simulated",
+          "basis": [
+            "earlier-seats",
+            "later-seats"
+          ],
+          "display": "16 个"
+        }
+      },
+      "unknowns": [
+        "增座后的座位使用率"
+      ]
+    },
+    "tool-loan": {
+      "event_id": "tool-loan",
+      "event_type": "tool_loan_trial",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "scope": "片区",
+      "subject": "华清嘉园",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T13:30:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "site": {
+          "id": "site",
+          "label": "点位和状态",
+          "value": "物业服务台共享工具借用点已开始试运行",
+          "unit": "",
+          "display": "物业服务台共享工具借用点已开始试运行",
+          "subject": "community",
+          "source_id": "sim-tool-loan",
+          "source": "虚构｜共享工具借用点试运行现场布置记录",
+          "source_ref": "Codex 虚构素材/tool-loan",
+          "observed_at": "2026-12-11T13:30:00+08:00",
+          "mode": "simulated"
+        },
+        "tools": {
+          "id": "tools",
+          "label": "现场摆放工具",
+          "value": "充气泵、手推车",
+          "unit": "",
+          "display": "充气泵、手推车",
+          "subject": "community",
+          "source_id": "sim-tool-loan",
+          "source": "虚构｜共享工具借用点试运行现场布置记录",
+          "source_ref": "Codex 虚构素材/tool-loan",
+          "observed_at": "2026-12-11T13:30:00+08:00",
+          "mode": "simulated"
+        },
+        "return": {
+          "id": "return",
+          "label": "归还方式",
+          "value": "按现场登记办理归还",
+          "unit": "",
+          "display": "按现场登记办理归还",
+          "subject": "community",
+          "source_id": "sim-tool-loan",
+          "source": "虚构｜共享工具借用点试运行现场布置记录",
+          "source_ref": "Codex 虚构素材/tool-loan",
+          "observed_at": "2026-12-11T13:30:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "家庭施工率",
+        "试运行结束日期"
+      ]
+    },
+    "viewing-moves": {
+      "event_id": "viewing-moves",
+      "event_type": "viewing_reschedule",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "scope": "房源",
+      "subject": "华清嘉园这套 56 平方米两居",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T18:00:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "confirmed-moves": {
+          "id": "confirmed-moves",
+          "label": "改至工作日19:00以后的已确认改期记录",
+          "value": 3,
+          "unit": "次",
+          "display": "3 次",
+          "subject": "mine",
+          "source_id": "sim-viewing-moves",
+          "source": "虚构｜本户带看改期确认台账七日截取",
+          "source_ref": "Codex 虚构素材/viewing-moves",
+          "observed_at": "2026-12-11T18:00:00+08:00",
+          "mode": "simulated"
+        },
+        "window": {
+          "id": "window",
+          "label": "统计窗口",
+          "value": "2026-12-04T18:00:00+08:00至2026-12-11T18:00:00+08:00",
+          "unit": "",
+          "display": "2026-12-04T18:00:00+08:00至2026-12-11T18:00:00+08:00（近 7 天）",
+          "subject": "mine",
+          "source_id": "sim-viewing-moves",
+          "source": "虚构｜本户带看改期确认台账七日截取",
+          "source_ref": "Codex 虚构素材/viewing-moves",
+          "observed_at": "2026-12-11T18:00:00+08:00",
+          "mode": "simulated"
+        },
+        "basis": {
+          "id": "basis",
+          "label": "统计对象",
+          "value": "窗口内确认的本户既有带看预约改期记录",
+          "unit": "",
+          "display": "窗口内确认的本户既有带看预约改期记录",
+          "subject": "mine",
+          "source_id": "sim-viewing-moves",
+          "source": "虚构｜本户带看改期确认台账七日截取",
+          "source_ref": "Codex 虚构素材/viewing-moves",
+          "observed_at": "2026-12-11T18:00:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "改期原因",
+        "改期后的带看履约情况"
+      ]
+    },
+    "walkway-canopy": {
+      "event_id": "walkway-canopy",
+      "event_type": "canopy_opening",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "scope": "片区",
+      "subject": "华清嘉园",
+      "home": "华清嘉园这套 56 平方米两居",
+      "now": "2026-12-11T18:00:00+08:00",
+      "occurred_at": "2026-12-11T12:00:00+08:00",
+      "effective_from": null,
+      "effective_until": null,
+      "comparison_available": false,
+      "comparison": null,
+      "facts": {
+        "status": {
+          "id": "status",
+          "label": "验收及开放状态",
+          "value": "已完成验收并开放",
+          "unit": "",
+          "display": "已完成验收并开放",
+          "subject": "community",
+          "source_id": "sim-walkway-canopy",
+          "source": "虚构｜物业西侧步道遮雨棚验收开放通告",
+          "source_ref": "Codex 虚构素材/walkway-canopy",
+          "observed_at": "2026-12-11T12:00:00+08:00",
+          "mode": "simulated"
+        },
+        "coverage": {
+          "id": "coverage",
+          "label": "遮雨棚覆盖范围",
+          "value": "仅覆盖小区西侧从门厅到快递区的公共步道",
+          "unit": "",
+          "display": "仅覆盖小区西侧从门厅到快递区的公共步道",
+          "subject": "community",
+          "source_id": "sim-walkway-canopy",
+          "source": "虚构｜物业西侧步道遮雨棚验收开放通告",
+          "source_ref": "Codex 虚构素材/walkway-canopy",
+          "observed_at": "2026-12-11T12:00:00+08:00",
+          "mode": "simulated"
+        }
+      },
+      "unknowns": [
+        "雨天实际使用情况"
+      ]
+    }
+  },
+  "feeds": {
+    "showings": {
+      "owner": {
+        "id": "showings",
+        "label": "已挂牌，周六有带看",
+        "work": "先确认周六带看的集合点，再跟进房源呈现。",
+        "focus": [
+          "带看安排",
+          "带看反馈",
+          "房源呈现"
+        ],
+        "appointments": [
+          {
+            "at": "2026-12-12T02:20:00+00:00",
+            "entry": "west-lobby"
+          },
+          {
+            "at": "2026-12-12T11:30:00+08:00",
+            "entry": "west-lobby"
+          },
+          {
+            "at": "2026-12-12T10:30:00+08:00",
+            "entry": "east-lobby"
+          }
+        ]
+      },
+      "ranking": [
+        {
+          "post_id": "feed-92e6e9caa44f8c87",
+          "event_id": "gate-notice",
+          "score": 124,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "当前关注",
+              "points": 32,
+              "detail": "这位业主目前关注带看安排"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            },
+            {
+              "signal": "直接影响已约带看",
+              "points": 70,
+              "detail": "你有 1 组带看约在 10:20，约定的集合点正好在这段时间受影响。"
+            }
+          ],
+          "occurred_at": "2026-12-11T10:00:00+08:00",
+          "channel": "买家带看",
+          "price_cut": false,
+          "appointment_conflict": true,
+          "priority_reason": "你有 1 组带看约在 10:20，约定的集合点正好在这段时间受影响。",
+          "position": 1
+        },
+        {
+          "post_id": "feed-c60ece88f6904d95",
+          "event_id": "viewing-moves",
+          "score": 54,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 22,
+              "detail": "我家"
+            },
+            {
+              "signal": "当前关注",
+              "points": 22,
+              "detail": "这位业主目前关注带看反馈"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T18:00:00+08:00",
+          "channel": "买家带看",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "你最近关注带看反馈，这是你家刚有的变化。",
+          "position": 2
+        },
+        {
+          "post_id": "feed-b96427e620374d2a",
+          "event_id": "photo-preview",
+          "score": 45,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 22,
+              "detail": "我家"
+            },
+            {
+              "signal": "当前关注",
+              "points": 13,
+              "detail": "这位业主目前关注房源呈现"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T11:20:00+08:00",
+          "channel": "营销推广",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 3
+        },
+        {
+          "post_id": "feed-701df9594bff96d8",
+          "event_id": "listing-check",
+          "score": 32,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 22,
+              "detail": "我家"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T16:00:00+08:00",
+          "channel": "卖房策略",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 4
+        },
+        {
+          "post_id": "feed-43ac22eb8faf8719",
+          "event_id": "new-floorplan",
+          "score": 26,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 16,
+              "detail": "同小区同室厅数"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T15:10:00+08:00",
+          "channel": "相似房动态",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 5
+        },
+        {
+          "post_id": "feed-ec05ed35d7850068",
+          "event_id": "reading-seats",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T16:30:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "placement": "分散连续的同类消息",
+          "position": 6
+        },
+        {
+          "post_id": "feed-c7785f9f5ee5f73c",
+          "event_id": "price-cut",
+          "score": 26,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 16,
+              "detail": "同小区同室厅数"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T11:00:00+08:00",
+          "channel": "相似房动态",
+          "price_cut": true,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 7
+        },
+        {
+          "post_id": "feed-68bf256f058729fa",
+          "event_id": "tool-loan",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T13:30:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 8
+        },
+        {
+          "post_id": "feed-9ca2915401b895aa",
+          "event_id": "walkway-canopy",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T12:00:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 9
+        },
+        {
+          "post_id": "feed-bec4b49a18e236e6",
+          "event_id": "park-ramp",
+          "score": 15,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 5,
+              "detail": "本片区市场"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T14:20:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 10
+        }
+      ]
+    },
+    "prelisting": {
+      "owner": {
+        "id": "prelisting",
+        "label": "准备挂牌，先看定价和首图",
+        "work": "核对本小区两居报价，再把自己的首图和素材准备好。",
+        "focus": [
+          "价格参考",
+          "房源呈现",
+          "带看反馈"
+        ],
+        "appointments": []
+      },
+      "ranking": [
+        {
+          "post_id": "feed-c7785f9f5ee5f73c",
+          "event_id": "price-cut",
+          "score": 58,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 16,
+              "detail": "同小区同室厅数"
+            },
+            {
+              "signal": "当前关注",
+              "points": 32,
+              "detail": "这位业主目前关注价格参考"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T11:00:00+08:00",
+          "channel": "相似房动态",
+          "price_cut": true,
+          "appointment_conflict": false,
+          "priority_reason": "你最近关注价格参考，这套房和你家在同一个小区，也都是2室1厅。",
+          "position": 1
+        },
+        {
+          "post_id": "feed-b96427e620374d2a",
+          "event_id": "photo-preview",
+          "score": 54,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 22,
+              "detail": "我家"
+            },
+            {
+              "signal": "当前关注",
+              "points": 22,
+              "detail": "这位业主目前关注房源呈现"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T11:20:00+08:00",
+          "channel": "营销推广",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "你最近关注房源呈现，这是你家刚有的变化。",
+          "position": 2
+        },
+        {
+          "post_id": "feed-c60ece88f6904d95",
+          "event_id": "viewing-moves",
+          "score": 45,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 22,
+              "detail": "我家"
+            },
+            {
+              "signal": "当前关注",
+              "points": 13,
+              "detail": "这位业主目前关注带看反馈"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T18:00:00+08:00",
+          "channel": "买家带看",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 3
+        },
+        {
+          "post_id": "feed-701df9594bff96d8",
+          "event_id": "listing-check",
+          "score": 32,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 22,
+              "detail": "我家"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T16:00:00+08:00",
+          "channel": "卖房策略",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 4
+        },
+        {
+          "post_id": "feed-43ac22eb8faf8719",
+          "event_id": "new-floorplan",
+          "score": 26,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 16,
+              "detail": "同小区同室厅数"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T15:10:00+08:00",
+          "channel": "相似房动态",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 5
+        },
+        {
+          "post_id": "feed-ec05ed35d7850068",
+          "event_id": "reading-seats",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T16:30:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 6
+        },
+        {
+          "post_id": "feed-92e6e9caa44f8c87",
+          "event_id": "gate-notice",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            },
+            {
+              "signal": "带看时段",
+              "points": 0,
+              "detail": "没有预约同时落在受影响的集合点和时段内"
+            }
+          ],
+          "occurred_at": "2026-12-11T10:00:00+08:00",
+          "channel": "买家带看",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "placement": "分散连续的同类消息",
+          "position": 7
+        },
+        {
+          "post_id": "feed-68bf256f058729fa",
+          "event_id": "tool-loan",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T13:30:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 8
+        },
+        {
+          "post_id": "feed-9ca2915401b895aa",
+          "event_id": "walkway-canopy",
+          "score": 22,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 12,
+              "detail": "同小区"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T12:00:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 9
+        },
+        {
+          "post_id": "feed-bec4b49a18e236e6",
+          "event_id": "park-ramp",
+          "score": 15,
+          "factors": [
+            {
+              "signal": "与我家的关系",
+              "points": 5,
+              "detail": "本片区市场"
+            },
+            {
+              "signal": "新鲜度",
+              "points": 10,
+              "detail": "过去一天内有新变化"
+            }
+          ],
+          "occurred_at": "2026-12-11T14:20:00+08:00",
+          "channel": "小区生活",
+          "price_cut": false,
+          "appointment_conflict": false,
+          "priority_reason": "",
+          "position": 10
+        }
+      ]
+    }
+  },
+  "model_runs": [
+    {
+      "stage": "followups",
+      "model": "gpt-6.2-sol",
+      "seconds": 52.61,
+      "usage": {
+        "input_tokens": 70811,
+        "cached_input_tokens": 35200,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2278,
+        "reasoning_output_tokens": 56
+      },
+      "replayed": true
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 21.82,
+      "usage": {
+        "input_tokens": 37137,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 777,
+        "reasoning_output_tokens": 69
+      },
+      "replayed": true
+    },
+    {
+      "stage": "rewrite",
+      "model": "gpt-6.2-sol",
+      "seconds": 78.41,
+      "usage": {
+        "input_tokens": 38544,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3638,
+        "reasoning_output_tokens": 0
+      },
+      "replayed": true
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 18.62,
+      "usage": {
+        "input_tokens": 37109,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 592,
+        "reasoning_output_tokens": 96
+      },
+      "replayed": true
+    },
+    {
+      "stage": "rewrite",
+      "model": "gpt-6.2-sol",
+      "seconds": 62.77,
+      "usage": {
+        "input_tokens": 36488,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2865,
+        "reasoning_output_tokens": 0
+      },
+      "replayed": true
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 10.9,
+      "usage": {
+        "input_tokens": 35641,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 295,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "stage": "repair",
+      "model": "gpt-6.2-sol",
+      "seconds": 19.15,
+      "usage": {
+        "input_tokens": 31340,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 656,
+        "reasoning_output_tokens": 106
+      }
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 8.88,
+      "usage": {
+        "input_tokens": 30262,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 164,
+        "reasoning_output_tokens": 65
+      }
+    },
+    {
+      "stage": "repair",
+      "model": "gpt-6.2-sol",
+      "seconds": 15.95,
+      "usage": {
+        "input_tokens": 31386,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 541,
+        "reasoning_output_tokens": 96
+      }
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 6.15,
+      "usage": {
+        "input_tokens": 30315,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 25,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "stage": "followups",
+      "model": "gpt-6.2-sol",
+      "seconds": 17.09,
+      "usage": {
+        "input_tokens": 30807,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 577,
+        "reasoning_output_tokens": 30
+      }
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 10.58,
+      "usage": {
+        "input_tokens": 31041,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 265,
+        "reasoning_output_tokens": 53
+      }
+    },
+    {
+      "stage": "rewrite",
+      "model": "gpt-6.2-sol",
+      "seconds": 26.56,
+      "usage": {
+        "input_tokens": 32052,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1061,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 9.05,
+      "usage": {
+        "input_tokens": 31087,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 181,
+        "reasoning_output_tokens": 59
+      }
+    },
+    {
+      "stage": "rewrite",
+      "model": "gpt-6.2-sol",
+      "seconds": 17.29,
+      "usage": {
+        "input_tokens": 31130,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 569,
+        "reasoning_output_tokens": 16
+      }
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 7.18,
+      "usage": {
+        "input_tokens": 30213,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 84,
+        "reasoning_output_tokens": 43
+      }
+    },
+    {
+      "stage": "review",
+      "model": "gpt-6.2-sol",
+      "seconds": 8.73,
+      "usage": {
+        "input_tokens": 30240,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 112,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  "article_source_sha256": "aa4370412c1d5298c36a28fa79b83fe03e57ecb2f8dd1b75ad4b8ba36721c178",
+  "edition_selection": {
+    "review_run_sha256": "0d2af15ae6a51b56cf6b6c47729c8279986e5bf4f90f2d6b961eef22b98c4a8a",
+    "previous_edition": {
+      "photo-preview": "aa4370412c1d5298c36a28fa79b83fe03e57ecb2f8dd1b75ad4b8ba36721c178"
+    },
+    "editor_corrections": {},
+    "unaccepted_in_revision": [
+      {
+        "event_id": "photo-preview",
+        "reason": "成卡审核未通过",
+        "issues": [
+          "第二个按钮「换图前后怎么比」接在缩略图内容之后，容易被理解为比较两张图的视觉效果。完整问题问的是同一列表的详情点击率，建议改为「换图前后怎么看点击率」。"
+        ]
+      }
+    ]
+  }
+}

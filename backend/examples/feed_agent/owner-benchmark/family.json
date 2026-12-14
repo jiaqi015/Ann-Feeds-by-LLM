@@ -1,0 +1,235 @@
+{
+  "id": "huaqing-dec12",
+  "mode": "simulated",
+  "as_of": "2026-12-12T12:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "同小区 58 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-b",
+      "label": "同小区 52 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "华清嘉园",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "district",
+      "label": "中关村片区",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "peer-c",
+      "label": "同小区 61 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-d",
+      "label": "同小区 60 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "family",
+      "label": "自住带娃，怕白跑",
+      "work": "把周末约看合在一起，提前处理上次带看没答上的问题。",
+      "focus": [
+        "带看安排",
+        "带看反馈"
+      ],
+      "remember": [
+        "周日要接送孩子，没确认的时间先不要替我答应。"
+      ],
+      "pending": [
+        "给经纪人一句可以直接用的回访话。"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "sunday",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "sunday",
+      "label": "周末约看",
+      "topic": "带看安排",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T11:38:00+08:00",
+      "source_ids": [
+        "src-sunday"
+      ],
+      "unknowns": [
+        "业主下午是否方便，最终到访情况"
+      ],
+      "effective_until": "2026-12-13T16:00:00+08:00"
+    },
+    {
+      "id": "fridge",
+      "subject_id": "peer-d",
+      "scope": "房源",
+      "type": "fridge",
+      "label": "复看故事",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T08:50:00+08:00",
+      "source_ids": [
+        "src-fridge"
+      ],
+      "unknowns": [
+        "购买意向以及冰箱尺寸"
+      ]
+    },
+    {
+      "id": "shower",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "second_viewing_question",
+      "label": "复看后留下的淋浴门问题",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T11:44:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "淋浴门合页是否支持改为向外开",
+        "这组买家是否会出价"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-shower"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-sunday",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/sunday",
+      "label": "模拟记录 · 周末约看",
+      "observed_at": "2026-12-12T11:38:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "本周日的约看咨询",
+          "value": "2 组买家都想下午看你家，均未约定",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "第一组想约的时间",
+          "value": "本周日 14:00",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "第二组想约的时间",
+          "value": "本周日 16:00",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "房源页可看时段",
+          "value": "本周日只写了上午 9:00 至 11:00",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "可否调整",
+          "value": "两组均表示上午需要再问家人",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-fridge",
+      "subject_id": "peer-d",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/fridge",
+      "label": "模拟记录 · 复看故事",
+      "observed_at": "2026-12-12T08:50:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "同小区的看房记录",
+          "value": "同一组买家一共看了 6 套，昨天又回到最先看的这套两居",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "回来时做的事",
+          "value": "带着卷尺，量了厨房冰箱位的宽度和进门最窄处",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "上次离开时问过",
+          "value": "家里的双开门冰箱能搬进来吗？",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "截至今天",
+          "value": "没有出价",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "sim-shower",
+      "subject_id": "mine",
+      "label": "虚构｜当次复看会话留档",
+      "observed_at": "2026-12-12T11:44:00+08:00",
+      "facts": [
+        {
+          "id": "group",
+          "label": "11:18到访复看的买家",
+          "value": 1,
+          "unit": "组"
+        },
+        {
+          "id": "check",
+          "label": "复看现场动作",
+          "value": "一人站进淋浴区，另一人在干区将玻璃门向内推到能完全打开的位置",
+          "unit": ""
+        },
+        {
+          "id": "question",
+          "label": "11:44离场后补问",
+          "value": "现在的淋浴玻璃门能改成往外开吗？如果能，打开会碰到洗手台吗？",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/shower"
+    }
+  ],
+  "lead_with_new": true
+}

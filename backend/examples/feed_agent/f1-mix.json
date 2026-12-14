@@ -1,0 +1,35 @@
+{
+  "id": "f1-mix-dec11",
+  "mode": "simulated",
+  "as_of": "2026-12-11T18:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {"id": "mine", "label": "华清嘉园这套 56 平方米两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅"},
+    {"id": "peer-a", "label": "华清嘉园另一套同为两居的在售房", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅"},
+    {"id": "peer-b", "label": "华清嘉园本周新上的一套两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅"},
+    {"id": "community", "label": "华清嘉园", "community_id": "huaqing", "market_id": "zhongguancun"},
+    {"id": "district", "label": "中关村片区", "market_id": "zhongguancun"}
+  ],
+  "owners": [
+    {
+      "id": "showings",
+      "label": "已挂牌，周六有带看",
+      "work": "先确认周六带看的集合点，再跟进房源呈现。",
+      "focus": ["带看安排", "带看反馈", "房源呈现"],
+      "appointments": [
+        {"at": "2026-12-12T02:20:00+00:00", "entry": "west-lobby"},
+        {"at": "2026-12-12T11:30:00+08:00", "entry": "west-lobby"},
+        {"at": "2026-12-12T10:30:00+08:00", "entry": "east-lobby"}
+      ]
+    },
+    {
+      "id": "prelisting",
+      "label": "准备挂牌，先看定价和首图",
+      "work": "核对本小区两居报价，再把自己的首图和素材准备好。",
+      "focus": ["价格参考", "房源呈现", "带看反馈"],
+      "appointments": []
+    }
+  ],
+  "events": [],
+  "sources": []
+}

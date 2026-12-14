@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+frontend/index.html linguist-generated=true
+backend/data/content.json linguist-generated=true

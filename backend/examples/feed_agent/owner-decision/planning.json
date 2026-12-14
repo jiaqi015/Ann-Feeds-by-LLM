@@ -1,0 +1,13 @@
+{
+  "mode": "simulated",
+  "home_id": "mine",
+  "owner_id": "planning",
+  "events": [
+    {
+      "action": "more",
+      "channel": "买家带看",
+      "form": "对比",
+      "at": "2026-12-12T18:00:00+08:00"
+    }
+  ]
+}

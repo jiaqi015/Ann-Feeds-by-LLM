@@ -1,0 +1,289 @@
+{
+  "id": "huaqing-dec12",
+  "mode": "simulated",
+  "as_of": "2026-12-12T12:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "同小区 58 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-b",
+      "label": "同小区 52 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "华清嘉园",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "district",
+      "label": "中关村片区",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "peer-c",
+      "label": "同小区 61 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-d",
+      "label": "同小区 60 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "value",
+      "label": "换房前先核对竞品",
+      "work": "筛选能和我家放在一起比较的房，把依据说给家里人听。",
+      "focus": [
+        "价格参考",
+        "相似房动态"
+      ],
+      "remember": [
+        "家人只看总价，我更关心面积、朝向和挂牌时间，想看数字。"
+      ],
+      "pending": [
+        "隔壁几套便宜房，哪些值得拿去和经纪人聊？"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "price",
+      "subject_id": "peer-b",
+      "scope": "房源",
+      "type": "price_reduction",
+      "label": "挂牌调价",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-12T09:24:00+08:00",
+      "source_ids": [
+        "src-price"
+      ],
+      "unknowns": [
+        "成交价和买家的可接受价格"
+      ]
+    },
+    {
+      "id": "budget",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "budget",
+      "label": "买家预算",
+      "topic": "价格参考",
+      "channel": "卖房策略",
+      "occurred_at": "2026-12-12T10:46:00+08:00",
+      "source_ids": [
+        "src-budget"
+      ],
+      "unknowns": [
+        "实际出价及成交价"
+      ],
+      "positive": true
+    },
+    {
+      "id": "sunlight",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "listing_light_check",
+      "label": "同小区两居报价与现场采光记录",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-12T11:52:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "两套最终成交总价",
+        "两个客厅全天的直射日照时长"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-sunlight"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-price",
+      "subject_id": "peer-b",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/price",
+      "label": "模拟记录 · 挂牌调价",
+      "observed_at": "2026-12-12T09:24:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "11 月 9 日首次挂牌价",
+          "value": 540,
+          "unit": "万"
+        },
+        {
+          "id": "f2",
+          "label": "11 月 26 日挂牌价",
+          "value": 530,
+          "unit": "万"
+        },
+        {
+          "id": "f3",
+          "label": "12 月 12 日挂牌价",
+          "value": 518,
+          "unit": "万"
+        },
+        {
+          "id": "f4",
+          "label": "今天调价",
+          "value": "这套 52 平两居今天又降了 12 万，第二次调价",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "本次相似房对照",
+          "value": "你家 56 平挂牌 549 万，比这套多 4 平，挂牌总价高 31 万",
+          "unit": ""
+        },
+        {
+          "id": "f6",
+          "label": "两套房区别",
+          "value": "这套一层朝东，你家中楼层朝南",
+          "unit": ""
+        },
+        {
+          "id": "f7",
+          "label": "首次挂牌到现在",
+          "value": "累计下调 22 万",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-budget",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/budget",
+      "label": "模拟记录 · 买家预算",
+      "observed_at": "2026-12-12T10:46:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "同小区挂牌中的两居",
+          "value": "17 套，含你家 56 平挂牌 549 万",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "550 万及以下",
+          "value": 3,
+          "unit": "套"
+        },
+        {
+          "id": "f3",
+          "label": "超 550 万至 600 万",
+          "value": 8,
+          "unit": "套"
+        },
+        {
+          "id": "f4",
+          "label": "超 600 万",
+          "value": 6,
+          "unit": "套"
+        },
+        {
+          "id": "f5",
+          "label": "550 万以内的另两套",
+          "value": "一层朝东的 52 平挂 518 万，临街的 54 平挂 538 万",
+          "unit": ""
+        },
+        {
+          "id": "f6",
+          "label": "你家",
+          "value": "中楼层朝南，不临街",
+          "unit": ""
+        },
+        {
+          "id": "f7",
+          "label": "价格从低至高",
+          "value": "你家挂牌总价排第 3",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "sim-sunlight",
+      "subject_id": "mine",
+      "label": "虚构｜门店两居报价与采光现场核验表",
+      "observed_at": "2026-12-12T11:52:00+08:00",
+      "facts": [
+        {
+          "id": "mine_ask",
+          "label": "本房在售挂牌总价",
+          "value": 549,
+          "unit": "万元"
+        },
+        {
+          "id": "peer_ask",
+          "label": "同小区61平方米两居在售挂牌总价",
+          "value": 578,
+          "unit": "万元"
+        },
+        {
+          "id": "mine_area",
+          "label": "本房建筑面积",
+          "value": 56,
+          "unit": "平方米"
+        },
+        {
+          "id": "peer_area",
+          "label": "对照房建筑面积",
+          "value": 61,
+          "unit": "平方米"
+        },
+        {
+          "id": "mine_light",
+          "label": "本房客厅关灯观察",
+          "value": "11:34，中楼层南向窗有直射光落在窗前地板上，光斑越过窗边地毯外沿",
+          "unit": ""
+        },
+        {
+          "id": "peer_light",
+          "label": "对照房客厅关灯观察",
+          "value": "11:46，低楼层南向窗可见对面楼体，窗前地面未见直射光斑",
+          "unit": ""
+        },
+        {
+          "id": "conditions",
+          "label": "两次观察条件",
+          "value": "12月12日上午晴，两套均为2室1厅，客厅窗帘均完全拉开",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/sunlight"
+    }
+  ],
+  "lead_with_new": true
+}

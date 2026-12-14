@@ -1,0 +1,101 @@
+"""Check the evidence actually shown to an owner, independently of model judgement."""
+
+from enum import Enum
+
+from anzhu.feed.presentation import check_questions, with_calendar_math
+from anzhu.feed.revisions import finding, heading_width
+from anzhu.feed.validation import FIELDS, check_draft
+
+
+def evidence_use(draft, ctx):
+    """Map one source to every assertion relying on it, without giving any field extra evidence."""
+    used = {}
+
+    def note(key, refs):
+        for ref in refs:
+            fields = used.setdefault(ref, [])
+            if key not in fields:
+                fields.append(key)
+
+    for key in FIELDS:
+        note(key, draft[key]["facts"])
+    for index, q in enumerate(draft["questions"], 1):
+        note(f"q{index}", q["answer"]["facts"])
+    if draft.get("comparison") and ctx.comparison:
+        note("visual", [ctx.comparison[k]["id"] for k in ("before", "after")])
+    spec = draft.get("graphic") or {}
+    note("visual", spec.get("caption_facts", []))
+    note("visual", [r["fact"] for r in spec.get("items", []) + draft.get("status_items", [])])
+    return used
+
+
+def visible_evidence(used, ctx):
+    """Internal rationale and unopened answers cannot establish relevance on the card."""
+    visible = {
+        ref
+        for ref, fields in used.items()
+        if {"title", "lead", "analysis", "visual"}.intersection(fields)
+    }
+    return visible | {base for ref in visible for base in ctx.facts.get(ref, {}).get("basis", [])}
+
+
+def inspect_draft(draft, ctx, *, locked=False):
+    ctx = with_calendar_math(ctx)
+    issues = []
+    check_draft(draft, ctx, publishing=True, findings=issues)
+    issues.extend(finding("questions", "decision", msg) for msg in check_questions(draft))
+    if not locked and heading_width(draft["title"]["text"]) > 19.5:
+        issues.append(
+            finding("title", "readability", "标题超过一行，保留主体和变化，把范围数字放到摘要。")
+        )
+    used = evidence_use(draft, ctx)
+    if ctx.editorial_brief:
+        required = ctx.editorial_brief.required_evidence(ctx.changed_facts)
+        visible = visible_evidence(used, ctx)
+        change = ctx.facts["comparison-change"] if ctx.comparison else {}
+        if ctx.editorial_brief.affected_visits and draft["questions"] and change.get("unit") == "分钟":
+            travel_refs = {"comparison-change", *change["basis"]}
+            if travel_refs.intersection(draft["questions"][0]["answer"]["facts"]):
+                issues.append(
+                    finding(
+                        "q1", "scope", "改约消息只确认原时间和新集合点。全程用时不能用于推算到集合点的时间。"
+                    )
+                )
+        if (
+            ctx.editorial_brief.affected_visits
+            and not {"event-effective-from", "event-effective-until"} <= visible
+        ):
+            issues.append(
+                finding("lead", "scope", "说明影响带看的计划时段，引用起止两项，到期需核实通行情况。")
+            )
+        if required.isdisjoint(visible):
+            refs = "、".join(sorted(required))
+            issues.append(
+                finding(
+                    "lead",
+                    "evidence",
+                    f"摘要须说清并引用选题依据中的至少一项（{refs}），不能只写在内部理由或追问里。",
+                )
+            )
+    return issues, used
+
+
+class ReviewDecision(Enum):
+    APPROVE = "通过"
+    DEFER = "暂缓"
+    REVISE = "定向返修"
+    REJECT = "退稿"
+
+
+def decide_review(ctx, issues, defer_reason, *, locked, final):
+    """A deferral is never a shortcut around a broken draft or a required viewing reminder."""
+    if defer_reason:
+        brief = ctx.editorial_brief
+        if issues or locked or not brief or brief.affected_visits:
+            raise ValueError(f"{ctx.event['id']} 暂缓不能代替问题修订、锁稿复核或带看提醒")
+        return ReviewDecision.DEFER
+    if not issues:
+        return ReviewDecision.APPROVE
+    if final or (locked and any(row["field"] in FIELDS for row in issues)):
+        return ReviewDecision.REJECT
+    return ReviewDecision.REVISE

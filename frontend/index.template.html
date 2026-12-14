@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>业主动态</title>
+<link rel="icon" href="assets/xiaoan-avatar.png" type="image/png">
+<meta name="description" content="查看我家和相似房源的动态，向小安提问，跟进卖房进展。">
+<link rel="stylesheet" href="app.css">
+<!-- modules -->
+</head>
+<body>
+
+<div class="shell">
+  <aside class="stage" aria-label="手机预览">
+    <div class="phone">
+      <div class="phone-bezel">
+        <div class="device" data-view="feed">
+      <div class="screens">
+        <button class="working-badge glass-surface" id="workingBadge"
+          type="button" data-go="chat" aria-label="打开小安对话" aria-controls="chatThread">
+          <span class="working-portrait">
+            <picture>
+              <source data-srcset="assets/xiaoan-motion.webp" type="image/webp" media="(prefers-reduced-motion: no-preference)">
+              <img fetchpriority="low" src="assets/xiaoan-avatar.png" alt="" width="48" height="48">
+            </picture>
+          </span>
+          <span class="working-copy">
+            <strong>小安</strong>
+            <span class="page-activity" id="pageActivity">在关注相似房</span>
+            <span class="chat-activity" id="chatActivity" role="status">等你提问</span>
+          </span>
+          <span class="working-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+
+        <!-- ============ 动态 ============ -->
+        <section class="screen active" data-screen="feed" aria-label="动态">
+          <header class="feed-head">
+            <button class="me-line" data-go="mine">
+              <span class="home-heading">
+                <span class="home-name"></span>
+                <span class="home-layout"></span>
+                <svg class="me-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="home-stats">
+                <span class="home-stat"><span>挂牌价</span><strong>—</strong></span>
+                <span class="home-stat"><span>已挂牌</span><strong>—</strong></span>
+                <span class="home-stat"><span>近 7 天带看</span><strong>—</strong></span>
+              </span>
+            </button>
+
+            <div class="feed-section">
+              <h2 class="fs-title">相似房源</h2>
+              <button class="fs-more" data-qid="misc:rank">查看排序<span aria-hidden="true"> ›</span></button>
+            </div>
+            <div class="house-strip" id="houseStrip" role="group" aria-label="相似房头像"></div>
+            <div class="today-line" id="todayLine"></div>
+          </header>
+
+          <nav id="feedTopics" aria-label="推荐动态分类"></nav>
+          <div class="feed-load" id="feedLoad" hidden>
+            <div class="feed-load-status" role="status"><span aria-hidden="true"></span><p>小安在整理动态</p></div>
+            <div class="feed-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <button class="page-action" id="feedLoadRetry" type="button" hidden>重新加载</button>
+          </div>
+          <div class="feed" id="feed"></div>
+          <div class="feed-foot" id="feedFoot"></div>
+          <div class="feed-stamp" id="composerNote">内容由 AI 整理</div>
+        </section>
+
+        <!-- ============ 对话 ============ -->
+        <section class="screen" data-screen="chat" aria-label="对话">
+          <div class="chat-thread" id="chatThread"></div>
+          <div class="chat-suggest" id="chatSuggest"></div>
+        </section>
+
+        <!-- ============ 帮你跟进 ============ -->
+        <section class="screen" data-screen="follow" aria-label="帮你跟进">
+          <header class="page-heading">
+            <div>
+              <h1>跟进任务</h1>
+            </div>
+            <span class="page-count" id="taskCount"></span>
+          </header>
+          <details class="task-add">
+            <summary>新建任务<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary>
+            <div class="task-add-body">
+              <p class="task-hint">可跟进公开周报更新</p>
+              <label for="taskInput">想跟进什么</label>
+              <div class="task-input">
+                <input id="taskInput" placeholder="同户型单周带看超过 5 组就告诉我" autocomplete="off">
+                <button class="send-btn" id="taskSubmit">保存</button>
+              </div>
+              <div class="tpl-row" id="taskTpl"></div>
+            </div>
+          </details>
+          <div class="task-list" id="taskList"></div>
+        </section>
+
+        <!-- ============ 关于我家 ============ -->
+        <section class="screen" data-screen="mine" aria-label="关于我家">
+          <header class="page-heading">
+            <div>
+              <h1>我家</h1>
+            </div>
+            <button class="page-action" id="editProfile">编辑资料</button>
+          </header>
+          <div class="mine-house" id="mineHouse"></div>
+
+          <div class="profile-block">
+            <h2 class="profile-head">小安记住的事</h2>
+            <div class="profile-rows" id="profileRows"></div>
+          </div>
+
+          <div class="prefs-block">
+            <h2 class="profile-head">动态偏好</h2>
+            <div class="prefs" id="prefs"></div>
+          </div>
+
+          <div class="floor-block">
+            <h2 class="profile-head">我的底线价 <span class="ph-note">由你确认</span></h2>
+            <div class="floor-row"><span id="floorValue">未确认</span><button class="link-btn" id="editFloor">设定</button></div>
+          </div>
+
+          <div class="mine-actions">
+            <button class="primary-btn" id="exportBtn">导出决策单</button>
+            <button class="primary-btn ghost" id="regenBtn">更新今日总结</button>
+          </div>
+        </section>
+
+        <!-- ============ 板块（学区 / 交易等做深页） ============ -->
+        <section class="screen" data-screen="sector" aria-label="板块">
+          <header class="subhead">
+            <button class="icon-btn" data-back="feed" aria-label="返回动态">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <div class="subhead-title">
+              <span class="sub-kicker" id="sectorKicker">板块</span>
+              <h2 id="sectorTitle">板块</h2>
+            </div>
+            <div class="subhead-right" id="sectorTag"></div>
+          </header>
+          <div id="sectorBody"></div>
+        </section>
+
+      </div>
+
+      <div class="composer" id="composer">
+        <form class="composer-box glass-surface" id="composerForm">
+          <input id="composerInput" aria-label="向小安提问" placeholder="问小安…" autocomplete="off">
+          <button class="composer-send" id="composerSend" type="submit" aria-label="发送问题" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V6m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+      </div>
+
+      <nav class="tabbar glass-surface" data-current="feed" aria-label="主导航">
+        <button class="tab" data-tab="chat" aria-label="对话" title="对话">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 3.8H7A4.2 4.2 0 0 0 2.8 8v5.8A4.2 4.2 0 0 0 7 18h.8v2.2c0 .7.8 1 1.3.6l3.5-2.8H17a4.2 4.2 0 0 0 4.2-4.2V8A4.2 4.2 0 0 0 17 3.8Z" fill="currentColor"/>
+            <path class="tab-cut" d="M7.6 9.5h8.8m-8.8 3.4h5.3"/>
+          </svg>
+        </button>
+        <button class="tab active" data-tab="feed" aria-current="page" aria-label="动态" title="动态">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4.8h10A3.7 3.7 0 0 1 20.7 8.5v9A3.7 3.7 0 0 1 17 21.2H7a3.7 3.7 0 0 1-3.7-3.7v-9A3.7 3.7 0 0 1 7 4.8Z" fill="currentColor"/>
+            <path d="M8 2.7h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path class="tab-cut" d="M7.6 9.5h8.8m-8.8 3.5h8.8m-8.8 3.5h5.1"/>
+          </svg>
+        </button>
+        <button class="tab" data-tab="follow" aria-label="任务" title="任务">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 3.4h10A3.8 3.8 0 0 1 20.8 7v10A3.8 3.8 0 0 1 17 20.8H7A3.8 3.8 0 0 1 3.2 17V7A3.8 3.8 0 0 1 7 3.4Z" fill="currentColor"/>
+            <path class="tab-cut" d="m7.7 12.1 2.9 2.9 5.7-5.8"/>
+          </svg>
+        </button>
+        <button class="tab" data-tab="mine" aria-label="我家" title="我家">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m2.7 10.4 7.6-6.6a2.6 2.6 0 0 1 3.4 0l7.6 6.6c.8.7.3 2-.7 2h-1v5.9c0 1.4-1.2 2.5-2.5 2.5H6.9a2.5 2.5 0 0 1-2.5-2.5v-5.9h-1c-1 0-1.5-1.3-.7-2Z" fill="currentColor"/>
+            <path class="tab-cut" d="M10 17.5v-2.7a2 2 0 0 1 4 0v2.7"/>
+          </svg>
+        </button>
+      </nav>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <span class="side-btn act" aria-hidden="true"></span>
+      <span class="side-btn vol-up" aria-hidden="true"></span>
+      <span class="side-btn vol-down" aria-hidden="true"></span>
+      <span class="side-btn power" aria-hidden="true"></span>
+    </div>
+  </aside>
+
+  <aside class="guide" aria-label="设计与演示说明">
+    <div class="guide-head">
+      <div class="guide-eyebrow">安住 · 业主动态</div>
+      <h1>像小豆一样，<br>把动态讲成一句话</h1>
+      <p>同一套房源数据：先给结论标题，再给一两句分析；细节留给追问，动作留给下一步。按下面 5 步走一遍。</p>
+    </div>
+
+    <ol class="steps" id="guideSteps"></ol>
+
+    <div class="guide-foot">
+      <button class="gbtn" id="prevStep">上一步</button>
+      <button class="gbtn primary" id="nextStep">下一步</button>
+      <button class="gbtn ghost" id="resetDemo">重置</button>
+    </div>
+
+  </aside>
+</div>
+
+<script type="application/json" id="feed-seed">null</script>
+<script type="module">
+  import('./app.js').then(app => app.load()).catch(error => {
+    console.error(error);
+    document.querySelector('#feedLoad p').textContent = '页面加载失败';
+    const retry = document.querySelector('#feedLoadRetry');
+    retry.hidden = false;
+    retry.onclick = () => location.reload();
+  });
+</script>
+</body>
+</html>

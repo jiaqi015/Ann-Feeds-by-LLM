@@ -1,0 +1,123 @@
+{
+  "id": "f1-dec12-d",
+  "mode": "simulated",
+  "as_of": "2026-12-12T18:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "同小区 58 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "viewing",
+      "label": "准备复看",
+      "work": "我准备带看，想把两居的优势讲清楚。",
+      "focus": [
+        "带看反馈",
+        "房源呈现"
+      ],
+      "pending": [
+        "不知道居家办公这件事该如何现场展示。"
+      ],
+      "remember": [
+        "喜欢给我一句自己能说出口的话，不爱听大原则。"
+      ],
+      "appointments": []
+    },
+    {
+      "id": "planning",
+      "label": "挂牌前分析",
+      "work": "我要找正在和我家争同一批人的房子，好判断定位。",
+      "focus": [
+        "相似房动态",
+        "带看反馈"
+      ],
+      "pending": [
+        "只看同户型，会漏掉哪些替代房？"
+      ],
+      "remember": [
+        "希望看到正反取舍，想分清成交证据和买家选择。"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "d-choice",
+      "subject_id": "peer-a",
+      "scope": "房源",
+      "type": "buyer_tradeoff",
+      "label": "同预算取舍",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T16:12:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "这组买家是否会复看或出价，回访时尚未确定。"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-d-choice"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "sim-d-choice",
+      "subject_id": "peer-a",
+      "label": "虚构｜同组买家双房带看回访单",
+      "observed_at": "2026-12-12T16:12:00+08:00",
+      "facts": [
+        {
+          "id": "budget",
+          "label": "同组买家自报购房总价上限",
+          "value": 590,
+          "unit": "万元"
+        },
+        {
+          "id": "sample",
+          "label": "当日下午实际到访的备选房",
+          "value": 2,
+          "unit": "套"
+        },
+        {
+          "id": "options",
+          "label": "回访单中的两套备选",
+          "value": "华清嘉园58平方米老两居和片区内一套楼龄较短的一居。两套当日挂牌总价均在该组买家报出的上限以内。",
+          "unit": ""
+        },
+        {
+          "id": "tradeoff",
+          "label": "同一组买家的现场取舍",
+          "value": "在老两居试过关上次卧门开视频会，也走了入楼台阶。在新一居把折叠童车推进电梯后，两人现场比划过客厅的办公桌摆位，发现预留桌位占到阳台通道。",
+          "unit": ""
+        },
+        {
+          "id": "status",
+          "label": "16:12回访反馈",
+          "value": "买家把两套都留在备选清单里，仍在考虑独立办公房间和童车进出哪项更重要。",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/d-choice"
+    }
+  ],
+  "lead_with_new": true
+}

@@ -1,0 +1,83 @@
+# 业主动态 F1 的代码结构
+
+以一次业主决定为主线。编辑端根据环境记录、房源和业主目标生成候选动态。站点只读已经验收的内容，另行保存阅读、偏好、画像和任务。用户发问时，对话服务从当前动态、历史和可用资料构造这一轮回答。
+
+## 领域边界和判断依据
+
+以小区入口计划封闭为例。公告是小区事件。业主在该时段、该入口有预约，才产生带看冲突。业主没有预约时，这条公告可能完全不值得推送。收到公告、选中题目、审核通过和已交付分别记录。
+
+| 业务概念 | 唯一判断位置 | 约束 |
+|---|---|---|
+| 事件与房源关系 | [EventContext](backend/src/anzhu/feed/context.py) | 同小区同室厅数可以提高排序分，不能自动证明价格可比。预约按入口和时间相交，截止时刻排除在外 |
+| 业主有了新进展 | [filter_delivered_events](backend/src/anzhu/feed/history.py) | 同一事实换编号不重发。出现新受影响预约时允许重看公告。历史事实不充当这次证据 |
+| 选题单 | [EditorialBrief](backend/src/anzhu/feed/editorial.py) | 明确业主需要、具体取舍、研究问题、事实编号和推断边界。选题不能承诺发布、决定图形或预写答案 |
+| 读者能看到的依据 | [inspect_draft](backend/src/anzhu/feed/assessment.py) | 个性化新稿至少一项关键依据要出现在标题、正文或图中。只在内部说明或点开后的回答中引用不算。普通续写要命中改变的事实 |
+| 审稿结论 | [decide_review](backend/src/anzhu/feed/assessment.py) | 通过、定向返修、暂缓、退稿。暂缓要求稿件无已知错误且现有材料没有新的决策价值。锁稿和预约冲突不能暂缓 |
+| 交付记录 | [commit](backend/src/anzhu/feed/ledger.py) | 对照业主、房源、资料模式、原始批次和实际交付内容。只有匹配的版本才可写进已发历史。线上操作须使用公网上的回读结果 |
+
+这些规则在同一代码库内按职责隔离。环境扩写、动态编辑、站点阅读和对话各自有入口。模型负责提出取舍、写作和语义审核，程序核对主体、时点、引用位置、数字和允许的状态变化。模型可能给出不准确的解释，引用编号匹配本身不能证明语义正确。
+
+站点从 `feed/values.py` 和 `feed/taste.py` 复用编号、时点校验和偏好记录，不加载取证、选题或写作模块。卡片的 `meta.prov` 记录审核方式，模型名称留在私有生产回执。旧卡的 `codex+evidence-review` 继续可读。历史模板与补卡脚本已移出工程。
+
+## 改一个行为，先找哪一层
+
+| 想改的行为 | 首先看这里 | 需要保持的约束 |
+|---|---|---|
+| 环境中会发生什么 | [环境扩写](backend/src/anzhu/feed/environment.py) 和 [环境指令](backend/src/anzhu/feed/prompts/environment.py) | 只给模拟资料追加新事件，核实资料独立输入 |
+| 这条变化跟谁有关 | [上下文](backend/src/anzhu/feed/context.py)、[偏好](backend/src/anzhu/feed/taste.py)、[选题](backend/src/anzhu/feed/selection.py) | 习惯、待办和范例可以决定写什么，房源结论要有当次事实支持 |
+| 标题、摘要、解读、追问写成什么样 | [编辑指令](backend/src/anzhu/feed/prompts/editorial.py)、[输出契约](backend/src/anzhu/feed/contracts.py) | 每段用到的证据单独保留，追问带完整问题和可兑现的首答 |
+| 哪条能通过，返修到哪一步 | [本地校验](backend/src/anzhu/feed/validation.py)、[审稿用例](backend/src/anzhu/feed/review.py)、[交付条件](backend/src/anzhu/feed/production.py) | 只修被指出的字段。通过的卡片退出后续返修 |
+| 是否需要图，图放在哪里 | [视觉指令](backend/src/anzhu/feed/prompts/visual.py)、[成卡](backend/src/anzhu/feed/cards.py)、[卡片展示](frontend/src/cards.js)、[图表](frontend/src/charts.js) | 图示只能辅助理解。配图按文件摘要校验 |
+| 画像和底线价怎样更新 | [业主规则](backend/src/anzhu/domain/owner.py)、[写入用例](backend/src/anzhu/application/owner.py)、[仓储](backend/src/anzhu/repo.py) | 先校验再提交。拒绝的值不进入偏好记忆 |
+| 对话如何接上上一条 | [对话指令](backend/src/anzhu/chat/prompts.py)、[对话引擎](backend/src/anzhu/chat/engine.py)、[引用和分段](backend/src/anzhu/chat/presentation.py) | 保留卡片编号、历史和引用。首段已发时，下一段从证据和行动接着写 |
+| 换模型、接图像能力或查缓存 | [Codex](backend/src/anzhu/feed/model.py)、[站点模型](backend/src/anzhu/feed/runtime.py)、[回执](backend/src/anzhu/feed/checkpoints.py) | 改传输不改业务判断。回放缺失或格式不符时停止 |
+
+## 依赖方向
+
+```mermaid
+flowchart LR
+  UI[浏览器页面] --> Client[前端 API 客户端]
+  Client --> HTTP[HTTP 路由]
+  HTTP --> Read[首屏和后续动态]
+  HTTP --> Owner[业主写入用例]
+  HTTP --> Chat[对话与工具]
+  Owner --> Rules[业主领域规则]
+  Owner --> DB[仓储事务]
+  Chat --> DB
+  CLI[离线生产命令] --> Environment[环境扩写与复核]
+  Environment --> Snapshot[带时点和来源的事件包]
+  Snapshot --> Produce[选题与成卡用例]
+  CLI --> Produce
+  Produce --> Domain[上下文、证据、排序、返修规则]
+  Produce --> Stages[阶段指令和输出契约]
+  Environment --> Stages
+  Stages --> Port[TextModel]
+  Codex[Codex CLI] -.实现.-> Port
+  Runtime[站点文本模型] -.实现.-> Port
+  Replay[回执回放] -.实现.-> Port
+  Produce --> Candidate[审核、混排、生成候选快照]
+  Candidate -->|验收后打包| Read
+```
+
+代码保留一个 Python 服务和一套可独立构建的前端。按业务职责分目录，在线请求和离线生产各有入口。领域规则可直接接受普通对象跑测试，无需启动 HTTP 服务或模型。依赖方向、发布内容和回放行为由[边界测试](backend/tests/test_boundaries.py)保护。
+
+### 动态生产
+
+1. `feed/environment.py` 接收场景描述并审核新增事实。单独输出环境包，原记录和新增编号一起参与校验。已有事件包可以直接交给生产用例。
+2. `feed/production.py` 的 `produce(source, model, ...)` 是代码入口。它收集可用证据，排除重复事件。指定单个业主并启用个性化时，选题先判断眼前要做的决定。多位业主可以共用同一批正文，分别排序。
+3. [阶段目录](backend/src/anzhu/feed/prompts/__init__.py)将用途、指令和输出结构绑定。续写选题、锁定正文、定向返修各自组装实际指令。调用者再加入本次资料。检查命令仅读取模板和契约。
+4. `review.py` 分开生成正文和追问，合并程序校验、依据使用情况与模型意见。最多两轮修订，`revisions.py` 限定改动字段。复用正文须匹配输入摘要、原稿和审核记录。
+5. `cards.py` 组装可展示的 Post，`ranking.py` 按业主排序。严格整批条件由 `editorial.check_candidate_batch` 负责。编排命令用 `bundle.py` 输出独立目录，`mix.py` 对照原记录重建候选。读回发布结果后再由 `ledger.py` 确认交付。生产、混排和发布分别执行。
+6. `taste.py` 决定偏好效力，`memory.py` 负责私有文件的加锁与原子更新。站点仍是共享演练身份。个人生产记忆按资料模式、房源和业主隔离。模拟事件不进入 DSH 事实检索包。
+
+### 前端与服务
+
+- [页面模板](frontend/index.template.html)包含空的首屏数据槽。[构建器](frontend/build_frontend.py)生成带内容摘要的模块映射和资源链接。`frontend/app.js` 组装页面，`src/feed.js` 管理筛选与后续加载，`src/chat.js` 管理会话，`src/owner.js` 处理任务和我家，`src/composer.js` 处理输入。
+- [首屏数据](backend/src/anzhu/api/bootstrap.py)合并只读内容和当前状态。服务端把前 10 张写入 HTML，其余按版本获取。分开托管时，空数据槽会触发 `GET api/bootstrap`，静态站点需把同路径下的 `api/` 代理给后端。所有网络请求集中在 [api.js](frontend/src/api.js)。
+- `api/legacy_cards.json` 保存存量卡片的标题、配图、问题和分类修订。构建时由 `domain/schema.py` 的 `published_content` 去掉旧解读、预设回答和旧对比表。完整问题来自 `q`，卡片名来自 `chat.name`，共享入口只保留问句。离线审核稿保留回答样例，交付登记先复核原稿，再核对发布字段。
+- 追问传 `text`、`post_id`、`history`。成稿中的参考答案仅用于离线审核。线上以当前问题和证据生成判断，再流式解释，演练卡只接续同卡历史。只有最终回答事件代表完成。断流或模型不可用时显示重试，切换提问时取消旧请求。
+- `deploy/build_release.py` 明确列出服务模块、网页资产、内容快照和资料文件。初始任务、画像和偏好来自选定快照，线上已有状态由启动脚本保留。编辑命令、模型回执、测试和开发机聊天日志不进入服务包。
+
+## 验证与维护
+
+[操作命令](README.md)包含离线自检、启动和打包。[生产方法与验收](docs/业主动态持续生产.md)说明跨业主对照、交付回读和仍未解决的案例。[早期架构沿革](docs/架构沿革-v1-v10.md)保留设计取舍和历史验收记录。

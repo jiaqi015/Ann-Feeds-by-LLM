@@ -1,0 +1,272 @@
+{
+  "id": "huaqing-dec12",
+  "mode": "simulated",
+  "as_of": "2026-12-12T12:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "同小区 58 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-b",
+      "label": "同小区 52 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "华清嘉园",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "district",
+      "label": "中关村片区",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "peer-c",
+      "label": "同小区 61 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-d",
+      "label": "同小区 60 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "reach",
+      "label": "异地管理，周末才回家",
+      "work": "周末只留一小时，决定先补拍、联系门店还是调整可看时段。",
+      "focus": [
+        "营销推广",
+        "房源呈现",
+        "相似房动态"
+      ],
+      "remember": [
+        "我不想为浏览量花钱，得看能否约成。"
+      ],
+      "pending": [
+        "问门店要什么记录才能比较两种做法？"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "visits",
+      "subject_id": "peer-a",
+      "scope": "房源",
+      "type": "visits",
+      "label": "相似房带看",
+      "topic": "相似房动态",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-12T10:21:00+08:00",
+      "source_ids": [
+        "src-visits"
+      ],
+      "unknowns": [
+        "带看增加的原因"
+      ],
+      "positive": true,
+      "comparison": {
+        "caption": "两周实际带看",
+        "before": "f1",
+        "before_label": "前 7 天",
+        "after": "f2",
+        "after_label": "近 7 天"
+      }
+    },
+    {
+      "id": "campaign",
+      "subject_id": "peer-c",
+      "scope": "房源",
+      "type": "campaign",
+      "label": "聚焦推广",
+      "topic": "营销推广",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-12T09:55:00+08:00",
+      "source_ids": [
+        "src-campaign"
+      ],
+      "unknowns": [
+        "推广效果和你家是否入选"
+      ]
+    },
+    {
+      "id": "framing",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "photo_framing_test",
+      "label": "客厅同镜头两处试拍记录",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-12T11:15:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "买家看过试拍照片后会如何判断餐区与客厅的布局"
+      ],
+      "comparison": {
+        "before": "door",
+        "after": "hall",
+        "caption": "同一镜头下三项固定参照物的完整入画数量",
+        "before_label": "客厅门内侧",
+        "after_label": "玄关转角"
+      },
+      "source_ids": [
+        "sim-framing"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-visits",
+      "subject_id": "peer-a",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/visits",
+      "label": "模拟记录 · 相似房带看",
+      "observed_at": "2026-12-12T10:21:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "这套 58 平两居前 7 天实际带看",
+          "value": 5,
+          "unit": "组"
+        },
+        {
+          "id": "f2",
+          "label": "这套 58 平两居近 7 天实际带看",
+          "value": 8,
+          "unit": "组"
+        },
+        {
+          "id": "f3",
+          "label": "前 7 天房源页浏览",
+          "value": 126,
+          "unit": "次"
+        },
+        {
+          "id": "f4",
+          "label": "近 7 天房源页浏览",
+          "value": 192,
+          "unit": "次"
+        },
+        {
+          "id": "f5",
+          "label": "这两周改动",
+          "value": "上周把客厅全景换到首图，这周增加了周三、周五晚间看房",
+          "unit": ""
+        },
+        {
+          "id": "f6",
+          "label": "近 7 天晚间带看",
+          "value": "其中 3 组在晚上看房",
+          "unit": ""
+        },
+        {
+          "id": "f7",
+          "label": "两周挂牌价",
+          "value": "均为 568 万",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-campaign",
+      "subject_id": "peer-c",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/campaign",
+      "label": "模拟记录 · 聚焦推广",
+      "observed_at": "2026-12-12T09:55:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "小区今年第 3 套入选聚焦推广",
+          "value": "今天入选的是一套 61 平两居",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "推广内容",
+          "value": "本周末由小区周边 4 家门店集中向在找两居的买家推荐这套房",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "今年第一套",
+          "value": "3 月入选，入选后第 19 天签约",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "今年第二套",
+          "value": "10 月入选，仍在售",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "申请流程",
+          "value": "请维护人提交推荐理由和可带看时段，由门店评选，并非报名就能参加",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "sim-framing",
+      "subject_id": "mine",
+      "label": "虚构｜房源摄影现场原片与机位记录",
+      "observed_at": "2026-12-12T11:15:00+08:00",
+      "facts": [
+        {
+          "id": "setup",
+          "label": "试拍条件与计数口径",
+          "value": "11:08至11:15使用同一手机1倍镜头横拍，家具保持原位，以整件进入原片为准，核对沙发、餐桌和窗框",
+          "unit": ""
+        },
+        {
+          "id": "door",
+          "label": "从客厅门内侧拍摄时完整入画的参照物",
+          "value": 2,
+          "unit": "项"
+        },
+        {
+          "id": "hall",
+          "label": "退到玄关转角拍摄时完整入画的参照物",
+          "value": 3,
+          "unit": "项"
+        },
+        {
+          "id": "detail",
+          "label": "两张原片的画面细节",
+          "value": "门内机位拍全了沙发和窗框，餐桌左角出画。玄关机位拍全了三项，画面右边同时带入一条玄关墙边",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/framing"
+    }
+  ],
+  "lead_with_new": true
+}

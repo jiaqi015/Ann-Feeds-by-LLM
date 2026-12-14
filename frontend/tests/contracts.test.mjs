@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bootstrap, conversation } from '../src/api.js';
+import { renderPost } from '../src/cards.js';
+
+test('initial data and API fallback use the same contract', async (t) => {
+  const data = { posts: [{ id: 'one' }], tasks: [{ id: 'saved' }] };
+  const fetch = t.mock.method(globalThis, 'fetch', async (path) => {
+    assert.equal(path, 'api/bootstrap');
+    return Response.json(data);
+  });
+  assert.deepEqual(await bootstrap(JSON.stringify(data)), data);
+  assert.equal(fetch.mock.calls.length, 0);
+  assert.deepEqual(await bootstrap('null'), data);
+  await assert.rejects(bootstrap('{}'), /invalid bootstrap/);
+});
+
+test('two-part chat keeps Chinese text split across network chunks and the original post', async (t) => {
+  const body = { post_id: 'p9', text: '哪种安排更合适？', history: [] };
+  const messages = [
+    { type: 'activity', phase: 'analyze' },
+    { type: 'delta', part: 'opening', text: '先排周六。' },
+    { type: 'delta', part: 'detail', text: '周日时间还没确认。' },
+    { type: 'answer', data: { ok: true } },
+  ];
+  const bytes = new TextEncoder().encode(messages.map((e) => JSON.stringify(e) + '\n').join(''));
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(path, 'api/conversation/stream');
+    assert.deepEqual(JSON.parse(options.body), body);
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < bytes.length; i += 2) controller.enqueue(bytes.slice(i, i + 2));
+          controller.close();
+        },
+      }),
+    );
+  });
+  const seen = [];
+  const result = await conversation(
+    body,
+    undefined,
+    (text, part) => seen.push([part, text]),
+    (phase) => seen.push(phase),
+  );
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(seen, ['analyze', ['opening', '先排周六。'], ['detail', '周日时间还没确认。']]);
+});
+
+test('incomplete stream cannot be acknowledged as an answer', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('{"type":"delta","text":"一段"}\n'));
+  await assert.rejects(
+    conversation(
+      {},
+      undefined,
+      () => {},
+      () => {},
+    ),
+    /incomplete answer/,
+  );
+});
+
+test('legacy headings and question labels do not edit the source record', () => {
+  const post = Object.freeze({
+    id: 'p',
+    title: '较长的原始标题',
+    kind: '复看',
+    time: '09:00',
+    tier: 'hero',
+    q: [{ label: '和我家比', qid: 'post:p:compare' }],
+    lead: '今天有人复看',
+  });
+  const view = { heading: '短标题', question: '我家怎么安排复看' };
+  const html = renderPost(post, view, true, true);
+  assert.match(html, /title="较长的原始标题">短标题</);
+  assert.match(html, /data-qid="post:p:compare">我家怎么安排复看/);
+  assert.match(renderPost(post, view, false, false), />和我家比</);
+});
+
+test('the card format controls layout across model providers and legacy cards stay inline', () => {
+  const card = {
+    id: 'one', kind: '带看', title: '入口调整', lead: '北门计划封闭。', analysis: '先确认集合点。',
+    tier: 'brief', time: '10:00', q: [],
+  };
+  const render = (meta) => renderPost({ ...card, meta }, {}, false, false);
+  const original = render({ prov: 'codex+evidence-review' });
+  assert.match(original, /北门计划封闭。先确认集合点。/);
+  const format_version = 'decision-feed-v1';
+  const current = render({ prov: 'evidence-review', format_version });
+  assert.match(current, /class="post-analysis">先确认集合点。/);
+  assert.equal(current, render({ prov: 'codex+evidence-review', format_version }));
+  assert.match(render({}), /class="post-analysis">先确认集合点。/);
+  assert.doesNotMatch(render({}), /<details|<summary/);
+});
+
+test('feed text and relevance stay visible without a disclosure control', () => {
+  for (const tier of ['brief', 'hero']) {
+    const post = {
+      id: 'service', kind: '养老驿站', title: '街道养老驿站开了', tier,
+      lead: '提供助餐。', analysis: '向街道核实。', why: '就近咨询。', time: '11-29', q: [],
+    };
+    const html = renderPost(post, {}, false, false);
+    assert.match(html, /提供助餐。<\/p><p class="post-analysis">向街道核实。<\/p><p class="post-why">就近咨询。/);
+    assert.doesNotMatch(html, /<details|<summary/);
+  }
+});

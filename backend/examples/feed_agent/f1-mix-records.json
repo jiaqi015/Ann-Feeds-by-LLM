@@ -1,0 +1,594 @@
+{
+  "id": "f1-mix-dec11",
+  "mode": "simulated",
+  "as_of": "2026-12-11T18:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "华清嘉园另一套同为两居的在售房",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-b",
+      "label": "华清嘉园本周新上的一套两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "华清嘉园",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "district",
+      "label": "中关村片区",
+      "market_id": "zhongguancun"
+    }
+  ],
+  "owners": [
+    {
+      "id": "showings",
+      "label": "已挂牌，周六有带看",
+      "work": "先确认周六带看的集合点，再跟进房源呈现。",
+      "focus": [
+        "带看安排",
+        "带看反馈",
+        "房源呈现"
+      ],
+      "appointments": [
+        {
+          "at": "2026-12-12T02:20:00+00:00",
+          "entry": "west-lobby"
+        },
+        {
+          "at": "2026-12-12T11:30:00+08:00",
+          "entry": "west-lobby"
+        },
+        {
+          "at": "2026-12-12T10:30:00+08:00",
+          "entry": "east-lobby"
+        }
+      ]
+    },
+    {
+      "id": "prelisting",
+      "label": "准备挂牌，先看定价和首图",
+      "work": "核对本小区两居报价，再把自己的首图和素材准备好。",
+      "focus": [
+        "价格参考",
+        "房源呈现",
+        "带看反馈"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "gate-notice",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "visitor_access_notice",
+      "label": "访客登记暂停通知",
+      "topic": "带看安排",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-11T10:00:00+08:00",
+      "effective_from": "2026-12-12T09:00:00+08:00",
+      "effective_until": "2026-12-12T11:30:00+08:00",
+      "appointment_entry": "west-lobby",
+      "positive": false,
+      "observe": false,
+      "unknowns": [
+        "读卡器更换实际完成时间"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-gate-notice"
+      ]
+    },
+    {
+      "id": "price-cut",
+      "subject_id": "peer-a",
+      "scope": "房源",
+      "type": "price_reduction",
+      "label": "同一套两居挂牌报价调整",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-11T11:00:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "房况",
+        "成交价格",
+        "调价原因"
+      ],
+      "comparison": {
+        "before": "earlier-price",
+        "after": "later-price",
+        "caption": "同一挂牌页的两次报价快照",
+        "before_label": "前次挂牌报价",
+        "after_label": "本次挂牌报价"
+      },
+      "source_ids": [
+        "sim-price-cut"
+      ]
+    },
+    {
+      "id": "photo-preview",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "photo_preview",
+      "label": "首图缩略图预览核对",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-11T11:20:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "备选图是否会上线",
+        "更换首图后的浏览表现"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-photo-preview"
+      ]
+    },
+    {
+      "id": "viewing-moves",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "viewing_reschedule",
+      "label": "已约带看改期记录",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-11T18:00:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "改期原因",
+        "改期后的带看履约情况"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-viewing-moves"
+      ]
+    },
+    {
+      "id": "walkway-canopy",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "canopy_opening",
+      "label": "西侧公共步道遮雨棚验收开放",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T12:00:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": true,
+      "observe": false,
+      "unknowns": [
+        "雨天实际使用情况"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-walkway-canopy"
+      ]
+    },
+    {
+      "id": "tool-loan",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "tool_loan_trial",
+      "label": "物业共享工具借用点试运行",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T13:30:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": true,
+      "observe": true,
+      "unknowns": [
+        "家庭施工率",
+        "试运行结束日期"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-tool-loan"
+      ]
+    },
+    {
+      "id": "park-ramp",
+      "subject_id": "district",
+      "scope": "片区",
+      "type": "park_ramp_opening",
+      "label": "片区公园坡道验收及通行",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T14:20:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": true,
+      "observe": false,
+      "unknowns": [
+        "公园其他路线的无台阶通行情况"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-park-ramp"
+      ]
+    },
+    {
+      "id": "new-floorplan",
+      "subject_id": "peer-b",
+      "scope": "房源",
+      "type": "listing_floor_plan",
+      "label": "新上两居挂牌页材料记录",
+      "topic": "相似房动态",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-11T15:10:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "装修年份",
+        "成交情况",
+        "挂牌材料对竞争力的影响"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-new-floorplan"
+      ]
+    },
+    {
+      "id": "listing-check",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "listing_details_check",
+      "label": "本户补充资料核对记录",
+      "topic": "资料核对",
+      "channel": "卖房策略",
+      "occurred_at": "2026-12-11T16:00:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "预计交房日期，待业主确认"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-listing-check"
+      ]
+    },
+    {
+      "id": "reading-seats",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "reading_room_seat_increase",
+      "label": "阅览室可用座位验收记录",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T16:30:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": true,
+      "observe": false,
+      "unknowns": [
+        "增座后的座位使用率"
+      ],
+      "comparison": {
+        "before": "earlier-seats",
+        "after": "later-seats",
+        "caption": "同一间阅览室的验收可用座位数",
+        "before_label": "前次验收",
+        "after_label": "本次验收"
+      },
+      "source_ids": [
+        "sim-reading-seats"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "sim-gate-notice",
+      "subject_id": "community",
+      "label": "虚构｜物业访客登记及读卡器更换通知",
+      "observed_at": "2026-12-11T10:00:00+08:00",
+      "facts": [
+        {
+          "id": "notice",
+          "label": "已发布通知",
+          "value": "物业已发布西门门厅读卡器更换通知",
+          "unit": ""
+        },
+        {
+          "id": "closure",
+          "label": "通知载明的暂停安排",
+          "value": "12月12日周六09:00–11:30，西门门厅暂停访客登记",
+          "unit": ""
+        },
+        {
+          "id": "alternate",
+          "label": "暂停期间可用入口",
+          "value": "东门",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/gate-notice"
+    },
+    {
+      "id": "sim-price-cut",
+      "subject_id": "peer-a",
+      "label": "虚构｜同一套两居挂牌页前后快照",
+      "observed_at": "2026-12-11T11:00:00+08:00",
+      "facts": [
+        {
+          "id": "earlier-price",
+          "label": "2026-12-09T11:00:00+08:00挂牌页报价",
+          "value": 530,
+          "unit": "万元"
+        },
+        {
+          "id": "later-price",
+          "label": "2026-12-11T11:00:00+08:00挂牌页报价",
+          "value": 518,
+          "unit": "万元"
+        },
+        {
+          "id": "basis",
+          "label": "对照口径",
+          "value": "同小区同一套两居、同一挂牌页面的总报价",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/price-cut"
+    },
+    {
+      "id": "sim-photo-preview",
+      "subject_id": "mine",
+      "label": "虚构｜维护人手机列表双图预览核对记录",
+      "observed_at": "2026-12-11T11:20:00+08:00",
+      "facts": [
+        {
+          "id": "current",
+          "label": "现有首图缩略图可辨内容",
+          "value": "只看清沙发",
+          "unit": ""
+        },
+        {
+          "id": "alternate",
+          "label": "备选图缩略图可辨内容",
+          "value": "同时看见窗和餐桌",
+          "unit": ""
+        },
+        {
+          "id": "basis",
+          "label": "预览口径",
+          "value": "两张图均由维护人在同一个手机列表预览中核对",
+          "unit": ""
+        },
+        {
+          "id": "status",
+          "label": "线上首图状态",
+          "value": "尚未换图",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/photo-preview"
+    },
+    {
+      "id": "sim-viewing-moves",
+      "subject_id": "mine",
+      "label": "虚构｜本户带看改期确认台账七日截取",
+      "observed_at": "2026-12-11T18:00:00+08:00",
+      "facts": [
+        {
+          "id": "confirmed-moves",
+          "label": "改至工作日19:00以后的已确认改期记录",
+          "value": 3,
+          "unit": "次"
+        },
+        {
+          "id": "window",
+          "label": "统计窗口",
+          "value": "2026-12-04T18:00:00+08:00至2026-12-11T18:00:00+08:00",
+          "unit": ""
+        },
+        {
+          "id": "basis",
+          "label": "统计对象",
+          "value": "窗口内确认的本户既有带看预约改期记录",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/viewing-moves"
+    },
+    {
+      "id": "sim-walkway-canopy",
+      "subject_id": "community",
+      "label": "虚构｜物业西侧步道遮雨棚验收开放通告",
+      "observed_at": "2026-12-11T12:00:00+08:00",
+      "facts": [
+        {
+          "id": "status",
+          "label": "验收及开放状态",
+          "value": "已完成验收并开放",
+          "unit": ""
+        },
+        {
+          "id": "coverage",
+          "label": "遮雨棚覆盖范围",
+          "value": "仅覆盖小区西侧从门厅到快递区的公共步道",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/walkway-canopy"
+    },
+    {
+      "id": "sim-tool-loan",
+      "subject_id": "community",
+      "label": "虚构｜共享工具借用点试运行现场布置记录",
+      "observed_at": "2026-12-11T13:30:00+08:00",
+      "facts": [
+        {
+          "id": "site",
+          "label": "点位和状态",
+          "value": "物业服务台共享工具借用点已开始试运行",
+          "unit": ""
+        },
+        {
+          "id": "tools",
+          "label": "现场摆放工具",
+          "value": "充气泵、手推车",
+          "unit": ""
+        },
+        {
+          "id": "return",
+          "label": "归还方式",
+          "value": "按现场登记办理归还",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/tool-loan"
+    },
+    {
+      "id": "sim-park-ramp",
+      "subject_id": "district",
+      "label": "虚构｜片区公园西口步行踏查记录",
+      "observed_at": "2026-12-11T14:20:00+08:00",
+      "facts": [
+        {
+          "id": "status",
+          "label": "现场验收公示",
+          "value": "踏查时看到该段坡道已完成验收的现场公示",
+          "unit": ""
+        },
+        {
+          "id": "route",
+          "label": "现场核对的通行路线",
+          "value": "已可从公园西口沿无台阶路线到达休息平台",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/park-ramp"
+    },
+    {
+      "id": "sim-new-floorplan",
+      "subject_id": "peer-b",
+      "label": "虚构｜本周新上两居平台挂牌页快照",
+      "observed_at": "2026-12-11T15:10:00+08:00",
+      "facts": [
+        {
+          "id": "plan",
+          "label": "挂牌页可见图件",
+          "value": "新上两居已展示带开间标注的平面图",
+          "unit": ""
+        },
+        {
+          "id": "year-field",
+          "label": "装修年份页面状态",
+          "value": "页面暂无装修年份",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/new-floorplan"
+    },
+    {
+      "id": "sim-listing-check",
+      "subject_id": "mine",
+      "label": "虚构｜本户补充资料核对单",
+      "observed_at": "2026-12-11T16:00:00+08:00",
+      "facts": [
+        {
+          "id": "viewing-hours",
+          "label": "可看时段核对状态",
+          "value": "核对单已标记为核对完成",
+          "unit": ""
+        },
+        {
+          "id": "area",
+          "label": "核对单面积",
+          "value": 56,
+          "unit": "平方米"
+        },
+        {
+          "id": "handover",
+          "label": "预计交房日期栏状态",
+          "value": "留空，待业主确认",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/listing-check"
+    },
+    {
+      "id": "sim-reading-seats",
+      "subject_id": "community",
+      "label": "虚构｜社区阅览室座位验收台账",
+      "observed_at": "2026-12-11T16:30:00+08:00",
+      "facts": [
+        {
+          "id": "earlier-seats",
+          "label": "前次验收记录可用座位",
+          "value": 12,
+          "unit": "个"
+        },
+        {
+          "id": "later-seats",
+          "label": "本次验收记录可用座位",
+          "value": 28,
+          "unit": "个"
+        },
+        {
+          "id": "basis",
+          "label": "统计口径",
+          "value": "同一间社区阅览室历次验收记录中的可用座位",
+          "unit": ""
+        },
+        {
+          "id": "hours",
+          "label": "场地开放时间",
+          "value": "沿用原开放安排",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/reading-seats"
+    }
+  ]
+}

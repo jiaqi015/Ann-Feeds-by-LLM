@@ -1,0 +1,305 @@
+{
+  "id": "huaqing-dec12",
+  "mode": "simulated",
+  "as_of": "2026-12-12T12:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "同小区 58 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-b",
+      "label": "同小区 52 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "华清嘉园",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "district",
+      "label": "中关村片区",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "peer-c",
+      "label": "同小区 61 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-d",
+      "label": "同小区 60 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "compare",
+      "label": "首次卖房，爱看对照",
+      "work": "判断最近没带看是自己的问题，还是和周边房子一起变冷。",
+      "focus": [
+        "相似房动态",
+        "价格参考"
+      ],
+      "remember": [
+        "别把看房次数当人数。我通常先看图表，再问数据能不能比。"
+      ],
+      "pending": [
+        "我家要和谁比，能不能看出落后在哪一步？"
+      ],
+      "appointments": [],
+      "taste": {
+        "more": [
+          "对比",
+          "相似房动态"
+        ],
+        "less": [
+          "小区生活"
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "cover",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "cover",
+      "label": "首图取景",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-11T09:42:00+08:00",
+      "source_ids": [
+        "src-cover"
+      ],
+      "unknowns": [
+        "更换首图后的浏览表现"
+      ]
+    },
+    {
+      "id": "fridge",
+      "subject_id": "peer-d",
+      "scope": "房源",
+      "type": "fridge",
+      "label": "复看故事",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T08:50:00+08:00",
+      "source_ids": [
+        "src-fridge"
+      ],
+      "unknowns": [
+        "购买意向以及冰箱尺寸"
+      ]
+    },
+    {
+      "id": "reading",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "reading",
+      "label": "小区阅览室",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T18:15:00+08:00",
+      "source_ids": [
+        "src-reading"
+      ],
+      "unknowns": [
+        "实际空座"
+      ]
+    },
+    {
+      "id": "fortnight",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "showing_count_change",
+      "label": "固定两居样本的两周带看登记",
+      "topic": "相似房动态",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T11:25:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "其他门店同期带看变化",
+        "两周带看变化的原因"
+      ],
+      "comparison": {
+        "before": "first",
+        "after": "second",
+        "caption": "同一家门店、同四套两居的实际带看组次",
+        "before_label": "11月28日至12月4日",
+        "after_label": "12月5日至12月11日"
+      },
+      "source_ids": [
+        "sim-fortnight"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-cover",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/cover",
+      "label": "模拟记录 · 首图取景",
+      "observed_at": "2026-12-11T09:42:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "现用首图",
+          "value": "沙发近景，没拍到餐桌",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "相册第二张",
+          "value": "从客厅门口横拍，沙发、餐桌和窗户都在画面里",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "最近买家留言",
+          "value": "客厅还能摆下餐桌吗？",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "相册第三张",
+          "value": "餐桌近景，看不到客厅全貌",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-fridge",
+      "subject_id": "peer-d",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/fridge",
+      "label": "模拟记录 · 复看故事",
+      "observed_at": "2026-12-12T08:50:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "同小区的看房记录",
+          "value": "同一组买家一共看了 6 套，昨天又回到最先看的这套两居",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "回来时做的事",
+          "value": "带着卷尺，量了厨房冰箱位的宽度和进门最窄处",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "上次离开时问过",
+          "value": "家里的双开门冰箱能搬进来吗？",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "截至今天",
+          "value": "没有出价",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-reading",
+      "subject_id": "community",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/reading",
+      "label": "模拟记录 · 小区阅览室",
+      "observed_at": "2026-12-11T18:15:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "小区阅览室开放时间",
+          "value": "工作日由晚上 6 点延长到晚上 9 点，周末仍是下午 5 点关门",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "靠窗的一排",
+          "value": "新增 8 个带插座的座位",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "进门方式",
+          "value": "居民刷门禁卡入内，无需预约，座位先到先得",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "位置",
+          "value": "小区东门内，社区活动中心二楼",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "sim-fortnight",
+      "subject_id": "community",
+      "label": "虚构｜门店到访签入周汇总底表",
+      "observed_at": "2026-12-12T11:25:00+08:00",
+      "facts": [
+        {
+          "id": "sample",
+          "label": "两周均在售且可约看的固定样本量",
+          "value": 4,
+          "unit": "套"
+        },
+        {
+          "id": "cohort",
+          "label": "样本对象",
+          "value": "华清嘉园本房及58、61、60平方米三套两居，均为2室1厅，仅统计同一家门店的到访登记",
+          "unit": ""
+        },
+        {
+          "id": "first",
+          "label": "11月28日至12月4日完成带看",
+          "value": 18,
+          "unit": "组次"
+        },
+        {
+          "id": "second",
+          "label": "12月5日至12月11日完成带看",
+          "value": 14,
+          "unit": "组次"
+        },
+        {
+          "id": "rule",
+          "label": "两周统一计数口径",
+          "value": "每组买家每次到访每套房计一次，复看计入实际到访",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/fortnight"
+    }
+  ],
+  "lead_with_new": true
+}

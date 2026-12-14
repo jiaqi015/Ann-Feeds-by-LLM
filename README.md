@@ -1,0 +1,161 @@
+# Ann Feeds by LLM
+
+帮助卖房业主从每天的房源、带看和片区变化中，判断哪些事值得跟进。小安根据当前动态和对话上下文先给简短判断，再流式补充依据或下一步。点击引用可以查看原始记录。
+
+[体验 F1](https://keopenday.com/f1/) · [密钥与运行数据](SECURITY.md)
+
+| 模块 | 作用 |
+| --- | --- |
+| 动态生产 | 从有来源的事件里选题、写稿和复核，保留证据与演练标记 |
+| 个性化 | 结合业主目标、偏好、预约和近期动态安排优先级 |
+| 小安问答 | 结合卡片证据多轮追问，区分他人案例与自家情况 |
+| 服务与前端 | Python 提供 API，原生 JavaScript 展示动态、任务和房源资料 |
+
+仓库附开发样例。数据会与线上已审版本有所不同，真实业主状态和生产凭据单独保管。
+
+[代码结构和职责](ARCHITECTURE.md) · [动态生产与验收](docs/业主动态持续生产.md) · [生产指令目录](backend/src/anzhu/feed/prompts/) · [前端入口](frontend/app.js)
+
+## 从项目根目录开始
+
+使用 Python 3.12 和 Node.js 24。基础服务使用 Python 标准库，离线测试无需模型密钥。
+
+```bash
+git config --local core.hooksPath .githooks
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+export PYTHONPATH=backend/src
+python3 frontend/build_frontend.py
+bash run-tests.sh
+```
+
+前端以 `frontend/index.template.html`、`app.css`、`app.js` 和 `src/*.js` 为源码。修改后重新生成 `index.html`。构建用 Python 标准库。默认跑后端 pytest 和前端 Node 内置测试，已在 Node 24 上验证。只跑后端时用 `bash run-tests.sh -q`。
+
+## 查看模型具体收到的指令
+
+```bash
+python3 -m anzhu.feed.prompts
+python3 -m anzhu.feed.prompts select
+python3 -m anzhu.feed.prompts write
+python3 -m anzhu.feed.prompts viewing-notice
+python3 -m anzhu.feed.prompts followups --schema
+python3 -m anzhu.feed.prompts repair --fields q2 visual
+python3 -m anzhu.feed.prompts repair --fields q2 visual --schema
+python3 -m anzhu.feed.prompts second-part
+```
+
+目录直接读取运行时使用的指令。动态资料和历史消息在请求时注入。查看指令无需模型或业主数据。返修预览用 `event_id` 作占位，实际生产逐事件限定可改字段。
+
+## 单独扩写环境，再给指定业主生成动态
+
+两次调用可以分开运行。第一步只增加带来源的模拟事件。第二步使用保存的文件，也可以直接从核实过的事件包开始。命令在本项目根目录执行，使用已登录的 Codex CLI。
+
+```bash
+export PYTHONPATH=backend/src
+out=$(mktemp -d)
+python3 -m anzhu.feed.environment --input backend/examples/feed_agent/dec12.json \
+  --brief "延续现状，构思同小区两居、带看反馈和客餐厅首图的变化" \
+  --count 3 --work "$out/history" --out "$out/environment.json"
+python3 -m anzhu.feed --input "$out/environment.json" --new-only --owner showings \
+  --photo-library backend/data/content.json --work "$out/writer" --out "$out/cards"
+```
+
+只验证客厅首图这一个案例时，使用仓库里的[已审环境样本](backend/examples/feed_agent/owner-environment-v1.json)。
+
+```bash
+python3 -m anzhu.feed --input backend/examples/feed_agent/owner-environment-v1.json \
+  --new-only --event framing --owner showings --photo-library backend/data/content.json \
+  --work "$out/one-work" --out "$out/one"
+```
+
+- 环境由主体、时点、来源、事实、待核实项和可比条件组成。扩写只接受 simulated。每次保存新增编号和资料校验值。可以修改 owners 重新取舍角度。原始事实改变后要重新审核。核实事件按原有 verified 格式传入，省略 --new-only。
+- 单业主选题时，每批只传一次目标、待办、记忆、关注和近期标题。逐事件补充本栏目偏好、近期同题标记、预约冲突和本次新增事实。直接影响已约带看的事件必须选，其他变化没有新的卖房取舍就跳过。
+- 成稿围绕选题单和本事件证据。目标、待办、记忆帮助判断先讲什么，形式偏好只在同样能说清时择优。追问和复审看实际卡面及图表，不接收未采用的布局建议。多业主共用正文时只按业主分别排序。
+- 一张卡给出标题、摘要、解读、按需选用的 HTML 图表或已审插图、可兑现的追问。每段有自己的依据。点击传完整问句和卡片编号。新问题继续走聊天服务。
+- 单业主普通批次全部搁置或重复时，命令成功结束且不创建输出目录，后续流程应保留上一版。指定 `--event`、`--new-only` 或 `--simulate-count` 时仍须满足指定交付要求。
+- 查看 index.html，run.json 留有完整生产记录。--new-only 要求新增卡全部通过。模型超时后重用同一个 --work 和未创建的 --out，可从已完成的步骤接续。需要重试未通过的编辑意见时用新的工作目录。
+- 混排和发布是独立步骤。先使用下方的 anzhu.feed.mix --run 检查回放结果。发布包独立组装。网页读取展示数据，生产过程中的原始记忆、写作指令和模型回执留在编辑端。服务端读取已审快照，打开网页不会重新调用写作模型。
+
+## 本地运行
+
+浏览动态无需密钥。启用真实问答时，从本机安全配置向进程注入变量，名称见 [.env.example](.env.example)。应用不会自动加载该文件。部署脚本仅供配置好服务端权限的环境使用。
+
+```bash
+PYTHONPATH=backend/src python3 -m anzhu.api.server --host 127.0.0.1 --port 18941 --static frontend --data backend/data
+# http://127.0.0.1:18941/
+```
+
+## 新动态的生产、排序和混排
+
+Agent 读取事件、资料和业主状态，核对主体与时间，用 Codex 写作并单独复审，随后按业主状态生成排序。输出兼容现有 F1 的 Post 协议，并提供可直接打开的双状态对比。运行需要已登录的本地 Codex CLI。
+
+```bash
+PYTHONPATH=backend/src python3 -m anzhu.feed \
+  --input backend/examples/feed_agent/qiyun.json \
+  --out /tmp/f1-feed-agent-01
+```
+
+传入一个新的输出目录。中断后可以用相同输入与相同的 `--work /tmp/f1-feed-work` 接续已完成的模型阶段。`index.html` 显示两种业主状态。`run.json` 保留资料、成稿、排序原因与模型运行记录，每种业主状态有独立的 `content.json`。
+
+`mode=verified` 接收已登记的来源资料。`mode=simulated` 用于演练，配合 `--simulate '描述要模拟的变化'` 可先产生虚构原始事件。`--simulate-count 10` 要求十条新事件全部成卡后再出包。
+
+这次华清嘉园的两种业主状态和同一批十条事件保存在 [完整输入](backend/examples/feed_agent/f1-mix-records.json)。将上例的输入换为此文件即可从原始资料重新生产。从空事件开始演练可以用 [上游输入](backend/examples/feed_agent/f1-mix.json)，再传入 `--simulate` 和 `--simulate-count 10`。若只需重新编辑追问和数值图，可在同一份完整输入上追加 `--reuse-articles /path/to/accepted/run.json`。程序核对来源批次、修订和正文，通过后固定标题、摘要、解读和我家关联，重新调用编辑与复审模型。
+
+把选定业主状态的新卡混入当前动态库，输出到隔离目录。每两条存量卡间放一条新卡，两路各自保序。
+
+```bash
+PYTHONPATH=backend/src python3 -m anzhu.feed.mix \
+  --base backend/data/content.json \
+  --run /tmp/f1-feed-agent-01/run.json --owner showings \
+  --out /tmp/f1-feed-candidate/content.json
+
+PYTHONPATH=backend/src python3 -m anzhu.api.server \
+  --host 127.0.0.1 --port 18942 --static frontend --data /tmp/f1-feed-candidate
+```
+
+发布包读取已经验收的动态库。默认使用项目中的 `backend/data/content.json`，也可用 `python3 deploy/build_release.py --content /tmp/f1-feed-candidate/content.json --output /tmp/f1-package` 打包指定候选。构建时仅将展示字段、问句和证据提供给站点。设计与证据口径见 [动态 Agent 架构](ARCHITECTURE.md)。
+
+读同一批动态时，改用 `--owner prelisting` 即可重排。可传入带时区的 `--as-of` 或最新的 `--owner-state`，输出到另一个候选目录。只需追加其他批次的已排好快照时，仍可以用 `--bundle`。
+
+本次十张已审定的 F1 卡及两套排序已归档到 [审定批次](backend/examples/feed_agent/f1-mix-accepted.json)。在混排命令中传入 `--run backend/examples/feed_agent/f1-mix-accepted.json` 即可重放本次结果。
+
+需要教学配图时，从混排后的内容中选一张已审核的新卡。生产机使用已登录并支持内置生图的 Codex CLI，以及 Python 的 Pillow 包。示例中的 ID 是本地虚构的首图卡。
+
+```bash
+PYTHONPATH=backend/src python3 -m anzhu.feed.illustrate \
+  --base backend/data/content.json --post feed-b96427e620374d2a \
+  --assets frontend/assets/feed-photos --work /tmp/f1-cover-work \
+  --out /tmp/f1-cover-candidate
+```
+
+输出目录内的 `content.json` 可直接交给 F1 的 `--data` 入口，`illustration.json` 记录选图理由、提示词和每轮看图意见。选图、跳过或退回的结果均有记录。[生产和复核说明](docs/业主动态持续生产.md)
+
+## 打包和发布
+
+```bash
+# 仅打包。独立目录便于比对，保留已有 release。
+candidate=$(mktemp -d)
+python3 deploy/build_release.py --content backend/data/content.json --output "$candidate/site"
+```
+
+显式指定已验收的内容快照。默认开发库与已发布快照可能不同。省略 `--output` 时会替换本项目的 `release/`。浏览候选时将 `--static` 和 `--data` 分别指向包内的 `frontend` 和一份临时的 `backend/data` 副本。
+
+`bash deploy-to-f1.sh /路径/content.json` 会实际上传并切换服务，随后检查页面和健康接口。不传参数时沿用 `release/backend/data/content.json`，切换前在发布锁内比对线上动态库，内容不一致就停止。服务地址为 [业主动态](https://keopenday.com/f1/)，持久化状态由服务端数据目录保存。代码发布与动态交付登记独立。
+
+## 在线接口
+
+| 方法 | 相对于 /f1/ 的路径 | 用途 |
+|---|---|---|
+| GET | `api/bootstrap`、`api/feed-tail?v=版本` | 完整初始化或按版本补齐首屏之后的动态 |
+| GET | `api/posts`、`api/posts/:id` | 浏览原始动态或单卡 |
+| POST | `api/conversation/stream` | 传当前动态和历史，接收逐行 JSON 及最终回答 |
+| GET、POST | `api/tasks`、`api/prefs` | 查询和保存跟进任务、偏好与底线价 |
+| PATCH | `api/tasks/:id`、`api/profile/:idx` | 改任务状态、修正或确认画像 |
+| POST | `api/reads` | 合并已读记录 |
+| GET | `api/health`、`api/dsh/status` | 服务状态与工具状态 |
+
+`harness.py` 读取服务环境中的 `ANZU_LLM_API_KEY`、`ANZU_LLM_BASE_URL` 和 `ANZU_LLM_MODEL`。默认对话中，明确核对本户档案的已知字段时，模型直接使用与发布包同步的事实快照，标记为 `meta.engine=owner_record`。指定 DSH 或要求查资料时由 `dsh_bridge.py` 检索，只有收到工具完成回执才标记为 `source=dsh`。卡片按钮只传入问题和卡片编号。回答由模型结合当前证据与上下文生成，生成失败时界面提供重试。访问页面或回放旧结果均不能证明当前模型和外部工具可用。
+
+## 历史内容
+
+日常生产从 `anzhu.feed` 进入，发布只读取选定的内容快照。早期模板、导入和补卡脚本已移出工程。

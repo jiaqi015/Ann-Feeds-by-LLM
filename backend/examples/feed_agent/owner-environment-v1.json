@@ -1,0 +1,998 @@
+{
+  "id": "huaqing-dec12",
+  "mode": "simulated",
+  "as_of": "2026-12-12T12:00:00+08:00",
+  "home_id": "mine",
+  "subjects": [
+    {
+      "id": "mine",
+      "label": "华清嘉园这套 56 平方米两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-a",
+      "label": "同小区 58 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-b",
+      "label": "同小区 52 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "华清嘉园",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "district",
+      "label": "中关村片区",
+      "market_id": "zhongguancun"
+    },
+    {
+      "id": "peer-c",
+      "label": "同小区 61 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "peer-d",
+      "label": "同小区 60 平方米的两居",
+      "community_id": "huaqing",
+      "market_id": "zhongguancun",
+      "layout": "2室1厅"
+    }
+  ],
+  "owners": [
+    {
+      "id": "showings",
+      "label": "周末准备带看",
+      "work": "补上买家看过房后还没弄清的细节，约好下一轮带看。",
+      "focus": [
+        "带看反馈",
+        "带看安排",
+        "房源呈现"
+      ],
+      "appointments": [],
+      "remember": [
+        "我担心首图看上去客厅很窄，也不想用广角拍得失真。"
+      ],
+      "pending": [
+        "在两张客餐厅试拍里选一张作首图，给下次带看用。"
+      ]
+    },
+    {
+      "id": "prelisting",
+      "label": "复核挂牌价",
+      "work": "对照同小区两居的报价和带看，判断自家的挂牌位置。",
+      "focus": [
+        "价格参考",
+        "相似房动态",
+        "房源呈现"
+      ],
+      "appointments": []
+    }
+  ],
+  "events": [
+    {
+      "id": "sunday",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "sunday",
+      "label": "周末约看",
+      "topic": "带看安排",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T11:38:00+08:00",
+      "source_ids": [
+        "src-sunday"
+      ],
+      "unknowns": [
+        "业主下午是否方便，最终到访情况"
+      ],
+      "effective_until": "2026-12-13T16:00:00+08:00"
+    },
+    {
+      "id": "chair",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "chair",
+      "label": "看房细节",
+      "topic": "带看反馈",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-12T11:06:00+08:00",
+      "source_ids": [
+        "src-chair"
+      ],
+      "unknowns": [
+        "实际间距、是否能走过，图片仅可示意"
+      ]
+    },
+    {
+      "id": "cover",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "cover",
+      "label": "首图取景",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-11T09:42:00+08:00",
+      "source_ids": [
+        "src-cover"
+      ],
+      "unknowns": [
+        "更换首图后的浏览表现"
+      ]
+    },
+    {
+      "id": "visits",
+      "subject_id": "peer-a",
+      "scope": "房源",
+      "type": "visits",
+      "label": "相似房带看",
+      "topic": "相似房动态",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-12T10:21:00+08:00",
+      "source_ids": [
+        "src-visits"
+      ],
+      "unknowns": [
+        "带看增加的原因"
+      ],
+      "positive": true,
+      "comparison": {
+        "caption": "两周实际带看",
+        "before": "f1",
+        "before_label": "前 7 天",
+        "after": "f2",
+        "after_label": "近 7 天"
+      }
+    },
+    {
+      "id": "price",
+      "subject_id": "peer-b",
+      "scope": "房源",
+      "type": "price_reduction",
+      "label": "挂牌调价",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-12T09:24:00+08:00",
+      "source_ids": [
+        "src-price"
+      ],
+      "unknowns": [
+        "成交价和买家的可接受价格"
+      ]
+    },
+    {
+      "id": "budget",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "budget",
+      "label": "买家预算",
+      "topic": "价格参考",
+      "channel": "卖房策略",
+      "occurred_at": "2026-12-12T10:46:00+08:00",
+      "source_ids": [
+        "src-budget"
+      ],
+      "unknowns": [
+        "实际出价及成交价"
+      ],
+      "positive": true
+    },
+    {
+      "id": "campaign",
+      "subject_id": "peer-c",
+      "scope": "房源",
+      "type": "campaign",
+      "label": "聚焦推广",
+      "topic": "营销推广",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-12T09:55:00+08:00",
+      "source_ids": [
+        "src-campaign"
+      ],
+      "unknowns": [
+        "推广效果和你家是否入选"
+      ]
+    },
+    {
+      "id": "fridge",
+      "subject_id": "peer-d",
+      "scope": "房源",
+      "type": "fridge",
+      "label": "复看故事",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T08:50:00+08:00",
+      "source_ids": [
+        "src-fridge"
+      ],
+      "unknowns": [
+        "购买意向以及冰箱尺寸"
+      ]
+    },
+    {
+      "id": "reading",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "reading",
+      "label": "小区阅览室",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T18:15:00+08:00",
+      "source_ids": [
+        "src-reading"
+      ],
+      "unknowns": [
+        "实际空座"
+      ]
+    },
+    {
+      "id": "dinner",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "dinner",
+      "label": "社区食堂",
+      "topic": "小区生活",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-11T11:12:00+08:00",
+      "source_ids": [
+        "src-dinner"
+      ],
+      "unknowns": [
+        "实时供应菜品"
+      ]
+    },
+    {
+      "id": "sunlight",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "listing_light_check",
+      "label": "同小区两居报价与现场采光记录",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "occurred_at": "2026-12-12T11:52:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "两套最终成交总价",
+        "两个客厅全天的直射日照时长"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-sunlight"
+      ]
+    },
+    {
+      "id": "fortnight",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "showing_count_change",
+      "label": "固定两居样本的两周带看登记",
+      "topic": "相似房动态",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T11:25:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "其他门店同期带看变化",
+        "两周带看变化的原因"
+      ],
+      "comparison": {
+        "before": "first",
+        "after": "second",
+        "caption": "同一家门店、同四套两居的实际带看组次",
+        "before_label": "11月28日至12月4日",
+        "after_label": "12月5日至12月11日"
+      },
+      "source_ids": [
+        "sim-fortnight"
+      ]
+    },
+    {
+      "id": "shower",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "second_viewing_question",
+      "label": "复看后留下的淋浴门问题",
+      "topic": "带看反馈",
+      "channel": "买家带看",
+      "occurred_at": "2026-12-12T11:44:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "淋浴门合页是否支持改为向外开",
+        "这组买家是否会出价"
+      ],
+      "comparison": null,
+      "source_ids": [
+        "sim-shower"
+      ]
+    },
+    {
+      "id": "detour",
+      "subject_id": "community",
+      "scope": "片区",
+      "type": "weekend_path_change",
+      "label": "东门外周末步行绕行记录",
+      "topic": "出行路线",
+      "channel": "小区生活",
+      "occurred_at": "2026-12-12T09:18:00+08:00",
+      "effective_from": "2026-12-12T08:00:00+08:00",
+      "effective_until": "2026-12-13T18:00:00+08:00",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "周日18:00是否按告示撤除围挡"
+      ],
+      "comparison": {
+        "before": "usual",
+        "after": "current",
+        "caption": "东门外门柱到街角便利店入口的步行距离",
+        "before_label": "周五原路线",
+        "after_label": "周六绕行路线"
+      },
+      "source_ids": [
+        "sim-detour"
+      ]
+    },
+    {
+      "id": "framing",
+      "subject_id": "mine",
+      "scope": "房源",
+      "type": "photo_framing_test",
+      "label": "客厅同镜头两处试拍记录",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "occurred_at": "2026-12-12T11:15:00+08:00",
+      "effective_from": "",
+      "effective_until": "",
+      "appointment_entry": "",
+      "positive": false,
+      "observe": true,
+      "unknowns": [
+        "买家看过试拍照片后会如何判断餐区与客厅的布局"
+      ],
+      "comparison": {
+        "before": "door",
+        "after": "hall",
+        "caption": "同一镜头下三项固定参照物的完整入画数量",
+        "before_label": "客厅门内侧",
+        "after_label": "玄关转角"
+      },
+      "source_ids": [
+        "sim-framing"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-sunday",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/sunday",
+      "label": "模拟记录 · 周末约看",
+      "observed_at": "2026-12-12T11:38:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "本周日的约看咨询",
+          "value": "2 组买家都想下午看你家，均未约定",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "第一组想约的时间",
+          "value": "本周日 14:00",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "第二组想约的时间",
+          "value": "本周日 16:00",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "房源页可看时段",
+          "value": "本周日只写了上午 9:00 至 11:00",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "可否调整",
+          "value": "两组均表示上午需要再问家人",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-chair",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/chair",
+      "label": "模拟记录 · 看房细节",
+      "observed_at": "2026-12-12T11:06:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "十天前看你家次卧时买家问",
+          "value": "次卧坐在书桌前，身后还能走人吗？",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "次卧照片",
+          "value": "椅子收在桌下，椅背朝床，没拍拉开后的情形",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "家具",
+          "value": "次卧床和桌椅之间是过道，衣柜为平开门",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-cover",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/cover",
+      "label": "模拟记录 · 首图取景",
+      "observed_at": "2026-12-11T09:42:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "现用首图",
+          "value": "沙发近景，没拍到餐桌",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "相册第二张",
+          "value": "从客厅门口横拍，沙发、餐桌和窗户都在画面里",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "最近买家留言",
+          "value": "客厅还能摆下餐桌吗？",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "相册第三张",
+          "value": "餐桌近景，看不到客厅全貌",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-visits",
+      "subject_id": "peer-a",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/visits",
+      "label": "模拟记录 · 相似房带看",
+      "observed_at": "2026-12-12T10:21:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "这套 58 平两居前 7 天实际带看",
+          "value": 5,
+          "unit": "组"
+        },
+        {
+          "id": "f2",
+          "label": "这套 58 平两居近 7 天实际带看",
+          "value": 8,
+          "unit": "组"
+        },
+        {
+          "id": "f3",
+          "label": "前 7 天房源页浏览",
+          "value": 126,
+          "unit": "次"
+        },
+        {
+          "id": "f4",
+          "label": "近 7 天房源页浏览",
+          "value": 192,
+          "unit": "次"
+        },
+        {
+          "id": "f5",
+          "label": "这两周改动",
+          "value": "上周把客厅全景换到首图，这周增加了周三、周五晚间看房",
+          "unit": ""
+        },
+        {
+          "id": "f6",
+          "label": "近 7 天晚间带看",
+          "value": "其中 3 组在晚上看房",
+          "unit": ""
+        },
+        {
+          "id": "f7",
+          "label": "两周挂牌价",
+          "value": "均为 568 万",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-price",
+      "subject_id": "peer-b",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/price",
+      "label": "模拟记录 · 挂牌调价",
+      "observed_at": "2026-12-12T09:24:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "11 月 9 日首次挂牌价",
+          "value": 540,
+          "unit": "万"
+        },
+        {
+          "id": "f2",
+          "label": "11 月 26 日挂牌价",
+          "value": 530,
+          "unit": "万"
+        },
+        {
+          "id": "f3",
+          "label": "12 月 12 日挂牌价",
+          "value": 518,
+          "unit": "万"
+        },
+        {
+          "id": "f4",
+          "label": "今天调价",
+          "value": "这套 52 平两居今天又降了 12 万，第二次调价",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "本次相似房对照",
+          "value": "你家 56 平挂牌 549 万，比这套多 4 平，挂牌总价高 31 万",
+          "unit": ""
+        },
+        {
+          "id": "f6",
+          "label": "两套房区别",
+          "value": "这套一层朝东，你家中楼层朝南",
+          "unit": ""
+        },
+        {
+          "id": "f7",
+          "label": "首次挂牌到现在",
+          "value": "累计下调 22 万",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-budget",
+      "subject_id": "mine",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/budget",
+      "label": "模拟记录 · 买家预算",
+      "observed_at": "2026-12-12T10:46:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "同小区挂牌中的两居",
+          "value": "17 套，含你家 56 平挂牌 549 万",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "550 万及以下",
+          "value": 3,
+          "unit": "套"
+        },
+        {
+          "id": "f3",
+          "label": "超 550 万至 600 万",
+          "value": 8,
+          "unit": "套"
+        },
+        {
+          "id": "f4",
+          "label": "超 600 万",
+          "value": 6,
+          "unit": "套"
+        },
+        {
+          "id": "f5",
+          "label": "550 万以内的另两套",
+          "value": "一层朝东的 52 平挂 518 万，临街的 54 平挂 538 万",
+          "unit": ""
+        },
+        {
+          "id": "f6",
+          "label": "你家",
+          "value": "中楼层朝南，不临街",
+          "unit": ""
+        },
+        {
+          "id": "f7",
+          "label": "价格从低至高",
+          "value": "你家挂牌总价排第 3",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-campaign",
+      "subject_id": "peer-c",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/campaign",
+      "label": "模拟记录 · 聚焦推广",
+      "observed_at": "2026-12-12T09:55:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "小区今年第 3 套入选聚焦推广",
+          "value": "今天入选的是一套 61 平两居",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "推广内容",
+          "value": "本周末由小区周边 4 家门店集中向在找两居的买家推荐这套房",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "今年第一套",
+          "value": "3 月入选，入选后第 19 天签约",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "今年第二套",
+          "value": "10 月入选，仍在售",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "申请流程",
+          "value": "请维护人提交推荐理由和可带看时段，由门店评选，并非报名就能参加",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-fridge",
+      "subject_id": "peer-d",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/fridge",
+      "label": "模拟记录 · 复看故事",
+      "observed_at": "2026-12-12T08:50:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "同小区的看房记录",
+          "value": "同一组买家一共看了 6 套，昨天又回到最先看的这套两居",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "回来时做的事",
+          "value": "带着卷尺，量了厨房冰箱位的宽度和进门最窄处",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "上次离开时问过",
+          "value": "家里的双开门冰箱能搬进来吗？",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "截至今天",
+          "value": "没有出价",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-reading",
+      "subject_id": "community",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/reading",
+      "label": "模拟记录 · 小区阅览室",
+      "observed_at": "2026-12-11T18:15:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "小区阅览室开放时间",
+          "value": "工作日由晚上 6 点延长到晚上 9 点，周末仍是下午 5 点关门",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "靠窗的一排",
+          "value": "新增 8 个带插座的座位",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "进门方式",
+          "value": "居民刷门禁卡入内，无需预约，座位先到先得",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "位置",
+          "value": "小区东门内，社区活动中心二楼",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-dinner",
+      "subject_id": "community",
+      "mode": "simulated",
+      "reference": "scenario://huaqing-dec12/dinner",
+      "label": "模拟记录 · 社区食堂",
+      "observed_at": "2026-12-11T11:12:00+08:00",
+      "facts": [
+        {
+          "id": "f1",
+          "label": "小区南门社区食堂",
+          "value": "从这周起，工作日晚餐收餐时间从 18:30 延到 20:00",
+          "unit": ""
+        },
+        {
+          "id": "f2",
+          "label": "晚餐菜单",
+          "value": "有现煮面条，也有一荤两素的套餐",
+          "unit": ""
+        },
+        {
+          "id": "f3",
+          "label": "晚餐价格",
+          "value": "面条 9 元，套餐 15 元",
+          "unit": ""
+        },
+        {
+          "id": "f4",
+          "label": "打包",
+          "value": "可以打包，自带饭盒不另收费，店里餐盒 1 元",
+          "unit": ""
+        },
+        {
+          "id": "f5",
+          "label": "周末",
+          "value": "周末只开午餐",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "sim-sunlight",
+      "subject_id": "mine",
+      "label": "虚构｜门店两居报价与采光现场核验表",
+      "observed_at": "2026-12-12T11:52:00+08:00",
+      "facts": [
+        {
+          "id": "mine_ask",
+          "label": "本房在售挂牌总价",
+          "value": 549,
+          "unit": "万元"
+        },
+        {
+          "id": "peer_ask",
+          "label": "同小区61平方米两居在售挂牌总价",
+          "value": 578,
+          "unit": "万元"
+        },
+        {
+          "id": "mine_area",
+          "label": "本房建筑面积",
+          "value": 56,
+          "unit": "平方米"
+        },
+        {
+          "id": "peer_area",
+          "label": "对照房建筑面积",
+          "value": 61,
+          "unit": "平方米"
+        },
+        {
+          "id": "mine_light",
+          "label": "本房客厅关灯观察",
+          "value": "11:34，中楼层南向窗有直射光落在窗前地板上，光斑越过窗边地毯外沿",
+          "unit": ""
+        },
+        {
+          "id": "peer_light",
+          "label": "对照房客厅关灯观察",
+          "value": "11:46，低楼层南向窗可见对面楼体，窗前地面未见直射光斑",
+          "unit": ""
+        },
+        {
+          "id": "conditions",
+          "label": "两次观察条件",
+          "value": "12月12日上午晴，两套均为2室1厅，客厅窗帘均完全拉开",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/sunlight"
+    },
+    {
+      "id": "sim-fortnight",
+      "subject_id": "community",
+      "label": "虚构｜门店到访签入周汇总底表",
+      "observed_at": "2026-12-12T11:25:00+08:00",
+      "facts": [
+        {
+          "id": "sample",
+          "label": "两周均在售且可约看的固定样本量",
+          "value": 4,
+          "unit": "套"
+        },
+        {
+          "id": "cohort",
+          "label": "样本对象",
+          "value": "华清嘉园本房及58、61、60平方米三套两居，均为2室1厅，仅统计同一家门店的到访登记",
+          "unit": ""
+        },
+        {
+          "id": "first",
+          "label": "11月28日至12月4日完成带看",
+          "value": 18,
+          "unit": "组次"
+        },
+        {
+          "id": "second",
+          "label": "12月5日至12月11日完成带看",
+          "value": 14,
+          "unit": "组次"
+        },
+        {
+          "id": "rule",
+          "label": "两周统一计数口径",
+          "value": "每组买家每次到访每套房计一次，复看计入实际到访",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/fortnight"
+    },
+    {
+      "id": "sim-shower",
+      "subject_id": "mine",
+      "label": "虚构｜当次复看会话留档",
+      "observed_at": "2026-12-12T11:44:00+08:00",
+      "facts": [
+        {
+          "id": "group",
+          "label": "11:18到访复看的买家",
+          "value": 1,
+          "unit": "组"
+        },
+        {
+          "id": "check",
+          "label": "复看现场动作",
+          "value": "一人站进淋浴区，另一人在干区将玻璃门向内推到能完全打开的位置",
+          "unit": ""
+        },
+        {
+          "id": "question",
+          "label": "11:44离场后补问",
+          "value": "现在的淋浴玻璃门能改成往外开吗？如果能，打开会碰到洗手台吗？",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/shower"
+    },
+    {
+      "id": "sim-detour",
+      "subject_id": "community",
+      "label": "虚构｜社区巡查测距台账及现场围挡告示",
+      "observed_at": "2026-12-12T09:18:00+08:00",
+      "facts": [
+        {
+          "id": "usual",
+          "label": "周五傍晚实测原步行路线距离",
+          "value": 84,
+          "unit": "米"
+        },
+        {
+          "id": "current",
+          "label": "周六上午实测开放步行路线距离",
+          "value": 146,
+          "unit": "米"
+        },
+        {
+          "id": "endpoints",
+          "label": "两次测距的共同端点和方法",
+          "value": "从小区东门外门柱到街角便利店入口，两次均沿当时开放的人行线路用测距轮测量",
+          "unit": ""
+        },
+        {
+          "id": "turn",
+          "label": "周六现场绕行点",
+          "value": "东门照常开启，门外北侧人行道设有围挡，黄色步行指示牌指向南侧斑马线",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/detour"
+    },
+    {
+      "id": "sim-framing",
+      "subject_id": "mine",
+      "label": "虚构｜房源摄影现场原片与机位记录",
+      "observed_at": "2026-12-12T11:15:00+08:00",
+      "facts": [
+        {
+          "id": "setup",
+          "label": "试拍条件与计数口径",
+          "value": "11:08至11:15使用同一手机1倍镜头横拍，家具保持原位，以整件进入原片为准，核对沙发、餐桌和窗框",
+          "unit": ""
+        },
+        {
+          "id": "door",
+          "label": "从客厅门内侧拍摄时完整入画的参照物",
+          "value": 2,
+          "unit": "项"
+        },
+        {
+          "id": "hall",
+          "label": "退到玄关转角拍摄时完整入画的参照物",
+          "value": 3,
+          "unit": "项"
+        },
+        {
+          "id": "detail",
+          "label": "两张原片的画面细节",
+          "value": "门内机位拍全了沙发和窗框，餐桌左角出画。玄关机位拍全了三项，画面右边同时带入一条玄关墙边",
+          "unit": ""
+        }
+      ],
+      "mode": "simulated",
+      "reference": "Codex 虚构素材/framing"
+    }
+  ],
+  "lead_with_new": true,
+  "expansion": {
+    "version": 1,
+    "review": "pass",
+    "added": [
+      "detour",
+      "fortnight",
+      "framing",
+      "shower",
+      "sunlight"
+    ],
+    "model": "gpt-6.2-sol",
+    "attempts": 1,
+    "sha256": "9f1643ec169f849c6fb4c48b92f179ff1e2028dd25b9e763ef5cdba66487e183"
+  }
+}

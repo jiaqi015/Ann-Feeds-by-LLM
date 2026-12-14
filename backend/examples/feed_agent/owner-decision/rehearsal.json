@@ -1,0 +1,287 @@
+{
+  "id": "qiyun-selling",
+  "mode": "simulated",
+  "as_of": "2026-12-11T18:00:00+08:00",
+  "home_id": "home",
+  "subjects": [
+    {
+      "id": "home",
+      "label": "栖云里这套两居",
+      "community_id": "qiyun",
+      "market_id": "north-district",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "nearby-cut",
+      "label": "栖云里同户型在售房",
+      "community_id": "qiyun",
+      "market_id": "north-district",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "nearby-new",
+      "label": "栖云里新上的两居",
+      "community_id": "qiyun",
+      "market_id": "north-district",
+      "layout": "2室1厅"
+    },
+    {
+      "id": "community",
+      "label": "栖云里",
+      "community_id": "qiyun",
+      "market_id": "north-district"
+    },
+    {
+      "id": "district",
+      "label": "城北片区",
+      "market_id": "north-district"
+    },
+    {
+      "id": "different-community",
+      "label": "河景里",
+      "community_id": "riverside",
+      "market_id": "north-district"
+    }
+  ],
+  "owners": [
+    {
+      "id": "showings",
+      "label": "已挂牌，明早有带看",
+      "work": "和维护人确认周六的集合点和带看安排。",
+      "focus": [
+        "带看安排",
+        "带看反馈",
+        "房源呈现"
+      ],
+      "appointments": [
+        {
+          "at": "2026-12-12T10:00:00+08:00",
+          "entry": "north"
+        },
+        {
+          "at": "2026-12-12T11:00:00+08:00",
+          "entry": "north"
+        }
+      ]
+    },
+    {
+      "id": "prelisting",
+      "label": "准备挂牌，先看定价和首图",
+      "work": "这周没有预约，先对比小区两居的挂牌报价并准备首图。",
+      "focus": [
+        "价格参考",
+        "房源呈现",
+        "带看反馈"
+      ],
+      "appointments": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-gate-detour",
+      "subject_id": "community",
+      "observed_at": "2026-12-11T16:50:00+08:00",
+      "mode": "simulated",
+      "label": "虚构物业公告与实走计时",
+      "reference": "虚构材料/src-gate-detour",
+      "facts": [
+        {
+          "id": "gate-hours",
+          "label": "封闭范围和时间",
+          "value": "周六 12 月 12 日 09:00–12:00，栖云里北门封闭",
+          "unit": ""
+        },
+        {
+          "id": "south-open",
+          "label": "可用入口",
+          "value": "封闭期间南门正常通行，可作为集合点",
+          "unit": ""
+        },
+        {
+          "id": "north-walk",
+          "label": "原路线",
+          "value": "从地铁口经北门到这栋楼",
+          "unit": ""
+        },
+        {
+          "id": "north-min",
+          "label": "北门路线实走用时",
+          "value": 4,
+          "unit": "分钟"
+        },
+        {
+          "id": "south-min",
+          "label": "南门路线实走用时",
+          "value": 10,
+          "unit": "分钟"
+        }
+      ]
+    },
+    {
+      "id": "src-same-layout-price",
+      "subject_id": "nearby-cut",
+      "observed_at": "2026-12-11T15:10:00+08:00",
+      "mode": "simulated",
+      "label": "虚构在售页前后快照",
+      "reference": "虚构材料/src-same-layout-price",
+      "facts": [
+        {
+          "id": "price-before",
+          "label": "上一版挂牌价",
+          "value": 559,
+          "unit": "万"
+        },
+        {
+          "id": "price-after",
+          "label": "最新挂牌价",
+          "value": 539,
+          "unit": "万"
+        },
+        {
+          "id": "price-scope",
+          "label": "对照条件",
+          "value": "和我家同小区、同为两居；页面记录均为挂牌报价",
+          "unit": ""
+        },
+        {
+          "id": "price-condition",
+          "label": "影响比较的缺口",
+          "value": "楼层差异和装修成色还没核对",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-daylight-cover",
+      "subject_id": "home",
+      "observed_at": "2026-12-11T13:40:00+08:00",
+      "mode": "simulated",
+      "label": "虚构房源素材复核单",
+      "reference": "虚构材料/src-daylight-cover",
+      "facts": [
+        {
+          "id": "cover-living",
+          "label": "当前首图",
+          "value": "首图是客厅逆光照，能看见沙发，窗和餐厅连在一起的关系看不清",
+          "unit": ""
+        },
+        {
+          "id": "cover-slot",
+          "label": "可补拍时段",
+          "value": "已经约好周日下午补拍，客厅当天可打开窗帘",
+          "unit": ""
+        },
+        {
+          "id": "cover-plan",
+          "label": "本次要保留的真实卖点",
+          "value": "客厅与餐厅相连，站在入户过道能同时看到两个空间",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "src-parcel-weekend",
+      "subject_id": "community",
+      "observed_at": "2026-12-10T15:20:00+08:00",
+      "mode": "simulated",
+      "label": "虚构社区便民站公告",
+      "reference": "虚构材料/src-parcel-weekend",
+      "facts": [
+        {
+          "id": "parcel-change",
+          "label": "新增时段",
+          "value": "原来只在工作日开门的便民站，本周起周日下午开放",
+          "unit": ""
+        },
+        {
+          "id": "parcel-scope",
+          "label": "这次开放的业务",
+          "value": "可寄存包裹和领取代收快递，不提供搬家大件寄存",
+          "unit": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "gate-detour",
+      "subject_id": "community",
+      "scope": "片区",
+      "occurred_at": "2026-12-11T16:50:00+08:00",
+      "type": "access_change",
+      "label": "进门路线",
+      "topic": "带看安排",
+      "channel": "小区生活",
+      "source_ids": [
+        "src-gate-detour"
+      ],
+      "effective_from": "2026-12-12T09:00:00+08:00",
+      "effective_until": "2026-12-12T12:00:00+08:00",
+      "appointment_entry": "north",
+      "unknowns": [
+        "临时封闭结束后是否会有后续施工"
+      ],
+      "comparison": {
+        "before": "north-min",
+        "after": "south-min",
+        "caption": "从同一个地铁口走到楼栋",
+        "before_label": "经北门",
+        "after_label": "经南门"
+      }
+    },
+    {
+      "id": "same-layout-price",
+      "subject_id": "nearby-cut",
+      "scope": "房源",
+      "occurred_at": "2026-12-11T15:10:00+08:00",
+      "type": "price_reduction",
+      "label": "同户型调价",
+      "topic": "价格参考",
+      "channel": "相似房动态",
+      "source_ids": [
+        "src-same-layout-price"
+      ],
+      "unknowns": [
+        "成交价、实际出价及业主降价动机均未知"
+      ],
+      "comparison": {
+        "before": "price-before",
+        "after": "price-after",
+        "caption": "同一套房的两次挂牌报价",
+        "before_label": "调价前",
+        "after_label": "最新"
+      }
+    },
+    {
+      "id": "daylight-cover",
+      "subject_id": "home",
+      "scope": "房源",
+      "occurred_at": "2026-12-11T13:40:00+08:00",
+      "type": "listing_presentation",
+      "label": "首图体检",
+      "topic": "房源呈现",
+      "channel": "营销推广",
+      "source_ids": [
+        "src-daylight-cover"
+      ],
+      "unknowns": [
+        "换图后的曝光、点击或带看效果尚无结果"
+      ]
+    },
+    {
+      "id": "parcel-weekend",
+      "subject_id": "community",
+      "scope": "片区",
+      "occurred_at": "2026-12-10T15:20:00+08:00",
+      "type": "amenity_change",
+      "label": "便民服务",
+      "topic": "小区变化",
+      "channel": "小区生活",
+      "source_ids": [
+        "src-parcel-weekend"
+      ],
+      "observe": true,
+      "positive": true
+    }
+  ]
+}
