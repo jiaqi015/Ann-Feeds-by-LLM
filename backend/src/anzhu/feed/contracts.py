@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Iterable, Protocol
 
-from anzhu.domain.schema import CHANNELS
+from anzhu.shared.schema import CHANNELS
 
 
 class TextModel(Protocol):

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from anzhu import tasks
+from anzhu.followup import tasks
 
 
 def run(question: str, owner: dict[str, Any]) -> tuple[str, dict, list] | None:

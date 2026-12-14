@@ -9,9 +9,9 @@ import threading
 from copy import deepcopy
 from typing import Any, Callable
 
-from anzhu.domain.schema import published_content
+from anzhu.shared.schema import published_content
 
-DATA_DIR = os.environ.get("ANZU_DATA", os.path.join(os.path.dirname(__file__), "..", "..", "data"))
+DATA_DIR = os.environ.get("ANZU_DATA", os.path.join(os.path.dirname(__file__), "..", "..", "..", "data"))
 _lock = threading.RLock()
 
 
@@ -51,7 +51,7 @@ def update(state: dict[str, Any], edit: Callable[[dict[str, Any]], Any]) -> Any:
             save_state(pending)
             state.clear()
             state.update(pending)
-        return result
+        return deepcopy(result)
 
 
 class DamagedState(ValueError):
@@ -73,3 +73,26 @@ def load_state() -> dict[str, Any]:
         raise DamagedState("Invalid state.json") from exc
     except FileNotFoundError:
         return {}
+
+
+class StateStore:
+    """Commit only fields assigned to this use case within one site transaction."""
+
+    def __init__(self, state, *fields):
+        self._state = state
+        self._fields = frozenset(fields)
+
+    def read(self):
+        with _lock:
+            return deepcopy({k: self._state[k] for k in self._fields if k in self._state})
+
+    def update(self, edit):
+        def apply(draft):
+            local = {k: draft[k] for k in self._fields if k in draft}
+            result = edit(local)
+            if local.keys() - self._fields:
+                raise ValueError("Unexpected state field")
+            draft.update(local)
+            return result
+
+        return update(self._state, apply)

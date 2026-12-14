@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from enum import Enum
+from datetime import datetime
 from hashlib import sha256
-from math import isfinite
 
 from anzhu.feed.editorial import EditorialBrief
-from anzhu.feed.values import identifier, timestamp
+from anzhu.owner.lens import owner_lens
+from anzhu.property.events import PropertyEvent, add_comparison, applicable, gather
+from anzhu.shared.values import identifier, timestamp
 
 
 def indexed(rows: list[dict], label: str) -> dict:
@@ -25,87 +24,14 @@ def stable_post_id(mode: str, scenario: str, event_id: str) -> str:
     return "feed-" + sha256(f"{mode}:{scenario}:{event_id}".encode()).hexdigest()[:16]
 
 
-def display(fact: dict) -> str:
-    value = fact["value"]
-    if isinstance(value, float) and value.is_integer():
-        value = int(value)
-    unit = fact.get("unit", "")
-    return f"{value} {unit}".strip()
-
-
-def statistics_window(fact: dict, as_of: datetime) -> str:
-    value = fact["value"]
-    if (
-        fact["label"] not in ("统计窗口", "统计区间")
-        or not isinstance(value, str)
-        or value.count("至") != 1
-    ):
-        return ""
-    try:
-        start, end = [timestamp(part.strip()) for part in value.split("至")]
-    except ValueError:
-        return ""
-    elapsed = end - start
-    if elapsed.days <= 0 or elapsed != timedelta(days=elapsed.days) or end > as_of:
-        return ""
-    qualifier = "近" if end == as_of else "连续"
-    return f"（{qualifier} {elapsed.days} 天）"
-
-
-class PropertyRelation(Enum):
-    HOME = "我家"
-    SAME_LAYOUT = "同小区同室厅数"
-    COMMUNITY = "同小区"
-    AREA = "本片区市场"
-
-    @property
-    def writing_scope(self):
-        # Shared layout is useful for ranking. It does not establish comparable sale conditions.
-        if self is PropertyRelation.HOME:
-            return "我家"
-        return "同片区" if self is PropertyRelation.AREA else "同小区"
-
-
 @dataclass
-class EventContext:
-    event: dict
-    subject: dict
-    home: dict
-    facts: dict
-    observed: datetime
-    as_of: datetime
-    starts: datetime | None
-    ends: datetime | None
-    comparison: dict | None
+class EventContext(PropertyEvent):
     owner: dict | None = None
     editorial_brief: EditorialBrief | None = None
 
     @property
-    def relation(self) -> PropertyRelation:
-        if self.subject["id"] == self.home["id"]:
-            return PropertyRelation.HOME
-        community = self.home.get("community_id")
-        if not community or self.subject.get("community_id") != community:
-            return PropertyRelation.AREA
-        if self.home.get("layout") and self.subject.get("layout") == self.home["layout"]:
-            return PropertyRelation.SAME_LAYOUT
-        return PropertyRelation.COMMUNITY
-
-    @property
     def changed_facts(self):
         return (self.owner or {}).get("continuation", {}).get("changed_facts", [])
-
-    def affected_visits(self, owner: dict) -> list[datetime]:
-        """Only upcoming appointments at this entrance, start inclusive and end exclusive."""
-        entry = self.event.get("appointment_entry")
-        if not entry or not self.starts or not self.ends:
-            return []
-        visits = (timestamp(m["at"]) for m in owner.get("appointments", []) if m.get("entry") == entry)
-        return sorted(
-            at.astimezone(self.as_of.tzinfo)
-            for at in visits
-            if max(self.as_of, self.starts) <= at < self.ends
-        )
 
     def packet(self) -> dict:
         comparison = None
@@ -146,147 +72,6 @@ class EventBatch:
     owners: list[dict]
     contexts: list[EventContext]
     excluded: list[dict]
-
-
-def applicable(subject: dict, home: dict, scope: str) -> bool:
-    same_community = (
-        bool(home.get("community_id")) and subject.get("community_id") == home["community_id"]
-    )
-    same_market = bool(home.get("market_id")) and subject.get("market_id") == home["market_id"]
-    if scope == "房源":
-        return subject["id"] == home["id"] or same_community
-    if scope == "片区":
-        community = subject.get("community_id")
-        if community:
-            return same_community
-        return same_market
-    if scope == "市场":
-        return same_market
-    raise ValueError(f"未知范围：{scope}")
-
-
-def gather(event: dict, sources: dict, mode: str, as_of: datetime) -> dict:
-    facts = {}
-    for sid in dict.fromkeys(event["source_ids"]):
-        item = sources.get(sid)
-        if (
-            not item
-            or item["mode"] != mode
-            or item["subject_id"] != event["subject_id"]
-            or timestamp(item["observed_at"]) > as_of
-        ):
-            continue
-        for raw in item["facts"]:
-            fid = identifier(raw["id"])
-            if fid in facts:
-                raise ValueError(f"{event['id']} 中的事实编号重复：{fid}")
-            value = raw["value"]
-            if type(value) not in (str, int, float) or (type(value) is float and not isfinite(value)):
-                raise ValueError(f"{fid} 的值必须是文字或有限数字")
-            shown = display(raw)
-            if not shown:
-                raise ValueError(f"{fid} 缺少事实值")
-            facts[fid] = {
-                **raw,
-                "display": shown + statistics_window(raw, as_of),
-                "subject": item["subject_id"],
-                "source_id": sid,
-                "source": item["label"],
-                "source_ref": item.get("reference", ""),
-                "observed_at": item["observed_at"],
-                "mode": mode,
-            }
-    return facts
-
-
-def add_comparison(event: dict, facts: dict, mode: str, observed: datetime) -> dict | None:
-    spec = event.get("comparison")
-    if spec is None:
-        return None
-    before, after = facts.get(spec["before"]), facts.get(spec["after"])
-    if not before or not after:
-        return None
-    if (
-        before["id"] == after["id"]
-        or type(before["value"]) not in (int, float)
-        or type(after["value"]) not in (int, float)
-        or before.get("unit") != after.get("unit")
-    ):
-        raise ValueError(f"{event['id']} 的对比必须引用同口径数字")
-    delta = after["value"] - before["value"]
-    if type(delta) is float:
-        delta = round(delta, 8)
-    fact = {
-        "id": "comparison-change",
-        "label": "后项减前项",
-        "value": delta,
-        "unit": after.get("unit", ""),
-        "subject": event["subject_id"],
-        "source_id": "derived",
-        "source": "按对照值计算",
-        "observed_at": observed.isoformat(),
-        "mode": mode,
-        "basis": [before["id"], after["id"]],
-    }
-    if fact["id"] in facts:
-        raise ValueError(f"{event['id']} 使用了保留的事实编号")
-    facts[fact["id"]] = {**fact, "display": display(fact)}
-    return {
-        "caption": spec["caption"],
-        "before": before,
-        "after": after,
-        "before_label": spec["before_label"],
-        "after_label": spec["after_label"],
-    }
-
-
-def owner_lens(owner: dict, as_of: datetime) -> dict:
-    """Only send context useful for angle selection, never contact details or price limits."""
-
-    def safe(value):
-        if not isinstance(value, str) or re.search(
-            r"底价|底线|最低|电话|微信|身份证|住址|@|https?://|\d{6,}", value
-        ):
-            return ""
-        return value.strip()[:100]
-
-    def snippets(key):
-        values = owner.get(key, [])
-        if not isinstance(values, list):
-            raise ValueError("业主关注和记忆需为数组")
-        return [s for s in (safe(v) for v in values[:6]) if s]
-
-    style = owner.get("taste") or {}
-    dimensions = (
-        "卖房策略",
-        "买家带看",
-        "营销推广",
-        "相似房动态",
-        "交易政策",
-        "小区生活",
-        "图解",
-        "现场图",
-        "短讯",
-        "话术",
-        "对比",
-        "原话",
-    )
-    taste = {k: [x for x in style.get(k, []) if x in dimensions] for k in ("more", "less")}
-    taste["signals"] = {
-        k: v
-        for k, v in style.get("signals", {}).items()
-        if k in dimensions and type(v) == int and -24 <= v <= 14
-    }
-    taste["recent_topics"] = [safe(x) for x in style.get("recent_topics", [])[:6] if safe(x)]
-    return {
-        **({"taste": taste} if style else {}),
-        "work": safe(owner.get("work")),
-        "focus": snippets("focus"),
-        "remember": snippets("remember"),
-        "pending": snippets("pending"),
-        "recent_titles": snippets("recent_titles"),
-        "upcoming_viewings": sum(timestamp(a["at"]) >= as_of for a in owner.get("appointments", [])),
-    }
 
 
 def resolve_events(data: dict) -> EventBatch:

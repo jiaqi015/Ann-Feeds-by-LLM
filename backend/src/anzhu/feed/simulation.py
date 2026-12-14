@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from anzhu.domain.schema import CHANNELS
+from anzhu.shared.schema import CHANNELS
 from anzhu.feed.context import resolve_events
 from anzhu.feed.prompts import SIMULATE
-from anzhu.feed.values import identifier, timestamp
+from anzhu.shared.values import identifier, timestamp
 
 
 def expand(data: dict, brief: str, model, count: int | None = None, *, feedback=()) -> dict:

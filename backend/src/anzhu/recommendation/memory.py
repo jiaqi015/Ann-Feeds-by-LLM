@@ -9,7 +9,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from anzhu.feed.taste import enrich, import_feedback
+from anzhu.recommendation.taste import enrich, import_feedback
 
 
 @contextmanager

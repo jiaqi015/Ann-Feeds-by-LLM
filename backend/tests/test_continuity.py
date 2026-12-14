@@ -8,13 +8,13 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from anzhu.domain.schema import SCHEMA_VERSION, published_post
+from anzhu.shared.schema import SCHEMA_VERSION, published_post
 from anzhu.feed.context import resolve_events
 from anzhu.feed.history import filter_delivered_events
 from anzhu.feed.ledger import record_snapshot, verify_live
-from anzhu.feed.memory import apply_memory
+from anzhu.recommendation.memory import apply_memory
 from anzhu.feed.production import NoUpdate, produce, select_source
-from anzhu.feed.taste import enrich, import_feedback
+from anzhu.recommendation.taste import enrich, import_feedback
 from test_feed_agent import INPUT, ModelDouble
 
 
@@ -192,9 +192,9 @@ class ContinuityTests(TestCase):
             self.assertRaisesRegex(ValueError, "重新选题", verify_inputs, self.run, copy)
 
     def test_memorized_feedback_changed_after_writing_prevents_mix(self):
-        from anzhu.feed.memory import transaction
+        from anzhu.recommendation.memory import transaction
         from anzhu.feed.mix import verify_inputs
-        from anzhu.feed.taste import record, scope
+        from anzhu.recommendation.taste import record, scope
 
         data = apply_memory(self.source, self.db, [])
         run = produce(data, ModelDouble())

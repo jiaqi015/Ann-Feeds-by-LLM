@@ -10,8 +10,8 @@ from unittest.mock import Mock
 
 import pytest
 from anzhu.api.bootstrap import bootstrap
-from anzhu.application.owner import OwnerService
-from anzhu.domain.owner import InvalidOwnerInput
+from anzhu.owner.service import OwnerService
+from anzhu.owner.model import InvalidOwnerInput
 from anzhu.feed import prompts
 from anzhu.feed.checkpoints import ReplayModel, atomic_json, codex_request
 from anzhu.feed.editorial import check_candidate_batch
@@ -22,39 +22,29 @@ ANZHU = ROOT / "backend/src/anzhu"
 
 
 def test_rules_do_not_import_transports_or_writers():
-    pure = [
-        "values",
-        "context",
-        "charts",
-        "history",
-        "assessment",
-        "editorial",
-        "ranking",
-        "taste",
-        "validation",
-        "presentation",
-        "revisions",
-        "cards",
-        "contracts",
-    ]
-    allowed = {f"anzhu.feed.{name}" for name in pure}
-    for file in [*(ANZHU / "domain").glob("*.py"), *(ANZHU / f"feed/{name}.py" for name in pure)]:
-        tree = ast.parse(file.read_text())
-        for node in ast.walk(tree):
+    pure = {
+        "feed": ("context", "charts", "history", "assessment", "editorial", "validation",
+                 "presentation", "revisions", "cards", "contracts"),
+        "shared": ("schema", "values"),
+        "recommendation": ("ranking", "taste"),
+        "property": ("facts", "events", "listing"),
+        "followup": ("tasks",),
+        "owner": ("model", "lens"),
+    }
+    allowed = {f"anzhu.{package}.{name}" for package, names in pure.items() for name in names}
+    for module in allowed:
+        file = ANZHU.joinpath(*module.split(".")[1:]).with_suffix(".py")
+        for node in ast.walk(ast.parse(file.read_text())):
             if isinstance(node, ast.ImportFrom):
                 assert not node.level, file
-                names = (
-                    [node.module] if node.module != "anzhu" else ["anzhu." + n.name for n in node.names]
-                )
+                names = [node.module or ""]
             elif isinstance(node, ast.Import):
                 names = [n.name for n in node.names]
             else:
                 continue
             for name in names:
                 if name.startswith("anzhu"):
-                    assert name.startswith("anzhu.domain") or (
-                        file.parent.name == "feed" and name in allowed
-                    ), (file, name)
+                    assert name in allowed, (file, name)
                 assert name.split(".")[0] not in {"http", "subprocess", "fcntl", "requests", "socket"}, (
                     file,
                     name,
@@ -108,7 +98,7 @@ def test_owner_writes_validate_first_and_preserve_content():
     content = {"prefs": [{"key": "lessLife", "def": False}], "profile": [{"text": "原文"}]}
     original = deepcopy(content)
     state = {}
-    service = OwnerService(content, lambda edit: edit(state), lambda: "2026-12-13T01:00:00+00:00")
+    service = OwnerService(content, lambda edit: edit(state), lambda: "2026-12-13T01:00:00+00:00", Mock())
     with pytest.raises(InvalidOwnerInput, match="invalid_floor"):
         service.change_preferences({"floor": {"price": False}, "prefs": {"lessLife": True}})
     assert service.update_profile(10, {"confirm": True}) is None
@@ -119,6 +109,7 @@ def test_owner_writes_validate_first_and_preserve_content():
         {"prefs": {"lessLife": True, "surprise": True}, "floor": {"price": 480}}
     )
     assert result["preferences"] == {"lessLife": True}
+    service.record_signal.assert_called_once()
     assert service.record_reads({"ids": ["a", "a", "b"]}) == {"reads": ["a", "b"]}
     assert state["profile"][0]["text"] == "新目标"
     assert content == original
@@ -181,12 +172,14 @@ def test_release_is_self_contained_and_excludes_editor_data(tmp_path):
 import sys
 sys.path.insert(0,"backend/src")
 from anzhu.api import server
-from anzhu import repo
+from anzhu.infrastructure import repo
 repo.DATA_DIR = "backend/data"
 content = repo.load_content()
 assert content["posts"] and server.bootstrap(content,{},model_available=False,chat_available=False,
     dsh=False,history=1,max_text=500)["display"]
-assert "anzhu.feed.prompts" not in sys.modules
+assert "anzhu.feed" not in sys.modules
+from pathlib import Path
+assert not (Path("backend/src/anzhu/feed")).exists()
 """,
         ],
         cwd=target,
@@ -213,7 +206,7 @@ def test_active_code_never_imports_retired_generators():
 ])
 def test_owner_dates_use_beijing_time_without_rewriting_timestamps(stamp, day):
     from anzhu.chat.context import owner_snapshot, owner_sources
-    from anzhu.domain.owner import update_profile
+    from anzhu.owner.model import update_profile
 
     content = {"profile": [{"label": "目标", "text": "尽快"}]}
     state = {"floor": {"price": 500, "confirmed_at": stamp}}

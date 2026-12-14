@@ -37,10 +37,6 @@ def passed_evidence_review(post: dict) -> bool:
     return meta.get("check") == "pass" and meta.get("prov") in (EVIDENCE_REVIEW, LEGACY_CODEX_REVIEW)
 
 
-class SchemaError(ValueError):
-    """Post 不符合协议。"""
-
-
 def is_simulated_post(post: dict[str, Any]) -> bool:
     return (post.get("meta") or {}).get("source_mode") == "simulated"
 

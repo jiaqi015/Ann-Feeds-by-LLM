@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from anzhu.domain.schema import (
+from anzhu.shared.schema import (
     LEGACY_CODEX_REVIEW,
     SCHEMA_VERSION,
     passed_evidence_review,
@@ -17,8 +17,8 @@ from anzhu.domain.schema import (
 from anzhu.feed.cards import restore_reviewed_card
 from anzhu.feed.context import resolve_events, stable_post_id
 from anzhu.feed.history import digest
-from anzhu.feed.ranking import RANK_VERSION, owner_posts, rank
-from anzhu.feed.values import timestamp
+from anzhu.recommendation.ranking import RANK_VERSION, owner_posts, rank
+from anzhu.shared.values import timestamp
 
 
 def catalog_posts(content: dict) -> dict[str, dict]:
@@ -223,7 +223,7 @@ def project(
 
 def verify_inputs(run, current, memory=None):
     """Only replay the reviewed event set with its current owner, facts and preferences."""
-    from anzhu.feed.memory import apply_memory
+    from anzhu.recommendation.memory import apply_memory
 
     prior = run["source_records"]
     if len(prior["owners"]) != 1:

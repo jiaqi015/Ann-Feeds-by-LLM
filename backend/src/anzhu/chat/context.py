@@ -7,9 +7,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from anzhu import repo, tasks
+from anzhu.followup import tasks
 from anzhu.chat.registry import fact_line
-from anzhu.domain.owner import beijing_date, listing_snapshot, preferences, profile_view
+from anzhu.property.listing import listing_snapshot
+from anzhu.owner.model import beijing_date, preferences, profile_view
 
 BUDGET = {"facts": 1800, "posts": 1600, "current": 900, "history": 900, "owner": 1300}
 HISTORY_LIMIT = 12
@@ -56,8 +57,7 @@ def _scenarios(question: str) -> list[tuple[str, str]]:
     return [(ident, detail) for _, ident, detail in ranked[:2]]
 
 
-def owner_snapshot(content: dict, state: dict) -> dict[str, Any]:
-    current = repo.snapshot(state)
+def owner_snapshot(content: dict, current: dict) -> dict[str, Any]:
     home, _ = listing_snapshot(content)
     return {
         "home": home,

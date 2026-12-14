@@ -91,7 +91,7 @@ def main(argv=None) -> int:
         prior_data = data
         prior_feedback = [p.read_bytes() for p in options.feedback]
         if options.feedback or options.memory:
-            from anzhu.feed.memory import apply_memory
+            from anzhu.recommendation.memory import apply_memory
 
             data = apply_memory(data, options.memory, options.feedback)
         prior_bytes = options.reuse_articles.read_bytes() if options.reuse_articles else None

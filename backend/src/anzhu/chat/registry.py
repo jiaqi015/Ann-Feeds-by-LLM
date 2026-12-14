@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from anzhu.domain.facts import FACTS
+from anzhu.property.facts import FACTS
 
 
 class Registry:

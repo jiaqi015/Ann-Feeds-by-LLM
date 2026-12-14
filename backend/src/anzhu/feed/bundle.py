@@ -8,8 +8,8 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from anzhu.domain.schema import SCHEMA_VERSION, validate_post
-from anzhu.feed.ranking import owner_posts
+from anzhu.shared.schema import SCHEMA_VERSION, validate_post
+from anzhu.recommendation.ranking import owner_posts
 
 
 def put_json(path: Path, value) -> None:

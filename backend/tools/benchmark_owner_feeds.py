@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from anzhu.domain.schema import SCHEMA_VERSION
+from anzhu.shared.schema import SCHEMA_VERSION
 from anzhu.feed.checkpoints import ReplayModel
 from anzhu.feed.editorial import Exclusion, deliberately_skipped
 from anzhu.feed.ledger import record_snapshot

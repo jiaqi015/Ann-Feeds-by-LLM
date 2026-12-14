@@ -8,8 +8,8 @@ from copy import deepcopy
 from datetime import timedelta
 from hashlib import sha256
 
-from anzhu.domain.schema import CHANNELS
-from anzhu.feed.values import identifier, timestamp
+from anzhu.shared.schema import CHANNELS
+from anzhu.shared.values import identifier, timestamp
 
 FORMATS = ("图解", "现场图", "短讯", "话术", "对比", "原话")
 ACTIONS = ("more", "less", "clear", "helpful", "skip", "followup", "read", "published")

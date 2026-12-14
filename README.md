@@ -15,6 +15,12 @@
 
 [代码结构和职责](ARCHITECTURE.md) · [动态生产与验收](docs/业主动态持续生产.md) · [生产指令目录](backend/src/anzhu/feed/prompts/) · [前端入口](frontend/app.js)
 
+## 业务模块
+
+[架构与依赖图](ARCHITECTURE.md) 说明六个业务模块各自负责的规则、读写范围与测试。离线编辑沿用 `python3 -m anzhu.feed`，站点沿用 `python3 -m anzhu.api.server`。已有内容与状态文件可直接使用。
+
+旧的 `POST api/turn` 和 `POST api/turn/:id/answer` 已移除。接入方请从同一次 `POST api/conversation/stream` 请求接收开场、正文和最终回答。非流式客户端可继续使用 `POST api/conversation`。直接导入 Python 内部模块的脚本需按新目录调整，组装小安可参考 [api/runtime.py](backend/src/anzhu/api/runtime.py)。
+
 ## 从项目根目录开始
 
 使用 Python 3.12 和 Node.js 24。基础服务使用 Python 标准库，离线测试无需模型密钥。
@@ -156,7 +162,7 @@ python3 deploy/build_release.py --content backend/data/content.json --output "$c
 
 总结和单卡追问统一走受来源校验的流式 POST。旧的 GET `api/summary` 和 `api/posts/:id/conversation` 已移除。画像和底线价的确认日期按北京时间展示，保留原始时间戳。
 
-共享演练空间最多保存 200 条任务，包含预置和已结束的记录。满额返回 409，仍允许查询、修改和按相同 ID 重试。可选的 `due` 使用 YYYY-MM-DD，有效动作见 `backend/src/anzhu/tasks.py`，最多提交 6 个，每个标签最多 40 个字符。非法参数返回 400。
+共享演练空间最多保存 200 条任务，包含预置和已结束的记录。满额返回 409，仍允许查询、修改和按相同 ID 重试。可选的 `due` 使用 YYYY-MM-DD，有效动作见 `backend/src/anzhu/followup/tasks.py`，最多提交 6 个，每个标签最多 40 个字符。非法参数返回 400。
 
 | 方法 | 相对于 /f1/ 的路径 | 用途 |
 |---|---|---|
@@ -168,7 +174,7 @@ python3 deploy/build_release.py --content backend/data/content.json --output "$c
 | POST | `api/reads` | 合并已读记录 |
 | GET | `api/health`、`api/dsh/status` | 服务状态与工具状态 |
 
-`harness.py` 读取服务环境中的 `ANZU_LLM_API_KEY`、`ANZU_LLM_BASE_URL` 和 `ANZU_LLM_MODEL`。默认对话中，明确核对本户档案的已知字段时，模型直接使用与发布包同步的事实快照，标记为 `meta.engine=owner_record`。指定 DSH 或要求查资料时由 `dsh_bridge.py` 检索，只有收到工具完成回执才标记为 `source=dsh`。卡片按钮只传入问题和卡片编号。回答由模型结合当前证据与上下文生成，生成失败时界面提供重试。访问页面或回放旧结果均不能证明当前模型和外部工具可用。
+`infrastructure/harness.py` 读取服务环境中的 `ANZU_LLM_API_KEY`、`ANZU_LLM_BASE_URL` 和 `ANZU_LLM_MODEL`。默认对话中，明确核对本户档案的已知字段时，模型直接使用与发布包同步的事实快照，标记为 `meta.engine=owner_record`。指定 DSH 或要求查资料时由 `infrastructure/dsh_bridge.py` 检索，只有收到工具完成回执才标记为 `source=dsh`。卡片按钮只传入问题和卡片编号。回答由模型结合当前证据与上下文生成，生成失败时界面提供重试。访问页面或回放旧结果均不能证明当前模型和外部工具可用。
 
 ## 历史内容
 

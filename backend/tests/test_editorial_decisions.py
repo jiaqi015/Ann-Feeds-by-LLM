@@ -5,7 +5,7 @@ from dataclasses import replace
 from unittest.mock import Mock, patch
 
 import pytest
-from anzhu.domain.schema import (
+from anzhu.shared.schema import (
     LEGACY_CODEX_REVIEW,
     SCHEMA_VERSION,
     passed_evidence_review,

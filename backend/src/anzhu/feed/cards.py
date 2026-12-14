@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from html import escape
 
-from anzhu.domain.schema import (
+from anzhu.shared.schema import (
     EVIDENCE_REVIEW,
     LEGACY_CODEX_REVIEW,
     SCHEMA_VERSION,

@@ -11,11 +11,11 @@ from anzhu.api.server import SEED_TAG, _make_tail, _seed_document
 from anzhu.feed.context import resolve_events
 from anzhu.feed.contracts import REVIEWS, matches
 from anzhu.feed.presentation import check_questions, details, schedule, writing_context
-from anzhu.feed.ranking import assess_relevance
+from anzhu.recommendation.ranking import assess_relevance
 from anzhu.feed.runtime import RuntimeModel
 from anzhu.feed.selection import case_for, select_topics
-from anzhu.feed.taste import enrich, import_feedback, record, scope, site_signal, taste
-from anzhu.feed.values import timestamp
+from anzhu.recommendation.taste import enrich, import_feedback, record, scope, site_signal, taste
+from anzhu.shared.values import timestamp
 
 
 class EditorialTests(TestCase):

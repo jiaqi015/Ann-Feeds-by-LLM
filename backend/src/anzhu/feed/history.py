@@ -9,7 +9,7 @@ from hashlib import sha256
 
 from anzhu.feed.context import stable_post_id
 from anzhu.feed.editorial import Exclusion
-from anzhu.feed.values import timestamp
+from anzhu.shared.values import timestamp
 
 
 def digest(obj):

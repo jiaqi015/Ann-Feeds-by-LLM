@@ -6,9 +6,10 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from anzhu.application.owner import preference_view
-from anzhu.domain.owner import listing_snapshot, profile_view
-from anzhu.domain.schema import CHANNELS, SCHEMA_VERSION
+from anzhu.owner.service import preference_view
+from anzhu.property.listing import listing_snapshot
+from anzhu.owner.model import profile_view
+from anzhu.shared.schema import CHANNELS, SCHEMA_VERSION
 
 
 @lru_cache(maxsize=1)

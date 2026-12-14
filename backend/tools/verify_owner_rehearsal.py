@@ -6,11 +6,11 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from anzhu.domain.schema import SCHEMA_VERSION
+from anzhu.shared.schema import SCHEMA_VERSION
 from anzhu.feed.context import resolve_events
 from anzhu.feed.history import filter_delivered_events
 from anzhu.feed.ledger import record_snapshot
-from anzhu.feed.memory import apply_memory
+from anzhu.recommendation.memory import apply_memory
 from anzhu.feed.mix import project, verify_inputs
 
 

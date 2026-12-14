@@ -6,7 +6,7 @@ from datetime import date
 from hashlib import sha256
 from itertools import combinations
 
-from anzhu.feed.taste import FORMATS
+from anzhu.recommendation.taste import FORMATS
 
 LENSES = {
     "买家带看": (

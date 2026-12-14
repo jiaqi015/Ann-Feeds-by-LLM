@@ -9,7 +9,7 @@ from pathlib import Path
 
 from anzhu.feed.checkpoints import atomic_json, restore
 from anzhu.feed.contracts import keyed_cards, schema_error
-from anzhu.harness import Harness
+from anzhu.infrastructure.harness import Harness
 
 
 class RuntimeModel:

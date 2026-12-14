@@ -6,7 +6,7 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 
-from anzhu.domain.schema import SCHEMA_VERSION
+from anzhu.shared.schema import SCHEMA_VERSION
 from anzhu.feed.context import resolve_events
 from anzhu.feed.history import digest
 from anzhu.feed.mix import project

@@ -6,12 +6,12 @@ import argparse
 import json
 from pathlib import Path
 
-from anzhu.domain.schema import published_post
+from anzhu.shared.schema import published_post
 from anzhu.feed.context import resolve_events
 from anzhu.feed.history import appointment_keys, digest, signature
-from anzhu.feed.memory import transaction
-from anzhu.feed.taste import record, scope
-from anzhu.feed.values import timestamp
+from anzhu.recommendation.memory import transaction
+from anzhu.recommendation.taste import record, scope
+from anzhu.shared.values import timestamp
 
 
 def commit(memory, run, served, owner, at):

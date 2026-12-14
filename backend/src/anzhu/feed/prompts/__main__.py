@@ -54,7 +54,6 @@ OTHER = {
     "second-part": ("已发首段后的续答", chat.second_part("{首段}")),
     "resume": ("流被中断后的续写", chat.RESUME),
     "opening": ("首段判断", chat.OPENING),
-    "ack": ("接收任务时的简短确认", chat.ACKNOWLEDGE),
     "lookup": ("DSH 只读查证", chat.DSH_LOOKUP),
     "lookup-fields": ("DSH 本户档案核验", chat.DSH_FIELD_LOOKUP),
     "lookup-result": ("检索结果续答", chat.LOOKUP_RESULT),

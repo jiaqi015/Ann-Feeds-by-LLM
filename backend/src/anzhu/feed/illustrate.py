@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from anzhu.domain.schema import passed_evidence_review
+from anzhu.shared.schema import passed_evidence_review
 from anzhu.feed.mix import catalog_posts
 from anzhu.feed.model import CodexModel
 from anzhu.feed.prompts import ART, DRAW, INSPECT

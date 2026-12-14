@@ -17,23 +17,22 @@ import socket
 import threading
 import time
 import urllib.parse
+import uuid
 from collections import defaultdict, deque
-from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from anzhu import repo, tasks
+from anzhu.followup import tasks
+from anzhu.infrastructure import repo
 from anzhu.api.bootstrap import bootstrap
-from anzhu.application.owner import OwnerService, preference_view
+from anzhu.owner.service import preference_view
 from anzhu.chat.context import HISTORY_LIMIT
-from anzhu.chat.engine import Engine, ack_for
-from anzhu.chat.intent import classify
-from anzhu.chat.turns import TurnStore
-from anzhu.domain.owner import InvalidOwnerInput, profile_view
-from anzhu.domain.schema import SCHEMA_VERSION
-from anzhu.feed.taste import site_signal
-from anzhu.harness import Harness, cancel_when
+from anzhu.api.runtime import build_engine, build_owner_service, build_task_service
+from anzhu.chat.engine import Engine
+from anzhu.owner.model import InvalidOwnerInput, profile_view
+from anzhu.shared.schema import SCHEMA_VERSION
+from anzhu.infrastructure.harness import Harness, cancel_when
 
 CONTENT: dict[str, Any] = {}
 STATE: dict[str, Any] = {}
@@ -41,7 +40,6 @@ STATE_DAMAGED = False
 STATIC_DIR = ""
 HARNESS = Harness()
 ENGINE: Engine | None = None
-TURNS = TurnStore()
 WATCH_WAKE = threading.Event()
 
 MAX_BODY = 32 * 1024
@@ -98,18 +96,12 @@ def _watch_tasks() -> None:
     while True:
         WATCH_WAKE.wait(30)
         WATCH_WAKE.clear()
-        rows = repo.snapshot(STATE).get("tasks", [])
-        if not ENGINE or not tasks.watches(rows):
+        if not ENGINE:
             continue
         try:
-            source = ENGINE.oh.sources().get("O:weekly") or {}
-            repo.update(STATE, lambda draft: tasks.observe_weekly(draft.get("tasks", []), source))
+            build_task_service(CONTENT, STATE, WATCH_WAKE.set).refresh(ENGINE.oh.sources)
         except (ValueError, TypeError, OSError) as exc:
             print("task monitor:", type(exc).__name__, flush=True)
-
-
-def _owner_service() -> OwnerService:
-    return OwnerService(CONTENT, lambda edit: repo.update(STATE, edit), tasks.now_iso)
 
 
 def _boot() -> dict[str, Any]:
@@ -134,19 +126,8 @@ def _encode_json(value: Any) -> bytes:
 
 
 def _learn(pid: str, out: dict, dnt: str | None) -> None:
-    # Only a completed, evidence-backed card follow-up contributes a weak signal.
-    if dnt == "1" or not out.get("meta", {}).get("evidence_followup"):
-        return
-    post = next((p for p in CONTENT["posts"] if p["id"] == pid), None)
-    if not post:
-        return
     try:
-        repo.update(
-            STATE,
-            lambda draft: site_signal(
-                draft, CONTENT, "followup", post=post, at=datetime.now(timezone.utc).isoformat()
-            ),
-        )
+        build_owner_service(CONTENT, STATE).record_followup(pid, out, opt_out=dnt == "1")
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print("feedback save failed:", type(exc).__name__, flush=True)
 
@@ -402,7 +383,7 @@ class Handler(BaseHTTPRequestHandler):
                 },
             )
         if path == "/api/tasks":
-            return self._json(200, repo.snapshot(STATE).get("tasks", CONTENT.get("tasks", [])))
+            return self._json(200, build_task_service(CONTENT, STATE, WATCH_WAKE.set).list_tasks())
         if path == "/api/profile":
             return self._json(200, profile_view(CONTENT, repo.snapshot(STATE)))
         return self._static(path, query)
@@ -412,49 +393,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._write_guard():
             return
         body = self._read_json()
-        if path == "/api/turn":
-            if not self._rate_ok():
-                return self._json(429, {"error": "rate_limited"})
-            text = str(body.get("text") or "").strip()[:MAX_TEXT]
-            if not text:
-                return self._json(400, {"error": "empty_text"})
-            pid = str(body.get("post_id") or "")[:64]
-            history = _sanitize_history(body.get("history"))
-            post = next((p for p in CONTENT.get("posts", []) if p["id"] == pid), None) if pid else None
-            intent = classify(text, post)
-            turn = TURNS.create(text, intent, pid, history)
-            return self._json(
-                200,
-                {
-                    "turn_id": turn["id"],
-                    "ack": ENGINE.acknowledge(text, post, history, intent)
-                    if ENGINE
-                    else ack_for(intent, text),
-                    "task": {"id": turn["id"], "label": intent["label"], "intent": intent["intent"]},
-                    "intent": intent["label"],
-                },
-            )
-        m = re.match(r"^/api/turn/([A-Za-z0-9]+)/answer$", path)
-        if m:
-            if not self._rate_ok():
-                return self._json(429, {"error": "rate_limited"})
-            turn = TURNS.get(m.group(1))
-            if not turn or not ENGINE:
-                return self._json(404, {"error": "turn_not_found"})
-            engine = str(body.get("engine") or "")[:8]
-            out = ENGINE.reply(
-                turn["question"], history=turn["history"], post_id=turn["post_id"], engine=engine
-            )
-            _learn(turn["post_id"], out, self.headers.get("DNT"))
-            out.setdefault("meta", {})["task"] = {
-                "id": turn["id"],
-                "intent": turn["intent"]["intent"],
-                "label": turn["intent"]["label"],
-            }
-            out["reply"] = _plain_reply(out.get("steps", []))
-            return self._json(200, out)
         if path in ("/api/reads", "/api/prefs"):
-            service = _owner_service()
+            service = build_owner_service(CONTENT, STATE)
             command = service.record_reads if path == "/api/reads" else service.change_preferences
             try:
                 return self._json(200, command(body))
@@ -462,13 +402,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": str(error)})
         if path == "/api/tasks":
             try:
-                task = repo.update(STATE, lambda draft: tasks.create(draft, CONTENT.get("tasks", []), body))
+                task = build_task_service(CONTENT, STATE, WATCH_WAKE.set).create(body)
             except tasks.InvalidTask as exc:
                 return self._json(409 if str(exc) == "task_limit" else 400, {"error": str(exc)})
             if task is None:
                 return self._json(400, {"error": "missing_task_title"})
-            if task.get("watch"):
-                WATCH_WAKE.set()
             return self._json(200, task)
         if path in ("/api/conversation", "/api/conversation/stream"):
             if not self._rate_ok():
@@ -491,8 +429,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _stream_conversation(self, text: str, history: list[dict[str, Any]], pid: str, engine: str):
         started = time.monotonic()
-        post = next((p for p in CONTENT.get("posts", []) if p["id"] == pid), None) if pid else None
-        turn = TURNS.create(text, classify(text, post), pid, history)
+        has_opening = False
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.send_header("Cache-Control", "no-cache, no-transform")
@@ -523,16 +460,17 @@ class Handler(BaseHTTPRequestHandler):
                 first_text_ms = round((time.monotonic() - started) * 1000)
             if part == "detail" and not detail_started:
                 detail_started = True
-                if turn.get("opening"):
+                if has_opening:
                     chunk = "\n\n" + chunk.lstrip()
             send({"type": "delta", "part": part, "text": chunk})
 
         def send_opening(opening: str):
-            turn["opening"] = opening
+            nonlocal has_opening
+            has_opening = bool(opening)
             send_text(opening, "opening")
 
         try:
-            send({"type": "start", "turn_id": turn["id"]})
+            send({"type": "start", "turn_id": "t" + uuid.uuid4().hex[:12]})
             with cancel_when(disconnected):
                 out = ENGINE.reply(
                     text,
@@ -580,16 +518,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/api/tasks/([A-Za-z0-9_-]+)$", path)
         if m:
             ident = m.group(1)
-            task = repo.update(
-                STATE, lambda draft: tasks.patch(draft, CONTENT.get("tasks", []), ident, body)
-            )
-            if task and task.get("watch"):
-                WATCH_WAKE.set()
+            task = build_task_service(CONTENT, STATE, WATCH_WAKE.set).change(ident, body)
             return self._json(200, task) if task else self._json(404, {"error": "not_found"})
         m = re.match(r"^/api/profile/(\d+)$", path)
         if m:
             try:
-                row = _owner_service().update_profile(int(m.group(1)), body)
+                row = build_owner_service(CONTENT, STATE).update_profile(int(m.group(1)), body)
             except InvalidOwnerInput as error:
                 return self._json(400, {"error": str(error)})
             return self._json(200, row) if row else self._json(404, {"error": "not_found"})
@@ -669,7 +603,7 @@ def main(argv=None):
     CONTENT = repo.load_content()
     STATE, STATE_DAMAGED = load_site_state()
     STATIC_DIR = args.static
-    ENGINE = Engine(HARNESS, CONTENT, STATE, log_path=os.path.join(args.data, "chat_log.jsonl"))
+    ENGINE = build_engine(HARNESS, CONTENT, STATE, log_path=os.path.join(args.data, "chat_log.jsonl"))
     print(
         f"loaded {len(CONTENT.get('posts', []))} posts, static={STATIC_DIR}, llm={HARNESS.available}",
         flush=True,

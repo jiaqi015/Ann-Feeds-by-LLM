@@ -12,9 +12,9 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend/src"), str(ROOT / "frontend")]
-from anzhu.domain.facts import FACTS
-from anzhu.domain.owner import preferences
-from anzhu.domain.schema import is_simulated_post, published_content
+from anzhu.property.facts import FACTS
+from anzhu.owner.model import preferences
+from anzhu.shared.schema import is_simulated_post, published_content
 from anzhu.feed.mix import catalog_posts
 from build_frontend import render
 
@@ -22,19 +22,20 @@ DEFAULT_OUTPUT = ROOT / "release"
 KB_FILES = ("SKILL.md", "07_业主与房源上下文.md", "08_业主与房源情景库.md")
 RUNTIME = (
     "__init__.py",
-    "tasks.py",
-    "repo.py",
-    "harness.py",
-    "dsh_bridge.py",
     "api/*.py",
     "api/legacy_cards.json",
     "chat/*.py",
-    "domain/*.py",
-    "context/*.py",
-    "application/*.py",
-    "feed/__init__.py",
-    "feed/values.py",
-    "feed/taste.py",
+    "owner/__init__.py",
+    "owner/model.py",
+    "owner/service.py",
+    "followup/*.py",
+    "property/__init__.py",
+    "property/facts.py",
+    "property/listing.py",
+    "shared/*.py",
+    "infrastructure/*.py",
+    "recommendation/__init__.py",
+    "recommendation/taste.py",
 )
 
 

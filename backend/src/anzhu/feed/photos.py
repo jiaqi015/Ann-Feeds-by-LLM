@@ -6,7 +6,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-from anzhu.domain.schema import validate_post
+from anzhu.shared.schema import validate_post
 from anzhu.feed.prompts import PHOTO
 
 

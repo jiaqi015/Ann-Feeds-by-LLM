@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
-from anzhu.feed.context import EventContext, PropertyRelation
-from anzhu.feed.values import timestamp
+from anzhu.property.events import PropertyEvent, PropertyRelation
+from anzhu.shared.values import timestamp
 
 RANK_VERSION = "owner-context-v3"
 RELEVANCE = {
@@ -25,7 +25,7 @@ class OwnerRelevance:
     visit_alert: str
 
 
-def assess_relevance(context: EventContext, owner: dict) -> OwnerRelevance:
+def assess_relevance(context: PropertyEvent, owner: dict) -> OwnerRelevance:
     event = context.event
     reasons = []
 
@@ -64,7 +64,7 @@ def assess_relevance(context: EventContext, owner: dict) -> OwnerRelevance:
     return OwnerRelevance(reasons, bool(affected_times), visit_alert)
 
 
-def rank(contexts: list[EventContext], posts: dict, owner: dict) -> list[dict]:
+def rank(contexts: list[PropertyEvent], posts: dict, owner: dict) -> list[dict]:
     rows = []
     for context in contexts:
         post = posts.get(context.event["id"])

@@ -6,13 +6,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from anzhu import repo, tasks
+from anzhu.followup import tasks
+from anzhu.infrastructure import repo
 from anzhu.chat import context, prompts
 from anzhu.chat.retrieval import owner_record_keys
-from anzhu.chat.engine import Engine
-from anzhu.context.openhouse import OpenHouseContext
-from anzhu.dsh_bridge import DshBridge
-from anzhu.harness import Harness
+from anzhu.api.runtime import build_engine
+from anzhu.infrastructure.openhouse import OpenHouseContext
+from anzhu.infrastructure.dsh_bridge import DshBridge
+from anzhu.infrastructure.harness import Harness
 
 
 class AgentRuntimeTests(unittest.TestCase):
@@ -63,7 +64,7 @@ class AgentRuntimeTests(unittest.TestCase):
         harness.chat.side_effect = AssertionError("A direct tool should not call the model")
         content = {"posts": [], "me": {"name": "测试房源"}}
         state = {"floor": {"price": 517, "confirmed_at": "2026-12-11T00:00:00+00:00"}}
-        engine = Engine(harness, content, state)
+        engine = build_engine(harness, content, state)
         result = engine.reply("我的底线价是多少？")
         self.assertEqual(result["source"], "agent_tool")
         self.assertEqual([ref["id"] for ref in result["sources"]], ["M:floor"])
@@ -83,7 +84,7 @@ class AgentRuntimeTests(unittest.TestCase):
                  "floor": {"price": 517},
                  "tasks": [{"title": "跟进某项资料", "status": "进行中"}],
                  "prefs": {"lessLife": True}}
-        engine = Engine(harness, content, state)
+        engine = build_engine(harness, content, state)
         result = engine.reply("家人意见还不一致，该怎么定优先顺序？", engine="self")
         first = harness.chat.call_args_list[0].args[0]
         self.assertIn("提问与检查顺序参考", first[0]["content"])
@@ -109,12 +110,12 @@ class AgentRuntimeTests(unittest.TestCase):
 
         harness = Harness(api_key="test", model="deepseek-v4-1-test")
         owner = {"profile": [{"label": "卖房安排", "text": "家人周末才有空签字", "src": "你确认的"}]}
-        engine = Engine(harness, {"posts": []}, owner)
+        engine = build_engine(harness, {"posts": []}, owner)
         lookup = sse({"content": "{"}, {"content": '"lookup":"年前签约"}'})
         answer = sse({"reasoning_content": "private"}, {"content": "先约家人周末签字。["},
                      {"content": "M:pro"}, {"content": "file]"}, reasoning_tokens=17)
         chunks, phases = [], []
-        with patch("anzhu.harness.urllib.request.urlopen", side_effect=[lookup, answer]) as request:
+        with patch("anzhu.infrastructure.harness.urllib.request.urlopen", side_effect=[lookup, answer]) as request:
             result = engine.reply("年前签约先做哪一件？", engine="self",
                                   on_text=chunks.append, on_activity=phases.append)
         self.assertEqual(chunks, ["先约家人周末签字。"])
@@ -129,7 +130,7 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_supported_opening_is_published_before_second_request(self):
         harness = Harness(api_key="test", model="deepseek-v4-1-test")
-        engine = Engine(harness, {"posts": []}, {})
+        engine = build_engine(harness, {"posts": []}, {})
         sent = []
         requests = []
         opening = "周末已经有人想看，先把钥匙交接和能带看的时段定下来。"
@@ -150,7 +151,7 @@ class AgentRuntimeTests(unittest.TestCase):
             event = {"choices": [{"delta": {"content": text}}]}
             return io.BytesIO(b"data: " + json.dumps(event).encode() + b"\n\ndata: [DONE]\n\n")
 
-        with patch("anzhu.harness.urllib.request.urlopen", side_effect=provider):
+        with patch("anzhu.infrastructure.harness.urllib.request.urlopen", side_effect=provider):
             result = engine.reply("周末有人想看，我该先核实展示还是先拿钥匙？", engine="self",
                                   on_opening=lambda text: sent.append(("opening", text)),
                                   on_text=lambda text: sent.append(("detail", text)))
@@ -176,23 +177,23 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_opening_cannot_mix_listing_days_with_recent_showings(self):
         harness = Harness(api_key="test", model="deepseek-v4-1-test")
-        engine = Engine(harness, {"posts": []}, {})
+        engine = build_engine(harness, {"posts": []}, {})
         reference = "已挂 195 天 · 近7天 0 带看 · 累计带看 3 组"
         for claim in ("195天0带看", "挂牌195天，带看为0组", "195 天零带看"):
             plan = json.dumps({"focus": "安排带看", "opening": f"先补拍首图更稳，{claim}。"})
             with patch.object(harness, "stream_chat", return_value=(x for x in [plan])):
-                _, opening = engine._plan_opening([], reference, {"0", "3", "7", "195"})
+                _, opening = engine.generator.plan_opening([], reference, {"0", "3", "7", "195"})
             self.assertEqual(opening, "")
 
     def test_filler_and_guess_do_not_leave_the_opening_stage(self):
         harness = Harness(api_key="test", model="deepseek-v4-1-test")
-        engine = Engine(harness, {"posts": []}, {})
+        engine = build_engine(harness, {"posts": []}, {})
         for opening in ("收到，我先仔细分析一下。", "你家已有 13 组带看，不用再约。"):
             plan = json.dumps({"focus": "核对安排", "opening": opening})
             event = {"choices": [{"delta": {"content": plan}}]}
             response = io.BytesIO(b"data: " + json.dumps(event).encode() + b"\n\n")
-            with patch("anzhu.harness.urllib.request.urlopen", return_value=response):
-                self.assertEqual(engine._plan_opening([], "", set()), ("核对安排", ""))
+            with patch("anzhu.infrastructure.harness.urllib.request.urlopen", return_value=response):
+                self.assertEqual(engine.generator.plan_opening([], "", set()), ("核对安排", ""))
 
     def test_feed_summary_keeps_todays_sources_in_the_conversation(self):
         harness = Mock(model="test-model")
@@ -203,7 +204,7 @@ class AgentRuntimeTests(unittest.TestCase):
              "analysis": "旧断言无须核实"},
         ]
         data = {"posts": posts, "profile": [{"text": "上月历史数字"}], "me": {"listed": "旧挂牌记录"}}
-        result = Engine(harness, data, {}).reply("帮我总结今天的动态", engine="self")
+        result = build_engine(harness, data, {}).reply("帮我总结今天的动态", engine="self")
         instructions = harness.chat.call_args.args[0][0]["content"]
         self.assertIn("楼上同户型签约", instructions)
         self.assertNotIn("过去的挂牌", instructions)
@@ -225,7 +226,7 @@ class AgentRuntimeTests(unittest.TestCase):
             {"id": "customer-stage", "title": "客户阶段归类", "lead": "复看的人问过税费"},
             {"id": "desc-keywords", "title": "挂牌描述体检"},
         ]
-        engine = Engine(harness, {"posts": posts}, {})
+        engine = build_engine(harness, {"posts": posts}, {})
         openings, details = [], []
         result = engine.reply("做一次全面的客群分析。", engine="self",
                               on_opening=openings.append, on_text=details.append)
@@ -258,7 +259,7 @@ class AgentRuntimeTests(unittest.TestCase):
             {"id": "cover-photo-diag", "title": "首图体检"},
             {"id": "showing-to-offer", "title": "片区带看转化"},
         ]
-        Engine(harness, {"posts": posts}, {}).reply("做一次深度的挂牌推理。", engine="self")
+        build_engine(harness, {"posts": posts}, {}).reply("做一次深度的挂牌推理。", engine="self")
         instructions = harness.chat.call_args.args[0][0]["content"]
         self.assertIn("[F:mine_fields_missing]", instructions)
         self.assertIn("首图体检", instructions)
@@ -279,7 +280,7 @@ class AgentRuntimeTests(unittest.TestCase):
         plan = json.dumps({"focus": "区分展示与点击", "opening": opening}, ensure_ascii=False)
         harness.stream_chat.side_effect = [stream(plan), stream(partial, "length"), stream(tail)]
         parts = []
-        result = Engine(harness, {"posts": []}, {}).reply(
+        result = build_engine(harness, {"posts": []}, {}).reply(
             "做一次深度的挂牌推理。", engine="self", on_opening=parts.append, on_text=parts.append,
         )
         recovery = harness.stream_chat.call_args.args[0]
@@ -294,7 +295,7 @@ class AgentRuntimeTests(unittest.TestCase):
         result = "先让维护人收回复看反馈，记录还有哪些条件没谈到。"
         harness.stream_chat.side_effect = [(part for part in (plan,)), (part for part in (result,))]
         openings = []
-        Engine(harness, {"posts": []}, {}).reply(
+        build_engine(harness, {"posts": []}, {}).reply(
             "做一次全面的客群分析。", engine="self", on_opening=openings.append, on_text=lambda _: None,
         )
         self.assertEqual(openings, [])
@@ -305,7 +306,7 @@ class AgentRuntimeTests(unittest.TestCase):
         harness.stream_chat.return_value = (x for x in ["麻烦核对下这周有没有约看。"])
         question = "那只帮我写一句发给维护人的微信，别带出我的底价。"
         opening = []
-        Engine(harness, {"posts": []}, {}).reply(
+        build_engine(harness, {"posts": []}, {}).reply(
             question, engine="self", on_opening=opening.append, on_text=lambda _: None
         )
         self.assertEqual(opening, [])
@@ -321,7 +322,7 @@ class AgentRuntimeTests(unittest.TestCase):
             {"id": "price", "title": "楼上同户型成交 521 万"},
             {"id": "visits", "title": "另一个同户型成交 558 万"},
         ]}
-        engine = Engine(harness, content, {})
+        engine = build_engine(harness, content, {})
         engine.oh.sources = Mock()
         history = [
             {"role": "user", "text": "想在年前签约，但家里只在周末能商量，暂时不降价。"},
@@ -343,10 +344,10 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_interrupted_stream_keeps_visible_text_without_caching_answer(self):
         harness = Harness(api_key="test", model="test-model")
-        engine = Engine(harness, {"posts": []}, {})
+        engine = build_engine(harness, {"posts": []}, {})
         partial = io.BytesIO(b'data: {"choices":[{"delta":{"content":"Some text"}}]}\n\n')
         chunks = []
-        with patch("anzhu.harness.urllib.request.urlopen", return_value=partial):
+        with patch("anzhu.infrastructure.harness.urllib.request.urlopen", return_value=partial):
             with self.assertRaises(InterruptedError):
                 engine.reply("下一步？", engine="self", on_text=chunks.append)
         self.assertEqual(chunks, ["Some text"])
@@ -357,7 +358,7 @@ class AgentRuntimeTests(unittest.TestCase):
     def test_no_replayed_analysis_after_failure_or_repeat(self):
         harness = Mock(model="test-model", available=False, last_error="")
         harness.chat.return_value = None
-        engine = Engine(harness, {"posts": [{"id": "desc-keywords", "title": "挂牌资料"}]}, {})
+        engine = build_engine(harness, {"posts": [{"id": "desc-keywords", "title": "挂牌资料"}]}, {})
         for question, pid in (("我家流量怎么样？", ""), ("电梯关键词怎么补？", "desc-keywords")):
             result = engine.reply(question, post_id=pid)
             self.assertEqual(result["source"], "fallback")
@@ -368,12 +369,12 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertIn("另查带看反馈", engine.reply("我家流量怎么样？")["steps"][0])
 
     def test_traffic_lookup_uses_current_showings(self):
-        from anzhu.domain.facts import FACTS
+        from anzhu.property.facts import FACTS
 
         harness = Mock(model="test-model", available=True, last_error="")
         harness.chat.side_effect = ['{"lookup":"本户流量"}', "近7天带看16组。[F:mine_shows_7d]"]
         with patch.dict(FACTS["mine_shows_7d"], value=16):
-            result = Engine(harness, {"posts": []}, {}).reply("我家流量怎么样？")
+            result = build_engine(harness, {"posts": []}, {}).reply("我家流量怎么样？")
         self.assertIn("16", harness.chat.call_args.args[0][-1]["content"])
         self.assertEqual(result["sources"][0]["value"], 16)
         self.assertIn("带看16组", result["steps"][0])
@@ -382,7 +383,7 @@ class AgentRuntimeTests(unittest.TestCase):
         harness = Mock(model="test-model", available=False, last_error="")
         harness.chat.return_value = None
         posts = [{"id": "old", "title": "过时记录", "group": "earlier"}]
-        engine = Engine(harness, {"posts": posts}, {})
+        engine = build_engine(harness, {"posts": posts}, {})
         empty = engine.summary()
         self.assertEqual(empty["count"], 0)
         self.assertNotIn("过时记录", str(empty))
@@ -396,11 +397,11 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_reasoning_without_visible_text_retries_with_same_context(self):
         harness = Harness(api_key="test", model="deepseek-v4-1-test")
-        engine = Engine(harness, {"posts": []}, {})
+        engine = build_engine(harness, {"posts": []}, {})
         no_text = io.BytesIO(b'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n')
         answer = io.BytesIO(b'data: {"choices":[{"delta":{"content":"Prioritize an actual viewing."}}]}\n\ndata: [DONE]\n\n')
         chunks = []
-        with patch("anzhu.harness.urllib.request.urlopen", side_effect=[no_text, answer]) as request:
+        with patch("anzhu.infrastructure.harness.urllib.request.urlopen", side_effect=[no_text, answer]) as request:
             result = engine.reply("年前签约怎么安排？", engine="self", on_text=chunks.append)
         self.assertEqual(chunks, ["Prioritize an actual viewing."])
         self.assertEqual(result["meta"]["model_retries"], ["length"])
@@ -411,9 +412,9 @@ class AgentRuntimeTests(unittest.TestCase):
     def test_both_lookup_routes_flag_unsubstantiated_numbers(self):
         dsh = Mock(profile="anzhu")
         dsh.ask.return_value = {"ok": True, "tools": ["read"], "text": "待核实。[F:mine_fields_missing]"}
-        engine = Engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
+        engine = build_engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
         for route in ("", "dsh"):
-            with patch.object(engine, "_model_text", return_value="未经证实的数值 98765。"):
+            with patch.object(engine.generator, "model_text", return_value="未经证实的数值 98765。"):
                 result = engine.reply("查我家档案，电梯核实了吗？", engine=route, on_text=lambda _: None)
             self.assertEqual(result["meta"]["engine"], route or "owner_record")
             self.assertIn("98765", result["meta"]["unverified_numbers"])
@@ -428,9 +429,9 @@ class AgentRuntimeTests(unittest.TestCase):
     def test_field_check_scopes_tools_but_preserves_the_listing_decision(self):
         dsh = Mock(profile="anzhu")
         dsh.ask.return_value = {"ok": True, "tools": ["grep"], "text": "电梯待核实。[F:mine_fields_missing]"}
-        engine = Engine(Mock(available=True), {"posts": []}, {}, dsh=dsh)
+        engine = build_engine(Mock(available=True), {"posts": []}, {}, dsh=dsh)
         question = "帮我查一下资料，我家电梯这项核实过了吗？能写进房源介绍吗？"
-        with patch.object(engine, "_model_text", return_value="电梯待核实。先别写进介绍。") as synth:
+        with patch.object(engine.generator, "model_text", return_value="电梯待核实。先别写进介绍。") as synth:
             result = engine.reply(question, on_text=lambda _: None)
         dsh.ask.assert_called_once_with(prompts.DSH_FIELD_LOOKUP.format(keys="mine_fields_missing"))
         self.assertIn(question, synth.call_args.args[0][1]["content"])
@@ -441,10 +442,10 @@ class AgentRuntimeTests(unittest.TestCase):
     def test_owner_activity_queries_keep_personal_context_out_of_tool(self):
         dsh = Mock(profile="anzhu")
         dsh.ask.return_value = {"ok": True, "tools": ["read"], "text": "近七天带看零组。[F:mine_shows_7d]"}
-        engine = Engine(Mock(available=True), {"posts": []}, {}, dsh=dsh)
+        engine = build_engine(Mock(available=True), {"posts": []}, {}, dsh=dsh)
         question = "查我家档案，最近一周带看能说明什么？"
         prior = "家人只能周日配合"
-        with patch.object(engine, "_model_text", return_value="先核对能否约到。") as synth:
+        with patch.object(engine.generator, "model_text", return_value="先核对能否约到。") as synth:
             result = engine.reply(question, history=[{"role": "user", "text": prior}],
                                   engine="dsh", on_text=lambda _: None)
         request = dsh.ask.call_args.args[0]
@@ -459,10 +460,10 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_owner_archive_uses_snapshot_and_rejects_unrelated_cites(self):
         dsh = Mock()
-        engine = Engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
+        engine = build_engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
         question = "查我家档案，电梯核实了吗？能写进介绍吗？"
         prior = "我家人只在周末有空。"
-        with patch.object(engine, "_model_text", return_value="待核实。[F:mine_list_price]") as synth:
+        with patch.object(engine.generator, "model_text", return_value="待核实。[F:mine_list_price]") as synth:
             result = engine.reply(question, history=[{"role": "user", "text": prior}])
         task = synth.call_args.args[0][1]["content"]
         self.assertIn(prior, task)
@@ -476,9 +477,9 @@ class AgentRuntimeTests(unittest.TestCase):
         dsh = Mock(profile="anzhu")
         dsh.ask.return_value = {"ok": True, "tools": ["read"],
                                 "text": "近7天0组[F:mine_shows_7d]，累计3组[F:mine_shows_total]。"}
-        engine = Engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
+        engine = build_engine(Mock(available=True, model="test"), {"posts": []}, {}, dsh=dsh)
         for route in ("", "dsh"):
-            with self.subTest(route=route), patch.object(engine, "_model_text", return_value="先核实。"):
+            with self.subTest(route=route), patch.object(engine.generator, "model_text", return_value="先核实。"):
                 result = engine.reply("查我家档案，近一周带看怎么样？", engine=route, on_text=lambda _: None)
                 self.assertEqual(result["meta"]["engine"], route or "owner_record")
                 expected = 2 if route else 4

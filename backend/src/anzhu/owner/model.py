@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
-
-from anzhu.domain.facts import get
 
 
 class InvalidOwnerInput(ValueError):
     """Stable reason code for a rejected command."""
+
+
+@dataclass(frozen=True)
+class FloorPrice:
+    """Confirmed owner limit, in units of ten thousand yuan."""
+
+    price: int | float
+
+    def __post_init__(self):
+        if type(self.price) not in (int, float) or not 100 <= self.price <= 5000:
+            raise InvalidOwnerInput("invalid_floor")
+
+    def confirmed(self, stamp: str) -> dict:
+        return {"price": self.price, "confirmed_at": stamp}
 
 
 def beijing_date(stamp: str | None) -> str:
@@ -34,23 +47,6 @@ def profile_view(content: dict, state: dict) -> list:
     return rows
 
 
-def listing_snapshot(content: dict) -> tuple[dict, int | None]:
-    """页面和对话共用同一户的挂牌资料，补齐旧快照缺少的累计值。"""
-    home = dict(content.get("me") or {})
-    # The original snapshot predates the two counters. Never carry them into another home.
-    pool = content.get("pool_size")
-    meta = (content.get("production") or {}).get("feed_agent") or {}
-    if (
-        meta.get("source_mode") == "simulated"
-        and meta.get("home_id", "mine") == "mine"
-        and (home.get("name"), home.get("area"), home.get("layout")) == ("华清嘉园", "56.00㎡", "2室1厅")
-    ):
-        home.setdefault("totalShows", f"{get('mine_shows_total')} 组")
-        if pool is None:
-            pool = get("pool_size")
-    return home, pool
-
-
 def preferences(content: dict[str, Any], state: dict[str, Any]) -> dict[str, bool]:
     stored = state.get("prefs")
     stored = stored if isinstance(stored, dict) else {}
@@ -73,9 +69,8 @@ def record_reads(draft: dict, ids: list) -> dict:
 def change_preferences(content: dict, draft: dict, changes: dict, stamp: str) -> dict:
     prefs = changes.get("prefs")
     floor = changes.get("floor")
-    price = floor.get("price") if isinstance(floor, dict) else None
-    if floor is not None and (type(price) not in (int, float) or not 100 <= price <= 5000):
-        raise InvalidOwnerInput("invalid_floor")
+    if floor is not None:
+        floor = FloorPrice(floor.get("price") if isinstance(floor, dict) else None)
     if not isinstance(prefs, dict) and floor is None:
         raise InvalidOwnerInput("missing_preferences")
     accepted = {}
@@ -84,7 +79,7 @@ def change_preferences(content: dict, draft: dict, changes: dict, stamp: str) ->
         accepted = {k: v for k, v in prefs.items() if k in values and isinstance(v, bool)}
         draft["prefs"] = {**values, **accepted}
     if floor is not None:
-        draft["floor"] = {"price": price, "confirmed_at": stamp}
+        draft["floor"] = floor.confirmed(stamp)
     return accepted
 
 

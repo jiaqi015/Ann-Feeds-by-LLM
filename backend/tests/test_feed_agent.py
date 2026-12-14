@@ -5,14 +5,14 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from anzhu.chat.engine import Engine
+from anzhu.api.runtime import build_engine
 from anzhu.feed.bundle import write_bundle
 from anzhu.feed.cards import assemble
 from anzhu.feed.context import resolve_events
 from anzhu.feed.mix import blend, project
 from anzhu.feed.production import produce
 from anzhu.feed.validation import check_claim, check_draft
-from anzhu.harness import Harness
+from anzhu.infrastructure.harness import Harness
 
 INPUT = Path(__file__).resolve().parents[1] / "examples/feed_agent/qiyun.json"
 
@@ -193,7 +193,7 @@ class FeedAgentTest(TestCase):
         post = run["posts"]["gate-detour"]
         with patch.dict("os.environ", {"ANZU_LLM_API_KEY": ""}):
             harness = Harness(model="offline")
-        engine = Engine(harness, {"posts": [post], "production": {"source_mode": "simulated"}}, {})
+        engine = build_engine(harness, {"posts": [post], "production": {"source_mode": "simulated"}}, {})
         answer = engine.reply("我需要先确认什么？", post_id=post["id"])
         self.assertEqual(answer["source"], "fallback")
         self.assertIn("重试", answer["steps"][0])
@@ -230,7 +230,7 @@ class FeedAgentTest(TestCase):
         card = run["posts"]["gate-detour"]
         old = dict(card, id="legacy-1", group="today", title="线上已保留的旧标题", meta={"check": "legacy"})
         with patch.dict("os.environ", {"ANZU_LLM_API_KEY": ""}):
-            engine = Engine(Harness(model="offline"), {"posts": [card, old]}, {})
+            engine = build_engine(Harness(model="offline"), {"posts": [card, old]}, {})
         with (
             patch("anzhu.chat.engine.tools.run") as tool,
             patch("anzhu.chat.engine.decision_context") as lookup,
@@ -356,7 +356,7 @@ class FeedAgentTest(TestCase):
         self.assertEqual(card["q"][1]["ask"], draft["questions"][1]["question"])
         for selected in (card["q"][1]["label"], card["q"][1]["ask"]):
             harness = Harness(api_key="testing", model="deepseek-v4-test")
-            engine = Engine(harness, {"posts": [card]}, {})
+            engine = build_engine(harness, {"posts": [card]}, {})
             ref = f"F:{card['id']}-south-min"
             opening = "先约好双方都找得到的碰面地点。"
             detail = "再请买家确认到达的时间。"

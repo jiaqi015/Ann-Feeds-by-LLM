@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, NamedTuple
 
-from anzhu.domain.facts import FACTS
+from anzhu.property.facts import FACTS
 
 _NUM = re.compile(r"\d+(?:\.\d+)?")
 _WORD = re.compile(r"[A-Za-z]{2,}")

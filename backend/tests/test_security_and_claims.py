@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from anzhu.api import server
 from anzhu.chat import context as ctxmod  # noqa: E402
-from anzhu.domain.schema import validate_post  # noqa: E402
+from anzhu.shared.schema import validate_post  # noqa: E402
 
 
 class SchemaGateTests(unittest.TestCase):
@@ -137,7 +137,7 @@ class HttpGuardTests(unittest.TestCase):
         harness = server.Harness(api_key="test")
         server.ENGINE = Mock()
         server.ENGINE.reply.side_effect = lambda *a, **kw: list(harness.stream_chat([], thinking=True))
-        with patch("anzhu.harness.urllib.request.urlopen", return_value=provider) as request:
+        with patch("anzhu.infrastructure.harness.urllib.request.urlopen", return_value=provider) as request:
             conn = HTTPConnection(*self.address, timeout=3)
             try:
                 conn.request("POST", "/api/conversation/stream", '{"text":"test"}', {"Origin": self.origin})
@@ -151,6 +151,12 @@ class HttpGuardTests(unittest.TestCase):
             self.assertTrue(closed.wait(2))
             request.assert_called_once()
             self.assertLess(len(consumed), 8)
+
+    def test_retired_turn_endpoints_do_not_start_a_second_model_path(self):
+        server.ENGINE = Mock()
+        for path in ("/api/turn", "/api/turn/t123/answer"):
+            self.assertEqual(self.request("POST", path, [self.origin]), 404)
+        self.assertFalse(server.ENGINE.mock_calls)
 
     def test_retired_model_get_routes_cannot_start_generation(self):
         server.CONTENT = {"posts": [{"id": "one"}]}
@@ -233,7 +239,7 @@ class MixOrderTests(unittest.TestCase):
         import json
 
         from anzhu.feed.context import resolve_events
-        from anzhu.feed.ranking import rank
+        from anzhu.recommendation.ranking import rank
 
         path = Path(__file__).resolve().parents[1] / "examples/feed_agent/qiyun.json"
         batch = resolve_events(json.loads(path.read_bytes()))

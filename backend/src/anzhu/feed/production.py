@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from anzhu.domain.schema import passed_evidence_review, validate_post
+from anzhu.shared.schema import passed_evidence_review, validate_post
 from anzhu.feed.cards import formatted_field
 from anzhu.feed.context import resolve_events, stable_post_id
 from anzhu.feed.contracts import TextModel
 from anzhu.feed.editorial import deliberately_skipped
 from anzhu.feed.history import digest, filter_delivered_events
-from anzhu.feed.ranking import RANK_VERSION, rank
+from anzhu.recommendation.ranking import RANK_VERSION, rank
 from anzhu.feed.review import review_edits, write_and_review
 from anzhu.feed.selection import select_topics
 from anzhu.feed.validation import FIELDS
