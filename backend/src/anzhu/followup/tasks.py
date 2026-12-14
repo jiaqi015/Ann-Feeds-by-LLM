@@ -55,6 +55,12 @@ def weekly_request(text: str) -> bool:
     )
 
 
+def _writable_rows(state: dict, seed: list[dict]) -> list[dict]:
+    if "tasks" not in state:
+        state["tasks"] = deepcopy(seed)
+    return state["tasks"]
+
+
 def create(state: dict[str, Any], seed: list[dict], body: dict) -> dict | None:
     if not isinstance(body.get("title", ""), str) or not isinstance(body.get("cond", ""), str):
         raise InvalidTask("invalid_task_text")
@@ -95,22 +101,19 @@ def create(state: dict[str, Any], seed: list[dict], body: dict) -> dict | None:
         task["watch"] = {"rule": WEEKLY, "phase": "waiting_for_baseline"}
         if not any(a["act"] == "ask:openhouse-weekly" for a in actions):
             actions.insert(0, {"label": "看公开周报", "act": "ask:openhouse-weekly"})
-    if "tasks" not in state:
-        state["tasks"] = deepcopy(seed)
-    state["tasks"].insert(0, task)
+    _writable_rows(state, seed).insert(0, task)
     return task
 
 
 def patch(state: dict[str, Any], seed: list[dict], task_id: str, body: dict) -> dict | None:
-    rows = state.setdefault("tasks", deepcopy(seed))
-    for row in rows:
+    if set(body) != {"status"} or body["status"] not in (ACTIVE, PAUSED, ENDED):
+        raise InvalidTask("invalid_task_status")
+    for i, row in enumerate(state.get("tasks", seed)):
         if row.get("id") != task_id:
             continue
-        if body.get("status") in (ACTIVE, PAUSED, ENDED):
+        if row.get("status") != body["status"]:
+            row = _writable_rows(state, seed)[i]
             row["status"] = body["status"]
-        for key in ("latest", "latestTag", "statusCls"):
-            if isinstance(body.get(key), str):
-                row[key] = body[key][:400]
         return row
     return None
 

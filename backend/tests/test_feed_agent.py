@@ -245,10 +245,10 @@ class FeedAgentTest(TestCase):
         self.assertTrue(answer["sources"])
         self.assertTrue(all(src["confidence"] == "虚构演练" for src in answer["sources"]))
         with patch.object(engine.h, "chat", return_value="只看这条。[P:legacy-1]") as model:
-            summary = engine.summary()
+            summary = engine.reply("帮我总结今天的动态")
         self.assertIn("线上已保留的旧标题", str(model.call_args))
         self.assertNotIn(card["title"], str(model.call_args))
-        self.assertEqual(summary["count"], 1)
+        self.assertEqual(summary["source"], "model")
         self.assertEqual([s["id"] for s in summary["sources"]], ["P:legacy-1"])
 
     def test_bundle_keeps_both_feed_orders_and_renders_namespaced_references(self):

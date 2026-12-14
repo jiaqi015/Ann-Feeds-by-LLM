@@ -108,6 +108,20 @@ def test_concurrent_writes_and_retry_preserve_owner_data(state, tmp_path):
     assert state["floor"]["price"] == 499 and state["other"]["untouched"]
 
 
+def test_seed_watch_records_baseline_without_mutating_content(state):
+    seed = [{"id": "seed", "status": tasks.ACTIVE, "watch": {"rule": tasks.WEEKLY}}]
+    service = build_task_service({"tasks": seed}, state, Mock())
+    assert service.refresh(lambda: {}) == 0
+    assert "tasks" not in state
+    source = {"observed_at": 1, "as_of": "2026-12-14", "value": {"cities": 9}}
+    assert service.refresh(lambda: {"O:weekly": source}) == 0
+    assert state["tasks"][0]["watch"]["phase"] == "monitoring"
+    source.update(observed_at=2, as_of="2026-12-15")
+    assert service.refresh(lambda: {"O:weekly": source}) == 1
+    assert state["tasks"][0]["latestTag"] == "周报更新"
+    assert seed[0]["watch"] == {"rule": tasks.WEEKLY}
+
+
 def test_pause_during_fetch_cannot_apply_stale_weekly_update(state):
     service = build_task_service({}, state, Mock())
     task = service.create({"title": "开放日周报更新后提醒我"})

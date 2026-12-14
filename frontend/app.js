@@ -1,5 +1,5 @@
-import { $, $$, esc, toast, flash } from './src/dom.js';
-import { api, bootstrap } from './src/api.js';
+import { $, $$, esc, toast } from './src/dom.js';
+import { bootstrap } from './src/api.js';
 import { renderSector } from './src/cards.js';
 import { createFeed } from './src/feed.js';
 import { createChat } from './src/chat.js';
@@ -9,7 +9,6 @@ import { bindGuide } from './src/guide.js';
 
 function start(boot) {
   const SECTORS = boot.sectors || {};
-  const POSTS = boot.posts;
   const state = {
     screen: 'feed',
     prefs: { ...boot.preferences },
@@ -78,13 +77,6 @@ function start(boot) {
     if (name === 'mine') renderMine();
     if (name === 'chat') scrollChat();
   }
-  function goFeed(flashId) {
-    showScreen('feed');
-    if (flashId) {
-      const el = document.querySelector('.post[data-id="' + flashId + '"]');
-      if (el) flash(el);
-    }
-  }
 
   /* ==================== 动作 ==================== */
 
@@ -111,9 +103,7 @@ function start(boot) {
     }
     if (act.indexOf('go:') === 0) {
       const target = act.slice(3);
-      if (target === 'follow') showScreen('follow');
-      else if (target === 'mine') showScreen('mine');
-      else if (target === 'feed') goFeed();
+      if (['follow', 'mine', 'feed'].includes(target)) showScreen(target);
       return;
     }
     if (act.indexOf('chat:') === 0) {
@@ -122,16 +112,7 @@ function start(boot) {
       return;
     }
     if (act.indexOf('track:') === 0) {
-      const id = act.slice(6);
-      if (id === 'digest') {
-        createTask('关注房价格变化日报', '每天 09:00 把调价整理成一条动态');
-        return;
-      }
-      const post = POSTS.find((x) => x.id === id);
-      if (post) {
-        trackPost(id);
-        return;
-      }
+      trackPost(act.slice(6));
       return;
     }
     if (act === 'watch:openhouse-weekly') {
@@ -140,14 +121,6 @@ function start(boot) {
     }
     if (act === 'ask:openhouse-weekly') {
       sendFreeQuery('开放日公开周报最近更新了什么？');
-      return;
-    }
-    if (act === 'unfold') {
-      setPref('foldBrief', false);
-      return;
-    }
-    if (act === 'noop') {
-      toast('演示里先不展开这个入口');
       return;
     }
     if (act.indexOf('pause:') === 0) {
@@ -182,16 +155,12 @@ function start(boot) {
       showScreen(t.dataset.back);
       return;
     }
-    if (t.dataset.sector) {
-      openSector(t.dataset.sector);
-      return;
-    }
     if (t.dataset.ask) {
       sendFreeQuery(t.dataset.ask);
       return;
     }
     if (t.hasAttribute('data-retry-chat')) {
-      chat.retry();
+      chat.retry(Number(t.dataset.retryChat));
       return;
     }
     if (t.dataset.cite) {

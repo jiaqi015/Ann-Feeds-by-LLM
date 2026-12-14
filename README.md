@@ -170,7 +170,7 @@ python3 deploy/build_release.py --content backend/data/content.json --output "$c
 | GET | `api/posts`、`api/posts/:id` | 浏览原始动态或单卡 |
 | POST | `api/conversation/stream` | 传当前动态和历史，接收逐行 JSON 及最终回答 |
 | GET、POST | `api/tasks`、`api/prefs` | 查询和保存跟进任务、偏好与底线价 |
-| PATCH | `api/tasks/:id`、`api/profile/:idx` | 改任务状态、修正或确认画像 |
+| PATCH | `api/tasks/:id`、`api/profile/:idx` | 任务仅接受 `status`（进行中、已暂停、已结束），画像支持修正或确认 |
 | POST | `api/reads` | 合并已读记录 |
 | GET | `api/health`、`api/dsh/status` | 服务状态与工具状态 |
 

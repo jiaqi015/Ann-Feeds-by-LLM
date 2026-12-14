@@ -18,7 +18,7 @@ import threading
 import time
 import urllib.parse
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -48,7 +48,8 @@ RATE_LIMIT = 30  # 每分钟每 IP 的对话请求数
 TRUSTED_PROXY_HOPS = int(os.environ.get("ANZU_TRUSTED_PROXY_HOPS", "0") or 0)  # >0 才采信 X-Forwarded-For
 PUBLIC_ORIGIN = os.environ.get("ANZU_PUBLIC_ORIGIN", "").rstrip("/")
 WRITE_TOKEN = os.environ.get("ANZU_WRITE_TOKEN", "")  # 非空则写接口必须带 X-Anzu-Token
-_hits: dict[str, deque] = defaultdict(deque)
+_hits: OrderedDict[str, deque[float]] = OrderedDict()
+_hits_lock = threading.Lock()
 
 # ---- 健康检查：探活不能等远端 ----
 # openhouse 状态要拉 3 个远端文件（每个 6s 超时），冷启动时首次 /api/health 会因此
@@ -263,18 +264,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def _rate_ok(self) -> bool:
         key = self._client_key()
-        now = time.time()
-        q = _hits[key]
-        while q and now - q[0] > 60:
-            q.popleft()
-        if len(q) >= RATE_LIMIT:
-            return False
-        q.append(now)
-        # 顺带清理长期不活跃的键，避免 _hits 无限增长
-        if len(_hits) > 4096 and len(_hits) % 512 == 0:
-            for k in [k for k, dq in _hits.items() if not dq]:
-                _hits.pop(k, None)
-        return True
+        with _hits_lock:
+            now = time.monotonic()
+            cutoff = now - 60
+            # Ordered by last accepted request, so idle clients expire without a full scan.
+            while _hits and next(iter(_hits.values()))[-1] <= cutoff:
+                _hits.popitem(last=False)
+            queue = _hits.setdefault(key, deque())
+            while queue and queue[0] <= cutoff:
+                queue.popleft()
+            if len(queue) >= RATE_LIMIT:
+                return False
+            queue.append(now)
+            _hits.move_to_end(key)
+            return True
 
     def log_message(self, fmt, *args):  # 打点简化
         print("api:", fmt % args, flush=True)
@@ -517,8 +520,10 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read_json()
         m = re.match(r"^/api/tasks/([A-Za-z0-9_-]+)$", path)
         if m:
-            ident = m.group(1)
-            task = build_task_service(CONTENT, STATE, WATCH_WAKE.set).change(ident, body)
+            try:
+                task = build_task_service(CONTENT, STATE, WATCH_WAKE.set).change(m.group(1), body)
+            except tasks.InvalidTask as exc:
+                return self._json(400, {"error": str(exc)})
             return self._json(200, task) if task else self._json(404, {"error": "not_found"})
         m = re.match(r"^/api/profile/(\d+)$", path)
         if m:

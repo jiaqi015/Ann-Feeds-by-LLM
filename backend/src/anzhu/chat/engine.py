@@ -215,15 +215,6 @@ class Engine:
         self._log(question, post_id, intent, out)
         return out
 
-    def summary(self) -> dict[str, Any]:
-        out = self.reply("帮我总结今天的动态")
-        simulated = (self.content.get("production") or {}).get("source_mode") == "simulated"
-        count = sum(
-            p.get("group") == "today" and is_simulated_post(p) == simulated
-            for p in self.content.get("posts", [])
-        )
-        return {**out, "title": "AI 总结", "context": f"今天 · {count} 条动态", "count": count}
-
     def _tool_reply(self, direct, reg, question, post_id, history, t0):
         label, data, chips = direct
         steps, sources, cites = presentation.render(reg, data)

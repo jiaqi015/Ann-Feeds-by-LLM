@@ -18,7 +18,7 @@ import json
 from http.client import HTTPConnection
 from pathlib import Path
 from unittest.mock import Mock, patch
-from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -82,8 +82,8 @@ class HttpGuardTests(unittest.TestCase):
         self.state = root / "state.json"
         for overrides in (
             patch.multiple(server, STATIC_DIR=str(root / "static"), STATE={}, STATE_DAMAGED=False, CONTENT={}, ENGINE=None,
-                           TRUSTED_PROXY_HOPS=0, RATE_LIMIT=1, WRITE_TOKEN="", PUBLIC_ORIGIN="",
-                           _hits=defaultdict(deque)),
+                           TRUSTED_PROXY_HOPS=0, RATE_LIMIT=1, WRITE_TOKEN="", PUBLIC_ORIGIN=""),
+            patch.dict(server._hits, clear=True),
             patch.object(server.repo, "DATA_DIR", str(root)),
         ):
             overrides.start()
@@ -152,6 +152,24 @@ class HttpGuardTests(unittest.TestCase):
             request.assert_called_once()
             self.assertLess(len(consumed), 8)
 
+    def test_followup_feedback_respects_dnt_and_never_stores_chat_text(self):
+        server.CONTENT = {
+            "production": {"feed_agent": {"source_mode": "simulated", "owner_id": "owner", "home_id": "home"}},
+            "posts": [{"id": "one", "channel": "买家带看", "meta": {"source_mode": "simulated"}}],
+        }
+        server.RATE_LIMIT = 5
+        server.ENGINE = Mock()
+        server.ENGINE.reply.return_value = {"steps": ["private-answer"], "meta": {"evidence_followup": True}}
+        body = {"post_id": "one", "text": "private-question"}
+        for path in ("/api/conversation", "/api/conversation/stream"):
+            self.assertEqual(self.request("POST", path, [self.origin], body, DNT="1"), 200)
+            self.assertFalse(self.state.exists())
+        self.assertEqual(self.request("POST", "/api/conversation/stream", [self.origin], body), 200)
+        saved = self.state.read_text()
+        profile, = json.loads(saved)["editorial_memory"].values()
+        self.assertEqual([(e["card"], e["action"]) for e in profile["events"]], [("one", "followup")])
+        self.assertNotIn("private-", saved)
+
     def test_retired_turn_endpoints_do_not_start_a_second_model_path(self):
         server.ENGINE = Mock()
         for path in ("/api/turn", "/api/turn/t123/answer"):
@@ -188,6 +206,25 @@ class HttpGuardTests(unittest.TestCase):
             task = json.loads(saved)["tasks"][0]
             self.assertEqual(task["due"], "2028-02-29")
             self.assertEqual(task["actions"][0], good)
+
+    def test_patch_only_changes_status_for_an_existing_task(self):
+        seed = {"id": "seed", "status": "进行中", "latest": "已核实"}
+        server.CONTENT = {"tasks": [seed.copy()]}
+
+        def change(body, ident="seed"):
+            return self.request("PATCH", "/api/tasks/" + ident, [self.origin], body)
+
+        self.assertEqual(change({"status": "已暂停"}, "missing"), 404)
+        self.assertFalse(self.state.exists())
+        for body in ({}, {"status": []}, {"status": "invalid"}, {"latest": "overwrite"},
+                     {"status": "已暂停", "statusCls": "done"}):
+            self.assertEqual(change(body), 400)
+        self.assertFalse(self.state.exists())
+        self.assertEqual(change({"status": "进行中"}), 200)
+        self.assertFalse(self.state.exists())
+        self.assertEqual(change({"status": "已暂停"}), 200)
+        self.assertEqual(json.loads(self.state.read_bytes())["tasks"], [dict(seed, status="已暂停")])
+        self.assertEqual(server.CONTENT["tasks"], [seed])
 
     def test_rejected_writes_leave_state_untouched(self):
         for origins in ([], [""], ["null"], ["https://other.example"], [self.origin, self.origin],
@@ -226,6 +263,32 @@ class HttpGuardTests(unittest.TestCase):
             for addr, expected in (("192.0.2.1", 200), ("192.0.2.2", status)):
                 self.assertEqual(self.request("POST", "/api/conversation", [self.origin],
                                               **{"X-Forwarded-For": addr}), expected)
+
+    def test_limiter_expires_idle_clients_without_resetting_active_ones(self):
+        server.TRUSTED_PROXY_HOPS = 1
+        server.RATE_LIMIT = 2
+
+        def ask(addr):
+            return self.request("POST", "/api/conversation", [self.origin], **{"X-Forwarded-For": addr})
+
+        with patch.object(server, "time", wraps=server.time) as clock:
+            clock.monotonic.return_value = 100
+            self.assertEqual(ask("192.0.2.1"), 200)
+            self.assertEqual(ask("192.0.2.2"), 200)
+            clock.monotonic.return_value = 130
+            self.assertEqual(ask("192.0.2.1"), 200)
+            self.assertEqual(ask("192.0.2.1"), 429)
+            clock.monotonic.return_value = 160
+            self.assertEqual(ask("192.0.2.3"), 200)
+            self.assertNotIn("192.0.2.2", server._hits)
+            self.assertEqual(ask("192.0.2.1"), 200)
+            self.assertEqual(ask("192.0.2.1"), 429)
+
+    def test_limiter_admits_only_the_configured_concurrent_quota(self):
+        server.RATE_LIMIT = 3
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            statuses = list(pool.map(lambda _: self.request("POST", "/api/conversation", [self.origin]), range(18)))
+        self.assertCountEqual(statuses, [200] * 3 + [429] * 15)
 
     def test_static_files_stay_inside_root(self):
         self.assertEqual(self.request("GET", "/index.html"), 200)

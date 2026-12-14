@@ -53,7 +53,7 @@ export function createOwner(boot, state, renderFeed) {
   let taskRevision = 0;
 
   async function refreshTasks() {
-    const version = taskRevision;
+    const version = ++taskRevision;
     const data = await api.tasks().catch(() => null);
     if (
       !Array.isArray(data) ||
@@ -69,7 +69,7 @@ export function createOwner(boot, state, renderFeed) {
     const list = state.tasks
       .map((t) => {
         const paused = t.status === '已暂停';
-        const statusClass = paused ? 'paused' : t.status === '已结束' || t.statusCls === 'done' ? 'done' : '';
+        const statusClass = paused ? 'paused' : t.status === '已结束' ? 'done' : '';
         const labels = { waiting_for_baseline: '等待首查', monitoring: '自动跟进' };
         const status = t.status === '进行中' ? labels[t.watch?.phase] || '已记录' : t.status;
         const actions = (t.actions || [])
@@ -294,15 +294,8 @@ export function createOwner(boot, state, renderFeed) {
     const post = POSTS.find((p) => p.id === id);
     if (!post) return;
     const title = '盯住：' + (post.chat ? post.chat.name : post.title);
-    let cond = '有新的变化就告诉我';
-    if (id === 'visit') {
-      cond = '单周带看超过 <b>5 组</b>就告诉我';
-    } else if (id === 'price') {
-      cond = '再降价就告诉我';
-    } else {
-      cond = '「' + post.title.slice(0, 18) + (post.title.length > 18 ? '…' : '') + '」有变化就告诉我';
-    }
-    createTask(title, cond);
+    const subject = post.title.slice(0, 18) + (post.title.length > 18 ? '…' : '');
+    createTask(title, '「' + subject + '」有变化就告诉我');
   }
   async function submitTask() {
     const input = $('#taskInput');

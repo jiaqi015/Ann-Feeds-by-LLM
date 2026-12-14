@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Callable
 
@@ -35,4 +36,13 @@ class TaskService:
             return 0
         source = fetch().get("O:weekly") or {}
         # Recheck status after the network call. An owner may have paused meanwhile.
-        return self.update(lambda draft: tasks.observe_weekly(draft.get("tasks", []), source))
+        def apply(draft):
+            if "tasks" in draft:
+                return tasks.observe_weekly(draft["tasks"], source)
+            rows = deepcopy(self.seed)
+            changed = tasks.observe_weekly(rows, source)
+            if rows != self.seed:
+                draft["tasks"] = rows
+            return changed
+
+        return self.update(apply)

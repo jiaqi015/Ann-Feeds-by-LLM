@@ -950,12 +950,6 @@ body{background:#e9edf1}
 .hc-price b{display:block;color:#283b56;font-size:.9375rem;font-weight:650;font-variant-numeric:tabular-nums}
 .hc-price small{display:block;color:#546780;font-size:.75rem}
 
-/* 1–2 个下一步 */
-.actions-row{display:flex;align-items:center;gap:18px;margin-top:12px}
-.act{font-size:13px;color:#7b8794}
-.act.primary{color:var(--blue-deep);font-weight:600}
-.act::after{content:" ›";font-weight:400;opacity:.75}
-
 /* 字号整体上调：其它屏幕 */
 .subhead-title h2{font-size:18px}
 .chat-context{font-size:11.5px}
@@ -1523,23 +1517,46 @@ body{
 #feedTopics:focus-within,.feed-head .house-strip:focus-within{mask-image:none}
 /* 追问和灵感 */
 .actions-row,.chat-suggest .suggest-chips{display:flex;flex-wrap:wrap;gap:8px}
-.actions-row{margin:14px 0 0}
+.actions-row{align-items:center;margin-top:13px}
 .actions-row .act,.chat-suggest .s-chip{
-  display:inline-flex;align-items:center;gap:5px;min-height:36px;max-width:100%;
-  padding:7px 11px;border-radius:12px;color:#405571;background:#f3f6fa;
-  box-shadow:none;border:0;font-size:13px;font-weight:520;line-height:1.45;text-align:left;
+  display:inline-flex;align-items:center;gap:5px;max-width:100%;border-radius:12px;
+  box-shadow:none;border:0;font-size:13px;line-height:1.45;text-align:left;
   transition:background .15s ease,transform .2s var(--glass-motion);
 }
-.actions-row .act.primary,.chat-suggest .s-chip:is([data-ask],[data-qid]){
-  background:#edf4ff;color:var(--action)
+.actions-row .act{
+  min-height:34px;padding:6px 12px;background:#f1f5fa;color:#385477;font-weight:550;letter-spacing:0
+}
+.actions-row .act.primary{background:#edf4ff;color:#275cae}
+.actions-row .act:hover{background:#dfeaff;color:#194b9e}
+.chat-suggest .s-chip{min-height:36px;padding:7px 11px;color:#405571;background:#f3f6fa;font-weight:520}
+.chat-suggest .s-chip:is([data-ask],[data-qid]){background:#edf4ff;color:var(--action)}
+.chat-suggest .s-chip::after{content:none}
+.chat-suggest .s-chip:hover{background:#e3edff;color:#174ca3}
+/*! Lucide MessageCircleMore
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+*/
+.actions-row .act.primary[data-qid]::before{
+  --question-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.9 20A9 9 0 1 0 4 16.1L2 22Z M8 12h.01 M12 12h.01 M16 12h.01'/%3E%3C/svg%3E");
 }
 .actions-row .act.primary[data-qid]::before,.chat-suggest .s-chip[data-qid]::before{
   content:"";width:16px;height:16px;flex:none;background:currentColor;
   -webkit-mask:var(--question-icon) center/contain no-repeat;
   mask:var(--question-icon) center/contain no-repeat;
 }
-.actions-row .act::after,.chat-suggest .s-chip::after{content:none}
-.actions-row .act:hover,.chat-suggest .s-chip:hover{background:#e3edff;color:#174ca3}
 .actions-row .act:active,.chat-suggest .s-chip:active{transform:scale(.97)}
 .screen[data-screen="chat"]{padding-inline:20px}
 .chat-suggest{margin:8px 0 0;padding:0;background:none;border:none;gap:0}
@@ -1641,12 +1658,6 @@ body{
 #feed .post-photo.teaching img{aspect-ratio:auto;height:auto}
 #feed .post-photo figcaption{text-align:center;color:#586c83;font-size:12px;margin-top:6px;gap:2px}
 #feed .photo-source{position:absolute;top:7px;right:7px;border-radius:5px;background:rgba(17,29,41,.56);color:white;padding:2px 6px;font-size:10px}
-#feed .actions-row{gap:8px;margin-top:13px}
-#feed .actions-row .act{min-height:34px;padding:6px 12px;border:0;background:#f1f5fa;color:#385477;
-  font-size:13px;font-weight:550;box-shadow:none;letter-spacing:0}
-#feed .actions-row .act.primary{background:#edf4ff;color:#275cae}
-#feed .actions-row .act::before{display:none}
-#feed .actions-row .act:hover{background:#dfeaff;color:#194b9e}
 #feed .chart{margin-top:12px}
 #feed .chart-cap{font-size:12px;font-weight:550;color:#596b80}
 #feed .c-vs-side{border-radius:10px}

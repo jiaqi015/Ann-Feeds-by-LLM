@@ -7,7 +7,6 @@ export function createChat(boot, state, showScreen, markRead) {
   const ChatAPI = {
     reqId: 0,
     ctrl: null,
-    retry: null,
     sources: {},
     begin() {
       this.reqId += 1;
@@ -17,7 +16,6 @@ export function createChat(boot, state, showScreen, markRead) {
         } catch (e) {}
       }
       this.ctrl = new AbortController();
-      this.retry = null;
       return this.reqId;
     },
     alive(id) {
@@ -196,22 +194,27 @@ export function createChat(boot, state, showScreen, markRead) {
       if (follow) scrollChat();
     } catch (error) {
       if (!ChatAPI.alive(id)) return;
-      ChatAPI.retry = function () {
-        state.chat.thread = previous;
-        askApi(q, { postId });
-      };
       const message = opening || draft ? '回答断开了。' : '刚才没能连上小安。';
       const retry =
-        '<div class="chat-err">' + message + '<button class="retry-btn" data-retry-chat>重试</button></div>';
+        '<div class="chat-err">' + message + '<button class="retry-btn" data-retry-chat="' + turn.length + '">重试</button></div>';
       waiting = false;
       $('#chatAnnouncement').textContent = message + '可以重试。';
-      state.chat.thread = turn.concat({ role: 'ai', html: pendingMarkup() + retry });
+      state.chat.thread = turn.concat({ role: 'ai', html: pendingMarkup() + retry, retry: { q, postId } });
       renderThread();
       scrollChat();
     } finally {
       clearTimeout(timer);
       if (ChatAPI.alive(id)) setChatActivity(q);
     }
+  }
+
+  function retry(index) {
+    const thread = state.chat.thread;
+    const request = thread[index]?.retry;
+    if (!request) return;
+    // Replace only the last failed pair. Older retries must preserve intervening turns.
+    if (index === thread.length - 1) state.chat.thread = thread.slice(0, -2);
+    askApi(request.q, { postId: request.postId });
   }
 
   function openConversation(qid, label, cardId) {
@@ -236,7 +239,7 @@ export function createChat(boot, state, showScreen, markRead) {
     setChatActivity('');
     const top = POSTS.filter(isKeyPost).slice(0, 3);
     $('#chatThread').innerHTML =
-      '<div class="chat-suggest"><h1 class="cs-title">今日话题</h1><div class="cs-grid">' +
+      '<div class="chat-suggest"><h1 class="cs-title">今日</h1><div class="cs-grid">' +
       top
         .map(
           (p) =>
@@ -373,6 +376,6 @@ export function createChat(boot, state, showScreen, markRead) {
     scrollChat,
     showCite,
     resetChat,
-    retry: () => ChatAPI.retry?.(),
+    retry,
   };
 }

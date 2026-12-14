@@ -384,12 +384,13 @@ class AgentRuntimeTests(unittest.TestCase):
         harness.chat.return_value = None
         posts = [{"id": "old", "title": "过时记录", "group": "earlier"}]
         engine = build_engine(harness, {"posts": posts}, {})
-        empty = engine.summary()
-        self.assertEqual(empty["count"], 0)
+        empty = engine.reply("帮我总结今天的动态")
+        self.assertEqual(empty["source"], "agent_tool")
+        self.assertIn("今天还没有可总结的动态", empty["steps"][0])
         self.assertNotIn("过时记录", str(empty))
         harness.chat.assert_not_called()
         posts.append({"id": "new", "title": "今天看房", "group": "today", "tier": "brief"})
-        failed = engine.summary()
+        failed = engine.reply("帮我总结今天的动态")
         self.assertEqual(failed["source"], "fallback")
         self.assertIn("今天看房", str(harness.chat.call_args))
         self.assertNotIn("过时记录", str(harness.chat.call_args))

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bootstrap, conversation } from '../src/api.js';
+import { createOwner } from '../src/owner.js';
+import { api, bootstrap, conversation } from '../src/api.js';
 import { chartHtml } from '../src/charts.js';
 import { renderPost, renderSector } from '../src/cards.js';
 
@@ -142,4 +143,27 @@ test('sector details escape both text and question identifiers', () => {
   });
   assert.doesNotMatch(html, /<em|title="demo"/);
   assert.equal(html.match(/&lt;em/g).length, 12);
+});
+
+test('late task polls cannot overwrite the newer list', async (t) => {
+  const pending = [];
+  t.mock.method(api, 'tasks', () => new Promise((resolve) => pending.push(resolve)));
+  const state = { screen: 'feed', tasks: [] };
+  const owner = createOwner({}, state);
+  const first = owner.refreshTasks();
+  const second = owner.refreshTasks();
+  const fresh = [{ id: 'one', status: '已暂停' }];
+  pending[1](fresh);
+  await second;
+  pending[0]([{ id: 'one', status: '进行中' }]);
+  await first;
+  assert.deepEqual(state.tasks, fresh);
+});
+
+test('primary questions keep their text and stay distinct from task actions', () => {
+  const question = { label: '这算买家嫌吵吗', qid: 'post:noise:detail' };
+  const track = { label: '跟进', act: 'track:noise' };
+  const render = (q) => renderPost({ id: 'noise', title: '关窗', tier: 'brief', q }, {}, false, false);
+  assert.match(render([question, track]), /class="act primary" data-qid="post:noise:detail">这算买家嫌吵吗<\/button>/);
+  assert.match(render([track, question]), /class="act primary" data-act="track:noise">跟进<\/button>/);
 });
