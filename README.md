@@ -140,7 +140,15 @@ python3 deploy/build_release.py --content backend/data/content.json --output "$c
 
 显式指定已验收的内容快照。默认开发库与已发布快照可能不同。省略 `--output` 时会替换本项目的 `release/`。浏览候选时将 `--static` 和 `--data` 分别指向包内的 `frontend` 和一份临时的 `backend/data` 副本。
 
-`bash deploy-to-f1.sh /路径/content.json` 会实际上传并切换服务，随后检查页面和健康接口。不传参数时沿用 `release/backend/data/content.json`，切换前在发布锁内比对线上动态库，内容不一致就停止。服务地址为 [业主动态](https://keopenday.com/f1/)，持久化状态由服务端数据目录保存。代码发布与动态交付登记独立。
+### 京东与 GitHub 双发布
+
+在 main 提交审核过的改动后，执行 `bash deploy-to-f1.sh`。可先执行 `bash deploy-to-f1.sh --check` 只检查和构建。需要本机 GitHub 授权及京东 SSH 访问权限。
+
+1. 校验 Git 远端、提交关系和工作区，扫描敏感文件，从提交快照运行测试。默认在临时目录读取京东当前动态，只有显式传入已验收的 `content.json` 才更新内容。
+2. 在京东发布锁内复核原动态库摘要，切换服务后核对版本、页面、模型状态与公网全部动态。每个版本根目录的 `build.json` 记录提交号、动态库和卡片列表的 SHA-256。
+3. 向私有仓库原子推送 main 和 `jd-rel-XXXXXXXX` 标签，回读验证两者均指向该提交。GitHub Actions 执行离线测试，不持有生产密钥。
+
+两端无法共用一次原子事务。京东返回成功回执后，若公网检查或 GitHub 推送失败，保留本地回执，修复后执行 `bash deploy-to-f1.sh --resume`。它会重新核验京东版本，只补发 GitHub。若上传过程中连接中断且未取得回执，先核实京东 current 与 build.json。需要回退代码时在 main 创建恢复提交，再按同一流程发布，保留线上数据和历史。
 
 ## 在线接口
 
