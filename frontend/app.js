@@ -1,5 +1,6 @@
 import { $, $$, esc, toast, flash } from './src/dom.js';
 import { api, bootstrap } from './src/api.js';
+import { renderSector } from './src/cards.js';
 import { createFeed } from './src/feed.js';
 import { createChat } from './src/chat.js';
 import { createOwner } from './src/owner.js';
@@ -96,44 +97,7 @@ function start(boot) {
     $('#sectorKicker').textContent = '板块 · ' + sec.kind;
     $('#sectorTitle').textContent = sec.title;
     $('#sectorTag').textContent = sec.tag || '';
-    $('#sectorBody').innerHTML =
-      '<div class="sector-hero"><h3>' +
-      sec.head +
-      '</h3><p>' +
-      sec.sub +
-      '</p></div>' +
-      '<div class="sector-stats">' +
-      sec.stats
-        .map(
-          (x) =>
-            '<div class="sec-stat"><span class="sv">' +
-            x[1] +
-            '</span><span class="sk">' +
-            x[0] +
-            '</span></div>',
-        )
-        .join('') +
-      '</div>' +
-      '<section class="sector-block"><h4>这几年怎么变的</h4><ol class="sector-tl">' +
-      sec.roadmap
-        .map((x) => '<li><span class="tl-k">' + x[0] + '</span><span class="tl-t">' + x[1] + '</span></li>')
-        .join('') +
-      '</ol></section>' +
-      '<section class="sector-block"><h4>对你家意味着什么</h4><p>' +
-      sec.meaning +
-      '</p></section>' +
-      '<section class="sector-block warn"><h4>要注意</h4><p>' +
-      sec.risk +
-      '</p></section>' +
-      '<section class="sector-block"><h4>可以做什么</h4><ol class="sector-do">' +
-      sec.actions.map((x) => '<li>' + x + '</li>').join('') +
-      '</ol></section>' +
-      '<div class="link-row sector-links">' +
-      sec.chips.map((c) => '<button data-qid="' + c.qid + '">' + c.label + '</button>').join('') +
-      '</div>' +
-      '<p class="sector-src">' +
-      sec.source +
-      '</p>';
+    $('#sectorBody').innerHTML = renderSector(sec);
     showScreen('sector');
     const screen = $('.screen[data-screen="sector"]');
     if (screen) screen.scrollTop = 0;

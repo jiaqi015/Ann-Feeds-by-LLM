@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from anzhu.application.owner import preference_view
-from anzhu.domain.owner import listing_snapshot
+from anzhu.domain.owner import listing_snapshot, profile_view
 from anzhu.domain.schema import CHANNELS, SCHEMA_VERSION
 
 
@@ -68,7 +68,7 @@ def bootstrap(
         "posts": posts,
         "tasks": state.get("tasks", tasks),
         "sample_updates": {t["id"]: t["latest"] for t in tasks if t.get("latest")},
-        "profile": state.get("profile", content.get("profile", [])),
+        "profile": profile_view(content, state),
         "prefs": content.get("prefs", []),
         **preference_view(content, state),
         "reads": state.get("reads", []),

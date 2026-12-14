@@ -204,3 +204,23 @@ def test_active_code_never_imports_retired_generators():
                     else [x.name for x in node.names]
                 )
                 assert all(name.split(".")[0] != "legacy" for name in modules), file
+
+
+@pytest.mark.parametrize("stamp,day", [
+    ("2026-12-31T15:59:59+00:00", "2026-12-31"),
+    ("2026-12-31T16:00:00Z", "2027-01-01"),
+    ("2027-01-01T00:05:00+08:00", "2027-01-01"),
+])
+def test_owner_dates_use_beijing_time_without_rewriting_timestamps(stamp, day):
+    from anzhu.chat.context import owner_snapshot, owner_sources
+    from anzhu.domain.owner import update_profile
+
+    content = {"profile": [{"label": "目标", "text": "尽快"}]}
+    state = {"floor": {"price": 500, "confirmed_at": stamp}}
+    row = update_profile(content, state, 0, {"confirm": True}, stamp)
+    assert row["confirmed_at"] == stamp and row["src"] == "你确认的 · " + day
+    row["src"] = "你改的 · 2026-12-31"
+    refs = owner_sources(owner_snapshot(content, state))
+    assert refs["M:floor"]["as_of"] == day
+    assert day in refs["M:profile"]["value"]
+    assert row["src"] == "你改的 · 2026-12-31"

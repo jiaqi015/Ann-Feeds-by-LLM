@@ -88,6 +88,7 @@ export function createChat(boot, state, showScreen, markRead) {
     const postId = opts.postId || '';
     state.chat.postId = postId;
     const id = ChatAPI.begin();
+    $('#chatAnnouncement').textContent = '';
     const ctrl = ChatAPI.ctrl;
     const timer = setTimeout(() => ctrl.abort(), 85000);
     const { signal } = ctrl;
@@ -189,6 +190,8 @@ export function createChat(boot, state, showScreen, markRead) {
       state.chat.thread = turn.concat({ role: 'ai', html });
       ChatAPI.remember(d, q, postId);
       renderThread();
+      // Announce the completed turn once, without replaying history or individual deltas.
+      $('#chatAnnouncement').textContent = '小安回答，' + $('#chatThread .msg.ai:last-child .bubble').innerText;
       renderChips(d.chips || []);
       if (follow) scrollChat();
     } catch (error) {
@@ -201,6 +204,7 @@ export function createChat(boot, state, showScreen, markRead) {
       const retry =
         '<div class="chat-err">' + message + '<button class="retry-btn" data-retry-chat>重试</button></div>';
       waiting = false;
+      $('#chatAnnouncement').textContent = message + '可以重试。';
       state.chat.thread = turn.concat({ role: 'ai', html: pendingMarkup() + retry });
       renderThread();
       scrollChat();
@@ -356,6 +360,7 @@ export function createChat(boot, state, showScreen, markRead) {
     ChatAPI.begin();
     state.chat = { postId: '', thread: [], history: [] };
     $('#chatThread').replaceChildren();
+    $('#chatAnnouncement').textContent = '';
     $('#chatSuggest').replaceChildren();
     ChatAPI.sources = {};
     setChatActivity('');

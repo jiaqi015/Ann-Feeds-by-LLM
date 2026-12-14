@@ -4,4 +4,4 @@
 
 常规代码更新沿用线上动态库。只有明确交付新动态库时才传已验收的快照路径。GitHub 当前公开，提交前检查公开范围。GitHub 同步源码、开发样例和版本标签，排除服务器配置、密钥、DSH 私有目录、用户状态、日志与生产快照。禁止强推或覆盖他人修改。
 
-提交前检查变更，前端文件修改后运行 `python3 frontend/build_frontend.py`，再执行 `bash run-tests.sh`。仓库中有待完成的发布回执时，核对后执行 `bash deploy-to-f1.sh --resume`，不重复切换京东。
+提交前检查变更，前端文件修改后运行 `python3 frontend/build_frontend.py`，再执行 `bash run-tests.sh`。有待完成的回执时先核对京东版本。已切换用 `bash deploy-to-f1.sh --resume` 补发，仍是原版本用 `bash deploy-to-f1.sh --abort` 归档后按原参数重新发布。

@@ -28,6 +28,48 @@ function houseCard(p) {
   );
 }
 
+export function renderSector(sec) {
+  return (
+    '<div class="sector-hero"><h3>' +
+    feedText(sec.head) +
+    '</h3><p>' +
+    feedText(sec.sub) +
+    '</p></div>' +
+    '<div class="sector-stats">' +
+    sec.stats
+      .map(
+        (x) =>
+          '<div class="sec-stat"><span class="sv">' +
+          feedText(x[1]) +
+          '</span><span class="sk">' +
+          feedText(x[0]) +
+          '</span></div>',
+      )
+      .join('') +
+    '</div>' +
+    '<section class="sector-block"><h4>这几年怎么变的</h4><ol class="sector-tl">' +
+    sec.roadmap
+      .map((x) => '<li><span class="tl-k">' + feedText(x[0]) + '</span><span class="tl-t">' + feedText(x[1]) + '</span></li>')
+      .join('') +
+    '</ol></section>' +
+    '<section class="sector-block"><h4>对你家意味着什么</h4><p>' +
+    feedText(sec.meaning) +
+    '</p></section>' +
+    '<section class="sector-block warn"><h4>要注意</h4><p>' +
+    feedText(sec.risk) +
+    '</p></section>' +
+    '<section class="sector-block"><h4>可以做什么</h4><ol class="sector-do">' +
+    sec.actions.map((x) => '<li>' + feedText(x) + '</li>').join('') +
+    '</ol></section>' +
+    '<div class="link-row sector-links">' +
+    sec.chips.map((c) => '<button data-qid="' + feedText(c.qid) + '">' + feedText(c.label) + '</button>').join('') +
+    '</div>' +
+    '<p class="sector-src">' +
+    feedText(sec.source) +
+    '</p>'
+  );
+}
+
 function renderPostPhoto(post, photo) {
   const illustration = post.illustration;
   if (illustration && /^ai-[a-f0-9]{64}\.jpg$/.test(illustration.file)) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bootstrap, conversation } from '../src/api.js';
 import { chartHtml } from '../src/charts.js';
-import { renderPost } from '../src/cards.js';
+import { renderPost, renderSector } from '../src/cards.js';
 
 test('initial data and API fallback use the same contract', async (t) => {
   const data = { posts: [{ id: 'one' }], tasks: [{ id: 'saved' }] };
@@ -130,4 +130,16 @@ test('only paired editorial bold survives, with no double escaping of stored ent
   ]) {
     assert.doesNotMatch(chartHtml({ ...chart, caption: raw, note: raw }), /<em/);
   }
+});
+
+
+test('sector details escape both text and question identifiers', () => {
+  const raw = '<em title="demo">test</em>';
+  const html = renderSector({
+    head: raw, sub: raw, meaning: raw, risk: raw, source: raw,
+    stats: [[raw, raw]], roadmap: [[raw, raw]], actions: [raw],
+    chips: [{ qid: raw, label: raw }],
+  });
+  assert.doesNotMatch(html, /<em|title="demo"/);
+  assert.equal(html.match(/&lt;em/g).length, 12);
 });

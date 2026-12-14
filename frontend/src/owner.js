@@ -7,8 +7,8 @@ export function createOwner(boot, state, renderFeed) {
   async function save(request, error) {
     try {
       return await request;
-    } catch {
-      toast(error);
+    } catch (failure) {
+      toast(failure.status === 409 ? '跟进任务已达上限，已有任务仍可查看和修改。' : error);
       return null;
     }
   }

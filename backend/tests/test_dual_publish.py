@@ -53,8 +53,41 @@ def test_receipt_exists_before_jd_switch_and_survives_lost_response(tmp_path, mo
     finish = Mock()
     monkeypatch.setattr(publish, "finish", finish)
     with pytest.raises(SystemExit, match="previous build"):
-        publish.publish(Mock(resume=True), pending)
+        publish.publish(Mock(resume=True, abort=False), pending)
     finish.assert_not_called()
     monkeypatch.setattr(publish, "remote", lambda _: "/srv/f1-site/releases/" + receipt["release"])
-    publish.publish(Mock(resume=True), pending)
+    publish.publish(Mock(resume=True, abort=False), pending)
     finish.assert_called_once_with(pending)
+
+
+def test_abort_archives_only_after_fencing_a_pre_switch_release(tmp_path, monkeypatch):
+    pending = tmp_path / "ann-publish.json"
+    previous = "/srv/f1-site/releases/rel-previous"
+    remote = Mock(side_effect=[previous, "changed", publish.subprocess.CalledProcessError(1, "ssh"),
+                               "aborted", previous])
+    monkeypatch.setattr(publish, "remote", remote)
+    monkeypatch.setattr(publish, "repo_check", Mock(side_effect=AssertionError("No GitHub dependency")))
+    receipt = publish.prepare(pending, {"commit": "a" * 40})
+    with pytest.raises(SystemExit, match="JD changed"):
+        publish.abort_pending(pending)
+    with pytest.raises(publish.subprocess.CalledProcessError):
+        publish.abort_pending(pending)
+    assert json.loads(pending.read_text()) == receipt
+    publish.publish(Mock(abort=True), pending)
+    command = remote.call_args.args[0]
+    assert "flock -n" in command and previous in command and ".aborted-" + receipt["release"] in command
+    assert not pending.exists()
+    assert json.loads(next(tmp_path.glob("ann-aborted-*.json")).read_text()) == receipt
+    assert publish.prepare(pending, receipt["marker"])["release"] != receipt["release"]
+
+
+def test_abort_rejects_ambiguous_receipt(tmp_path, monkeypatch):
+    pending = tmp_path / "ann-publish.json"
+    remote = Mock()
+    monkeypatch.setattr(publish, "remote", remote)
+    for previous in ("", "/srv/f1-site/releases/rel-12345678", "unexpected"):
+        pending.write_text(json.dumps({"release": "rel-12345678", "previous": previous}))
+        with pytest.raises(SystemExit, match="previous"):
+            publish.abort_pending(pending)
+        assert pending.exists()
+    remote.assert_not_called()

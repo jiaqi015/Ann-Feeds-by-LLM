@@ -10,10 +10,10 @@ import base64
 import hmac
 import gzip
 import hashlib
-import html
 import json
 import os
 import re
+import socket
 import threading
 import time
 import urllib.parse
@@ -30,10 +30,10 @@ from anzhu.chat.context import HISTORY_LIMIT
 from anzhu.chat.engine import Engine, ack_for
 from anzhu.chat.intent import classify
 from anzhu.chat.turns import TurnStore
-from anzhu.domain.owner import InvalidOwnerInput
+from anzhu.domain.owner import InvalidOwnerInput, profile_view
 from anzhu.domain.schema import SCHEMA_VERSION
 from anzhu.feed.taste import site_signal
-from anzhu.harness import Harness
+from anzhu.harness import Harness, cancel_when
 
 CONTENT: dict[str, Any] = {}
 STATE: dict[str, Any] = {}
@@ -374,53 +374,11 @@ class Handler(BaseHTTPRequestHandler):
             )
         if path == "/api/posts":
             return self._json(200, {"schema_version": SCHEMA_VERSION, "posts": _filter_posts(query)})
-        if path == "/api/summary":
-            if not self._rate_ok():
-                return self._json(429, {"error": "rate_limited"})
-            if not ENGINE:
-                return self._json(503, {"error": "engine_off"})
-            out = ENGINE.summary()
-            if (query.get("format") or [""])[0] != "conversation":
-                markup = re.sub(r"<button\b[^>]*>.*?</button>", "", "".join(out["steps"]), flags=re.S)
-                lines = [html.unescape(_plain_reply([line])) for line in re.split(r"</p>", markup) if line.strip()]
-                return self._json(
-                    200,
-                    {
-                        "headline": lines[0] if lines else "",
-                        "bullets": lines[1:],
-                        "next": "",
-                        "source": out.get("source"),
-                        "model": out.get("model"),
-                        "count": out["count"],
-                        "sources": out["sources"],
-                    },
-                )
-            return self._json(200, out)
         m = re.match(r"^/api/posts/([A-Za-z0-9_-]+)$", path)
         if m:
             pid = m.group(1)
             post = next((p for p in CONTENT.get("posts", []) if p["id"] == pid), None)
             return self._json(200 if post else 404, post or {"error": "not_found"})
-        m = re.match(r"^/api/posts/([A-Za-z0-9_-]+)/conversation$", path)
-        if m:
-            if not self._rate_ok():
-                return self._json(429, {"error": "rate_limited"})
-            pid = m.group(1)
-            intent = (query.get("intent") or ["detail"])[0]
-            post = next((p for p in CONTENT.get("posts", []) if p["id"] == pid), None)
-            if not post:
-                return self._json(404, {"error": "not_found"})
-            question = (
-                "和我家比"
-                if intent == "compare"
-                else "这条动态在说什么？和我家有什么关系？下一步看什么？"
-            )
-            if not ENGINE:
-                return self._json(503, {"error": "engine_off"})
-            out = ENGINE.reply(question, post_id=pid)
-            out.setdefault("user", question)
-            out["reply"] = _plain_reply(out.get("steps", []))
-            return self._json(200, out)
         if path == "/api/context/openhouse":
             return self._json(200, ENGINE.oh.status() if ENGINE else {"available": False})
         if path == "/api/dsh/status":
@@ -446,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/tasks":
             return self._json(200, repo.snapshot(STATE).get("tasks", CONTENT.get("tasks", [])))
         if path == "/api/profile":
-            return self._json(200, repo.snapshot(STATE).get("profile", CONTENT.get("profile", [])))
+            return self._json(200, profile_view(CONTENT, repo.snapshot(STATE)))
         return self._static(path, query)
 
     def _post(self):
@@ -503,7 +461,10 @@ class Handler(BaseHTTPRequestHandler):
             except InvalidOwnerInput as error:
                 return self._json(400, {"error": str(error)})
         if path == "/api/tasks":
-            task = repo.update(STATE, lambda draft: tasks.create(draft, CONTENT.get("tasks", []), body))
+            try:
+                task = repo.update(STATE, lambda draft: tasks.create(draft, CONTENT.get("tasks", []), body))
+            except tasks.InvalidTask as exc:
+                return self._json(409 if str(exc) == "task_limit" else 400, {"error": str(exc)})
             if task is None:
                 return self._json(400, {"error": "missing_task_title"})
             if task.get("watch"):
@@ -542,6 +503,14 @@ class Handler(BaseHTTPRequestHandler):
         first_text_ms = None
         detail_started = False
 
+        def disconnected():
+            try:
+                return self.connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) == b""
+            except BlockingIOError:
+                return False
+            except ConnectionError:
+                return True
+
         def send(event: dict):
             self.wfile.write((json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8"))
             self.wfile.flush()
@@ -564,15 +533,16 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             send({"type": "start", "turn_id": turn["id"]})
-            out = ENGINE.reply(
-                text,
-                history=history,
-                post_id=pid,
-                engine=engine,
-                on_text=send_text,
-                on_opening=send_opening,
-                on_activity=lambda phase: send({"type": "activity", "phase": phase}),
-            )
+            with cancel_when(disconnected):
+                out = ENGINE.reply(
+                    text,
+                    history=history,
+                    post_id=pid,
+                    engine=engine,
+                    on_text=send_text,
+                    on_opening=send_opening,
+                    on_activity=lambda phase: send({"type": "activity", "phase": phase}),
+                )
             out["reply"] = _plain_reply(out.get("steps", []))
             if (
                 first_text_ms is None

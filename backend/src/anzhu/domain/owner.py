@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from anzhu.domain.facts import get
@@ -9,6 +10,28 @@ from anzhu.domain.facts import get
 
 class InvalidOwnerInput(ValueError):
     """Stable reason code for a rejected command."""
+
+
+def beijing_date(stamp: str | None) -> str:
+    if not isinstance(stamp, str) or not stamp:
+        return ""
+    try:
+        value = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if value.tzinfo is not None:
+            value = value.astimezone(timezone(timedelta(hours=8)))
+        return value.date().isoformat()
+    except (ValueError, OverflowError):
+        return ""
+
+
+def profile_view(content: dict, state: dict) -> list:
+    rows = [dict(row) for row in state.get("profile", content.get("profile", []))]
+    for row in rows:
+        label = str(row.get("src", "")).partition(" · ")[0]
+        day = beijing_date(row.get("confirmed_at"))
+        if day and label in ("你确认的", "你改的"):
+            row["src"] = label + " · " + day
+    return rows
 
 
 def listing_snapshot(content: dict) -> tuple[dict, int | None]:
@@ -78,5 +101,5 @@ def update_profile(content: dict, draft: dict, index: int, changes: dict, stamp:
     row = draft["profile"][index]
     if not confirmed:
         row["text"] = text.strip()[:300]
-    row.update(src=("你确认的" if confirmed else "你改的") + " · " + stamp[:10], confirmed_at=stamp)
+    row.update(src=("你确认的" if confirmed else "你改的") + " · " + beijing_date(stamp), confirmed_at=stamp)
     return row

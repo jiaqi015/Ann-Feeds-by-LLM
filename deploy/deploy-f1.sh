@@ -21,7 +21,7 @@ ssh jd-openclaw 'set -eu
 if [[ -n "${F1_RELEASE_NAME:-}" ]]; then
   [[ "$F1_RELEASE_NAME" =~ ^rel-[A-Za-z0-9]{8}$ ]]
   REL="/srv/f1-site/releases/$F1_RELEASE_NAME"
-  ssh jd-openclaw "mkdir -m 755 '$REL'"
+  ssh jd-openclaw "test ! -e '/srv/f1-site/.aborted-$F1_RELEASE_NAME' && mkdir -m 755 '$REL'"
 else
   REL=$(ssh jd-openclaw 'set -eu; install -d -m 755 /srv/f1-site/releases; mktemp -d /srv/f1-site/releases/rel-XXXXXXXX')
 fi
@@ -34,12 +34,19 @@ HEALTH_PATH=${F1_HEALTH_PATH:-/}
 [[ "$HEALTH_PATH" =~ ^/[a-zA-Z0-9/_-]*$ ]]
 expected=${F1_EXPECTED_CONTENT_SHA256:-}
 [[ -z "$expected" || "$expected" =~ ^[a-f0-9]{64}$ ]]
-ssh jd-openclaw bash -s -- "$MODE" "$REL" "$HEALTH_PATH" "${F1_KEEP_CONTENT:-0}" "${expected:-none}" <<'REMOTE'
+previous=${F1_PREVIOUS:-none}
+[[ "$previous" == none || "$previous" =~ ^/srv/f1-site/releases/rel-[A-Za-z0-9]{8}$ ]]
+ssh jd-openclaw bash -s -- "$MODE" "$REL" "$HEALTH_PATH" "${F1_KEEP_CONTENT:-0}" "${expected:-none}" "$previous" <<'REMOTE'
 set -euo pipefail
 mode=$1; rel=$2; health=$3
 base=/srv/f1-site; conf=/etc/nginx/snippets/codex-project-routes/f1.conf
 exec 9>"$base/deploy.lock"; flock -x -w 30 9
 [[ "$rel" =~ ^/srv/f1-site/releases/rel-[A-Za-z0-9]{8}$ ]] && test -d "$rel"
+[[ ! -e "$base/.aborted-${rel##*/}" ]] || { echo "版本已放弃，停止切换" >&2; exit 1; }
+if [[ "$6" != none && "$(readlink -f "$base/current")" != "$6" ]]; then
+  echo "线上版本已改变，停止切换" >&2
+  exit 1
+fi
 old=$(readlink "$base/current" || true)
 if [[ "$mode" == service && "$5" != none ]]; then
   printf '%s  %s\n' "$5" /var/lib/f1-site/data/content.json | sha256sum --check --status || {

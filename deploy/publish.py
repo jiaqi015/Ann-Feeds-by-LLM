@@ -91,6 +91,31 @@ def prepare(pending, marker):
     return receipt
 
 
+def abort_pending(pending):
+    require(pending.exists(), "No pending release")
+    receipt = json.loads(pending.read_text())
+    release = receipt.get("release", "")
+    previous = receipt.get("previous", "")
+    require(re.fullmatch(r"rel-[a-zA-Z0-9]{8}", release), "Invalid JD release")
+    require(re.fullmatch(r"/srv/f1-site/releases/rel-[a-zA-Z0-9]{8}", previous)
+            and previous != "/srv/f1-site/releases/" + release, "Invalid previous release")
+    # Fence a delayed SSH switch under the same lock as deploy-f1.sh.
+    result = remote(f"""set -eu
+        cd /srv/f1-site
+        exec 9>deploy.lock
+        flock -n 9
+        if [ "$(readlink -f current)" = "{previous}" ]; then
+            touch ".aborted-{release}"
+            echo aborted
+        else
+            echo changed
+        fi""")
+    require(result == "aborted", "JD changed. Check the active build and use --resume if switched.")
+    archive = pending.with_name(f"ann-aborted-{release}-{secrets.token_hex(4)}.json")
+    pending.rename(archive)
+    print("Archived", archive, "Run a fresh publish with the original content selection.")
+
+
 def finish(pending):
     receipt = json.loads(pending.read_text())
     verify(receipt)
@@ -101,17 +126,19 @@ def finish(pending):
 
 
 def publish(args, pending):
+    if args.abort:
+        abort_pending(pending)
+        return
     commit = repo_check()
     if args.resume:
         require(pending.exists(), "No pending release")
         receipt = json.loads(pending.read_text())
         require(receipt["marker"]["commit"] == commit, "Check out the pending commit first")
         if receipt.get("previous") and remote("readlink -f " + CURRENT) == receipt["previous"]:
-            raise SystemExit("JD still points to the previous build. Confirm no switch is in progress "
-                             "before archiving the pending receipt and retrying.")
+            raise SystemExit("JD still points to the previous build. Use --abort before a fresh publish.")
         finish(pending)
         return
-    require(not pending.exists(), "Use --resume for the pending release")
+    require(not pending.exists(), "Pending release. Use --resume after switching or --abort before switching")
     subprocess.run([sys.executable, "scripts/check_secrets.py"], check=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -144,7 +171,8 @@ def publish(args, pending):
             return
         require(git("rev-parse", "HEAD") == commit, "Local commit changed")
         receipt = prepare(pending, marker)
-        env = {**os.environ, "F1_RELEASE_NAME": receipt["release"], "F1_EXPECTED_CONTENT_SHA256": current,
+        env = {**os.environ, "F1_RELEASE_NAME": receipt["release"], "F1_PREVIOUS": receipt["previous"],
+               "F1_EXPECTED_CONTENT_SHA256": current,
                "F1_KEEP_CONTENT": "0" if args.content else "1", "F1_HEALTH_PATH": "/api/health"}
         log = output("bash", "deploy/deploy-f1.sh", "service", candidate, cwd=work, env=env)
         match = re.search(r"^current=/srv/f1-site/releases/(rel-[a-zA-Z0-9]{8})$", log, re.M)
@@ -158,8 +186,9 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Build and test only")
     mode.add_argument("--resume", action="store_true", help="Recheck JD and finish the GitHub push")
+    mode.add_argument("--abort", action="store_true", help="Archive a failed pre-switch release")
     args = parser.parse_args()
-    require(not (args.resume and args.content), "Resume does not accept new content")
+    require(not ((args.resume or args.abort) and args.content), "Recovery does not accept new content")
     os.chdir(ROOT)
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     state = Path(git("rev-parse", "--git-dir"))
@@ -172,7 +201,7 @@ def main():
             raise SystemExit("Command failed: " + str(error.cmd[0])) from error
         finally:
             if pending.exists():
-                print("Release pending. Retry with bash deploy-to-f1.sh --resume", file=sys.stderr)
+                print("Release pending. Use --resume after switching or --abort before switching.", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ import json
 import re
 import uuid
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 
@@ -14,6 +14,31 @@ WEEKLY = "openhouse_weekly"
 ACTIVE = "进行中"
 PAUSED = "已暂停"
 ENDED = "已结束"
+
+
+MAX_TASKS = 200
+TASK_ACTIONS = {"go:feed", "go:mine", "go:follow", "chat:visit", "chat:analyze", "chat:open",
+                "ask:openhouse-weekly"}
+
+
+class InvalidTask(ValueError):
+    pass
+
+
+def _actions(items, ident):
+    if not isinstance(items, list) or len(items) > 6:
+        raise InvalidTask("invalid_actions")
+    allowed = TASK_ACTIONS | {"pause:" + ident}
+    actions = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"act", "label"}:
+            raise InvalidTask("invalid_actions")
+        act, label = item["act"], item["label"]
+        if (not isinstance(act, str) or act not in allowed or not isinstance(label, str)
+                or not 1 <= len(label.strip()) <= 40 or any(a["act"] == act for a in actions)):
+            raise InvalidTask("invalid_actions")
+        actions.append({"label": label.strip(), "act": act})
+    return actions
 
 
 def now_iso() -> str:
@@ -31,10 +56,12 @@ def weekly_request(text: str) -> bool:
 
 
 def create(state: dict[str, Any], seed: list[dict], body: dict) -> dict | None:
-    title = str(body.get("title") or "").strip()[:160]
+    if not isinstance(body.get("title", ""), str) or not isinstance(body.get("cond", ""), str):
+        raise InvalidTask("invalid_task_text")
+    title = body.get("title", "").strip()[:160]
     if not title:
         return None
-    rows = state.setdefault("tasks", deepcopy(seed))
+    rows = state.get("tasks", seed)
     ident = str(body.get("id") or "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", ident):
         ident = "t-" + uuid.uuid4().hex
@@ -47,18 +74,30 @@ def create(state: dict[str, Any], seed: list[dict], body: dict) -> dict | None:
         for row in rows:
             if row.get("status") == ACTIVE and (row.get("watch") or {}).get("rule") == WEEKLY:
                 return row
-    actions = body.get("actions")
-    actions = deepcopy([a for a in actions[:6] if isinstance(a, dict)]) if isinstance(actions, list) else []
+    if len(rows) >= MAX_TASKS:
+        raise InvalidTask("task_limit")
+    if "due" in body:
+        due = body["due"]
+        if not isinstance(due, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", due):
+            raise InvalidTask("invalid_due")
+        try:
+            date.fromisoformat(due)
+        except ValueError as exc:
+            raise InvalidTask("invalid_due") from exc
+    actions = _actions(body.get("actions", []), ident)
     if not any(a.get("act") == "pause:" + ident for a in actions):
         actions.append({"label": "暂停", "act": "pause:" + ident})
     task = {"id": ident, "title": title, "cond": cond, "status": ACTIVE, "statusCls": "",
             "created_at": now_iso(), "latestTag": "新建", "latest": "", "actions": actions}
-    if body.get("due"):
-        task["due"] = str(body["due"])[:10]
+    if "due" in body:
+        task["due"] = body["due"]
     if weekly:
         task["watch"] = {"rule": WEEKLY, "phase": "waiting_for_baseline"}
-        actions.insert(0, {"label": "看公开周报", "act": "ask:openhouse-weekly"})
-    rows.insert(0, task)
+        if not any(a["act"] == "ask:openhouse-weekly" for a in actions):
+            actions.insert(0, {"label": "看公开周报", "act": "ask:openhouse-weekly"})
+    if "tasks" not in state:
+        state["tasks"] = deepcopy(seed)
+    state["tasks"].insert(0, task)
     return task
 
 

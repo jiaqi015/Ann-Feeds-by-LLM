@@ -6,18 +6,18 @@
 <title>业主动态</title>
 <link rel="icon" href="assets/xiaoan-avatar.png?v=d1f6162d01" type="image/png">
 <meta name="description" content="查看我家和相似房源的动态，向小安提问，跟进卖房进展。">
-<link rel="stylesheet" href="app.css?v=8765b7ae2f">
-<script type="importmap">{"imports": {"./app.js": "./app.js?v=572a83dc39", "./src/api.js": "./src/api.js?v=7c98926cec", "./src/cards.js": "./src/cards.js?v=490f6a8d17", "./src/charts.js": "./src/charts.js?v=828f375aa2", "./src/chat.js": "./src/chat.js?v=177ed52c7f", "./src/composer.js": "./src/composer.js?v=7779fdc203", "./src/dom.js": "./src/dom.js?v=b929bda572", "./src/feed.js": "./src/feed.js?v=0c0de2c17d", "./src/guide.js": "./src/guide.js?v=c7ed84a8c6", "./src/owner.js": "./src/owner.js?v=992bd50e41"}}</script>
-<link rel="modulepreload" href="./app.js?v=572a83dc39">
+<link rel="stylesheet" href="app.css?v=f99cf7ecb5">
+<script type="importmap">{"imports": {"./app.js": "./app.js?v=95846219ed", "./src/api.js": "./src/api.js?v=7c98926cec", "./src/cards.js": "./src/cards.js?v=c15a6c2dad", "./src/charts.js": "./src/charts.js?v=828f375aa2", "./src/chat.js": "./src/chat.js?v=925b299d70", "./src/composer.js": "./src/composer.js?v=7779fdc203", "./src/dom.js": "./src/dom.js?v=b929bda572", "./src/feed.js": "./src/feed.js?v=0c0de2c17d", "./src/guide.js": "./src/guide.js?v=c7ed84a8c6", "./src/owner.js": "./src/owner.js?v=8e0b78ccc3"}}</script>
+<link rel="modulepreload" href="./app.js?v=95846219ed">
 <link rel="modulepreload" href="./src/api.js?v=7c98926cec">
-<link rel="modulepreload" href="./src/cards.js?v=490f6a8d17">
+<link rel="modulepreload" href="./src/cards.js?v=c15a6c2dad">
 <link rel="modulepreload" href="./src/charts.js?v=828f375aa2">
-<link rel="modulepreload" href="./src/chat.js?v=177ed52c7f">
+<link rel="modulepreload" href="./src/chat.js?v=925b299d70">
 <link rel="modulepreload" href="./src/composer.js?v=7779fdc203">
 <link rel="modulepreload" href="./src/dom.js?v=b929bda572">
 <link rel="modulepreload" href="./src/feed.js?v=0c0de2c17d">
 <link rel="modulepreload" href="./src/guide.js?v=c7ed84a8c6">
-<link rel="modulepreload" href="./src/owner.js?v=992bd50e41">
+<link rel="modulepreload" href="./src/owner.js?v=8e0b78ccc3">
 </head>
 <body>
 
@@ -83,6 +83,7 @@
         <!-- ============ 对话 ============ -->
         <section class="screen" data-screen="chat" aria-label="对话">
           <div class="chat-thread" id="chatThread"></div>
+          <div id="chatAnnouncement" role="status" aria-live="polite" aria-atomic="true"></div>
           <div class="chat-suggest" id="chatSuggest"></div>
         </section>
 

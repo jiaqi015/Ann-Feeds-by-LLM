@@ -17,7 +17,7 @@ import threading
 import json
 from http.client import HTTPConnection
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from collections import defaultdict, deque
 import unittest
 
@@ -97,10 +97,10 @@ class HttpGuardTests(unittest.TestCase):
         self.addCleanup(worker.join, 2)
         self.addCleanup(http.shutdown)
 
-    def request(self, method, path, origins=(), **headers):
+    def request(self, method, path, origins=(), payload=None, **headers):
         conn = HTTPConnection(*self.address, timeout=3)
         try:
-            body = json.dumps({"title": "test", "text": "test"}).encode()
+            body = json.dumps(payload if payload is not None else {"title": "test", "text": "test"}).encode()
             conn.putrequest(method, path, skip_host="Host" in headers)
             for origin in origins:
                 conn.putheader("Origin", origin)
@@ -114,6 +114,74 @@ class HttpGuardTests(unittest.TestCase):
             return response.status
         finally:
             conn.close()
+
+    def test_disconnect_closes_provider_during_reasoning(self):
+        from unittest.mock import MagicMock
+
+        waiting = threading.Event()
+        resume = threading.Event()
+        closed = threading.Event()
+        consumed = []
+
+        def chunks():
+            waiting.set()
+            if not resume.wait(3):
+                return
+            for index in range(8):
+                consumed.append(index)
+                yield b'data: {"choices":[{"delta":{"reasoning_content":"thinking"}}]}'
+
+        provider = MagicMock()
+        provider.__enter__.return_value = chunks()
+        provider.__exit__.side_effect = lambda *args: closed.set()
+        harness = server.Harness(api_key="test")
+        server.ENGINE = Mock()
+        server.ENGINE.reply.side_effect = lambda *a, **kw: list(harness.stream_chat([], thinking=True))
+        with patch("anzhu.harness.urllib.request.urlopen", return_value=provider) as request:
+            conn = HTTPConnection(*self.address, timeout=3)
+            try:
+                conn.request("POST", "/api/conversation/stream", '{"text":"test"}', {"Origin": self.origin})
+                response = conn.getresponse()
+                self.assertEqual(json.loads(response.readline())["type"], "start")
+                self.assertTrue(waiting.wait(2))
+                response.close()
+            finally:
+                conn.close()
+                resume.set()
+            self.assertTrue(closed.wait(2))
+            request.assert_called_once()
+            self.assertLess(len(consumed), 8)
+
+    def test_retired_model_get_routes_cannot_start_generation(self):
+        server.CONTENT = {"posts": [{"id": "one"}]}
+        server.ENGINE = Mock()
+        for path in ("/api/summary", "/api/posts/one/conversation?intent=detail"):
+            for origins in ([], ["https://other.example"], [self.origin]):
+                self.assertEqual(self.request("GET", path, origins), 404)
+        self.assertEqual(self.request("GET", "/api/posts/one"), 200)
+        self.assertFalse(server.ENGINE.mock_calls)
+
+    def test_task_validation_and_capacity_are_atomic(self):
+        def create(**extra):
+            return self.request("POST", "/api/tasks", [self.origin], {"title": "test", "id": "one", **extra})
+
+        for due in ("not-a-date", "2026-02-29", "2024-02-29T00:00", "20261215", [], None):
+            self.assertEqual(create(due=due), 400)
+        good = {"act": "go:feed", "label": "看动态"}
+        for items in ("go:feed", [1], [good] * 7, [dict(good, act="pause:other")],
+                      [dict(good, act="javascript:alert(1)")], [dict(good, label=" ")],
+                      [dict(good, act=[])], [dict(good, extra="x")]):
+            self.assertEqual(create(actions=items), 400)
+        self.assertFalse(self.state.exists())
+        with patch.object(server.tasks, "MAX_TASKS", 1):
+            self.assertEqual(create(due="2028-02-29", actions=[good]), 200)
+            saved = self.state.read_bytes()
+            self.assertEqual(create(id="two"), 409)
+            self.assertEqual(create(), 200)
+            self.assertEqual(self.state.read_bytes(), saved)
+            task = json.loads(saved)["tasks"][0]
+            self.assertEqual(task["due"], "2028-02-29")
+            self.assertEqual(task["actions"][0], good)
 
     def test_rejected_writes_leave_state_untouched(self):
         for origins in ([], [""], ["null"], ["https://other.example"], [self.origin, self.origin],

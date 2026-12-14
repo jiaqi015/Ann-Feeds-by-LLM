@@ -13,9 +13,33 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 DEFAULT_BASE = "https://ark.cn-beijing.volces.com/api/plan/v3"
 DEFAULT_MODEL = "deepseek-v4-1-flash-261017"
+
+
+_cancelled = ContextVar("model_cancelled", default=None)
+
+
+class ClientDisconnected(BrokenPipeError):
+    pass
+
+
+@contextmanager
+def cancel_when(disconnected):
+    token = _cancelled.set(disconnected)
+    try:
+        yield
+    finally:
+        _cancelled.reset(token)
+
+
+def _check_client():
+    disconnected = _cancelled.get()
+    if disconnected and disconnected():
+        raise ClientDisconnected()
 
 
 class Harness:
@@ -51,6 +75,7 @@ class Harness:
         return True
 
     def _request(self, messages, temperature, max_tokens, thinking, *, stream=False):
+        _check_client()
         payload = {"model": self.model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
         if thinking is not None or os.environ.get("ANZU_LLM_THINKING", "off") == "off":
             payload["thinking"] = {"type": "enabled" if thinking else "disabled"}
@@ -130,6 +155,7 @@ class Harness:
         try:
             with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
                 for line in resp:
+                    _check_client()
                     if deadline is not None and time.monotonic() >= deadline:
                         self._local.error = "stream_deadline"
                         return
@@ -154,6 +180,8 @@ class Harness:
                     elif thinking and not received_text and time.monotonic() >= first_text_deadline:
                         self._local.error = "no_text_deadline"
                         return
+        except ClientDisconnected:
+            raise
         except urllib.error.HTTPError as exc:
             self._http_error(exc)
             return

@@ -9,7 +9,7 @@ from typing import Any
 
 from anzhu import repo, tasks
 from anzhu.chat.registry import fact_line
-from anzhu.domain.owner import listing_snapshot, preferences
+from anzhu.domain.owner import beijing_date, listing_snapshot, preferences, profile_view
 
 BUDGET = {"facts": 1800, "posts": 1600, "current": 900, "history": 900, "owner": 1300}
 HISTORY_LIMIT = 12
@@ -61,7 +61,7 @@ def owner_snapshot(content: dict, state: dict) -> dict[str, Any]:
     home, _ = listing_snapshot(content)
     return {
         "home": home,
-        "profile": current.get("profile", content.get("profile", [])),
+        "profile": profile_view(content, current),
         "floor": current.get("floor", content.get("floor", {})),
         "tasks": current.get("tasks", content.get("tasks", [])),
         "preferences": preferences(content, current),
@@ -98,7 +98,7 @@ def owner_sources(owner: dict) -> dict[str, dict[str, Any]]:
             "确认的底线价",
             "已保存设置",
             f"{floor['price']} 万" if floor.get("price") else "尚未确认",
-            str(floor.get("confirmed_at") or "")[:10],
+            beijing_date(floor.get("confirmed_at")),
         ),
         "tasks": ("跟进任务", "任务清单", task_list, ""),
     }
