@@ -136,6 +136,49 @@ def article(run: dict, oid: str, row: dict) -> str:
     </article>'''
 
 
+def experiments(report):
+    stages = []
+    for name, row in report.get("stages", {}).items():
+        before = row["before"]["scores"]
+        trial = row.get("trial", {}).get("scores", {})
+        results = "　".join(f'{e(k)} {v}' + (f' → {trial[k]}' if trial else "") for k, v in before.items())
+        notes = f'<p>{e(row["before"]["reason"])}</p>'
+        if row.get("active"):
+            notes += f'<p>沿用策略　{e(row["active"])}</p>'
+        if row.get("method"):
+            notes += f'<p>本轮尝试　{e(row["method"])}</p>'
+        if trial:
+            notes += f'<p>复评　{e(row["trial"]["reason"])}</p>'
+        if name == "判断" and "candidate" in row:
+            for field, label in (("reason", "判断"), ("prepare", "准备"), ("advise", "建议"), ("watch", "等待")):
+                notes += f'<p><b>{label}</b>　{e(row["baseline"][field])} → {e(row["candidate"][field])}</p>'
+        if name == "选题":
+            for k, plan in row["baseline"].items():
+                alternative = row.get("candidate", {}).get(k)
+                notes += f'<p>{e(k)} · {"选择" if plan["selected"] else "搁置"}　{e(plan["reason"])}'
+                if alternative:
+                    notes += f' → {"选择" if alternative["selected"] else "搁置"}　{e(alternative["reason"])}'
+                notes += '</p>'
+        stages.append(f'<details><summary><b>{e(name)}</b>　{results}　{e(row["stop"])}</summary>{notes}</details>')
+    if not stages:
+        return ""
+    forecast = report.get("hypothesis")
+    learning = []
+    if forecast:
+        learning.append(f'<b>模拟业主还想问</b>　{e(forecast["question"])}')
+        learning.append(f'支持信号　{e(forecast["signal"])}')
+        learning.append(f'反例　{e(forecast["counterexample"])}')
+    methods = report["strategy_out"]["methods"]
+    changes = [f'{e(k)} · {e(v)}' for k, v in methods.items()] + list(map(e, report["lessons"]))
+    learning.append("下轮策略　" + ("、".join(changes) or "沿用基础规则"))
+    for t in report.get("order_trials", []):
+        note = "暂缓后重读" if "held" in t else "采用新顺序" if t["accepted"] else "保留原顺序"
+        stages.append(f'<p>{note}　{" → ".join(map(e, t["order"]))}</p>')
+    return ('<h2>模拟实验</h2><small>分数按原方案 → 试验方案展示。展开可看原因和最终取舍。</small>'
+            + "".join(stages) + '<h2>下次模拟要验证什么</h2>' + "".join(f"<p>{v}</p>" for v in learning))
+
+
+
 def daily_summary(run):
     if not run.get("daily"):
         return ""
@@ -147,6 +190,9 @@ def daily_summary(run):
     for k, item in report["after"].items():
         before = report["before"][k]
         change = report["changes"].get(k, "")
+        trial = report.get("trials", {}).get(k, {}).get("rating")
+        if trial:
+            change += f' · 试稿 {trial["content"]:.2f} 分，阅读 {trial["reading"]["final"]} 分'
         status = "候选" if k in run["posts"] else "待人工复核" if k in report.get("urgent_review", []) else "暂缓"
         ratings.append(f'<div style="padding:12px 0;border-top:1px solid #e2e9f3">'
                        f'<b>{status} · {e(item["quote"])}</b>'
@@ -157,7 +203,7 @@ def daily_summary(run):
             f'<p class="simulation">模拟候选 · 尚未发布 · 评分前后对照</p>'
             f'<h2>今日判断 · {e(plan["stage"])}</h2>{rows}'
             f'<details open><summary>RSI 模拟评分 · 内容 v6 与顺序阅读 v2 · 仅供审稿</summary>'
-            f'{"".join(ratings) or "本次没有成稿，保留待跟进事项。"}</details></section>')
+            f'{"".join(ratings) or "本次没有成稿，保留待跟进事项。"}</details>{experiments(report)}</section>')
 
 
 def render(run: dict) -> str:

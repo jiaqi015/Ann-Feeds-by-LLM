@@ -32,6 +32,7 @@ def produce(
     personalize: bool = False,
     daily: dict | None = None,
     capture_batch=None,
+    selector=select_topics,
 ) -> dict:
     batch = resolve_events(source)
     if len(batch.owners) == 1 and (personalize or source.get("editorial_history")):
@@ -42,7 +43,7 @@ def produce(
     selections = {}
     revision_log = {}
     if personalize and edits is None and previous is None:
-        batch, selections = select_topics(batch, model, daily=daily)
+        batch, selections = selector(batch, model, daily=daily)
     articles = None
     if previous is not None:
         if (
