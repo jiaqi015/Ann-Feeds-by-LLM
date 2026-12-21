@@ -223,11 +223,13 @@ export function createChat(boot, state, showScreen, markRead) {
     const action = POSTS.find((p) => p.id === postId)?.q?.find((q) => q.qid === qid);
     const question = action?.ask || label || action?.label || boot.shared?.[qid]?.user;
     if (!question) return toast('这条还在准备中');
+    state.traffic?.question(postId, Boolean(cardId));
     if (postId) markRead(postId);
     askApi(question, { postId });
   }
 
   function sendFreeQuery(text) {
+    if (state.screen === 'chat' && text.trim()) state.traffic?.question(state.chat.postId, false);
     askApi(text, { postId: state.screen === 'chat' ? state.chat.postId : '' });
   }
 

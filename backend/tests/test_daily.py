@@ -23,6 +23,8 @@ class Trial(Editor):
         self.selected = []
 
     def ask(self, stage, prompt, data, schema):
+        if stage == "traffic-panel":
+            return dict.fromkeys(data["虚拟业主"], "读完")
         if stage == "action-design":
             return dict(dict.fromkeys(schema["properties"], ""), choice="等待")
         if stage in ("rsi-world", "rsi-plan", "rsi-topics", "rsi-feedback"):

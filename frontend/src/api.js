@@ -18,6 +18,7 @@ export async function bootstrap(seed) {
 }
 
 export const api = {
+  traffic: (data) => request('traffic', 'POST', data),
   tasks: () => request('tasks'),
   createTask: (data) => request('tasks', 'POST', data),
   setTask: (id, status) => request('tasks/' + encodeURIComponent(id), 'PATCH', { status }),

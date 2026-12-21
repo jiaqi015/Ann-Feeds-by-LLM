@@ -24,6 +24,7 @@ from anzhu.feed.rehearsal import CoachedEditor, Cycle, evidence, outlook
 from anzhu.feed.rsi import GUIDANCE, excerpt, finish, improve
 from anzhu.feed.runtime import RuntimeModel
 from anzhu.feed.selection import select_topics
+from anzhu.feed.traffic import TIPS, next_layout, run_panel
 from anzhu.owner.lens import owner_lens, safe_snippet
 from anzhu.property.events import pending_viewing
 from anzhu.shared.values import timestamp
@@ -108,7 +109,8 @@ def exercise(seed, previous, now, model, count):
     hints = [GUIDANCE[k] for k in previous.get("lessons", []) if k in GUIDANCE]
     cross_day = {"plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
                  "prior_hypothesis_only": hypothesis}
-    editor = CoachedEditor(model, hints)
+    tips = [TIPS["advice"]] if next_layout(previous) == "advice" else []
+    editor = CoachedEditor(model, hints + tips)
 
     def choose(batch, writer, *, daily):
         context = dict(initial, events=evidence(batch), daily=daily,
@@ -180,6 +182,7 @@ def exercise(seed, previous, now, model, count):
             state["evolution"] = learned
     elif previous.get("evolution"):
         state["evolution"] = previous["evolution"]
+    report["traffic"], state["traffic"] = run_panel(model, cards, base["as_of"], previous)
     return run, state, expanded
 
 
@@ -221,6 +224,7 @@ def generate(root, seed, now, factory, count=3):
                    "improved": [k for k, v in run["rsi"]["stages"].items() if v["accepted"]],
                    "action": run["rsi"]["action"].get("result", run["rsi"]["action"]["status"]),
                    "evolution": run["rsi"].get("evolution", {}).get("status", "本轮无行动"),
+                   "traffic": {k: v for k, v in run["rsi"]["traffic"].items() if k != "units"},
                    "published": False}
         with TemporaryDirectory(dir=root) as tmp:
             folder = Path(tmp) / "result"

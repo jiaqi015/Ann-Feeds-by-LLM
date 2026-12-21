@@ -104,6 +104,9 @@ def article(run: dict, oid: str, row: dict) -> str:
     eid = row["event_id"]
     post = run["posts"][eid]
     draft = run["drafts"][eid]
+    paragraphs = [post["lead"], post["analysis"]]
+    if run.get("rsi", {}).get("traffic", {}).get("layout_in") == "advice":
+        paragraphs.reverse()
     facts = post["evidence"]
     image = post.get("illustration")
     figure = ""
@@ -130,8 +133,8 @@ def article(run: dict, oid: str, row: dict) -> str:
     return f'''<article id="{oid}-{eid}">
       <div class="meta">{row["position"]} · {post["time"]} · {e(post["channel"])}</div>
       <h3>{post["title"]}</h3>
-      <p>{post["lead"]}</p>
-      <p>{post["analysis"]}</p>
+      <p>{paragraphs[0]}</p>
+      <p>{paragraphs[1]}</p>
       {figure or chart_html(post["chart"])}
 
       <div class="questions">{question_html}</div>
@@ -185,6 +188,20 @@ def experiments(report):
     return ('<h2>模拟实验</h2><small>分数按原方案 → 试验方案展示。展开可看原因和最终取舍。</small>'
             + "".join(stages) + '<h2>下次模拟要验证什么</h2>' + "".join(f"<p>{v}</p>" for v in learning))
 
+
+
+def traffic_summary(report):
+    info = report.get("traffic")
+    if not info:
+        return ""
+    if not info.get("groups"):
+        return f'<p>模拟流量实验　{e(info["status"])}</p>'
+    rows = "".join(f'<p><b>{e(info["labels"][arm])}</b>　分配 {g["assigned"]}　阅读 {g["read"]}　'
+                   f'点开 {g["click"]}　追问 {g["followup"]}　采纳 {g["adopt"]}　'
+                   f'改变决定 {g["decision"]}　误解 {g["confused"]}</p>' for arm, g in info["groups"].items())
+    return (f'<h2>虚拟业主分组实验</h2>{rows}<p>{e(info["result"]["reason"])}。'
+            f'下一轮模拟采用{e(info["labels"][info["layout_out"]])}。'
+            '同一模型分批扮演业主，结果仅用于模拟，不能推断真实转化。</p>')
 
 
 def evolution_summary(report):
@@ -251,7 +268,7 @@ def daily_summary(run):
                        f'<p>{e(item["reason"])}</p><p>{e(item["reading"]["reason"])}</p></div>')
     return (f'<section class="feed" style="margin-bottom:20px;padding:20px">'
             f'<p class="simulation">模拟候选 · 尚未发布 · 评分前后对照</p>'
-            f'{action_summary(report)}{evolution_summary(report)}'
+            f'{action_summary(report)}{evolution_summary(report)}{traffic_summary(report)}'
             f'<h2>今日判断 · {e(plan["stage"])}</h2>{rows}'
             f'<details open><summary>RSI 模拟评分 · 内容 v6 与顺序阅读 v2 · 仅供审稿</summary>'
             f'{"".join(ratings) or "本次没有成稿，保留待跟进事项。"}</details>{experiments(report)}</section>')

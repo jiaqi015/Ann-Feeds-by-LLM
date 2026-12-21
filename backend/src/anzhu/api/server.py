@@ -26,6 +26,7 @@ from typing import Any
 from anzhu.followup import tasks
 from anzhu.infrastructure import repo
 from anzhu.api.bootstrap import bootstrap
+from anzhu.api import traffic
 from anzhu.owner.service import preference_view
 from anzhu.chat.context import HISTORY_LIMIT
 from anzhu.api.runtime import build_engine, build_owner_service, build_task_service
@@ -106,7 +107,7 @@ def _watch_tasks() -> None:
 
 
 def _boot() -> dict[str, Any]:
-    return bootstrap(
+    result = bootstrap(
         CONTENT,
         repo.snapshot(STATE),
         model_available=HARNESS.available,
@@ -115,6 +116,10 @@ def _boot() -> dict[str, Any]:
         history=HISTORY_LIMIT,
         max_text=MAX_TEXT,
     )
+    experiment = traffic.config(CONTENT)
+    if experiment:
+        result["traffic"] = experiment
+    return result
 
 
 # Content is immutable for a release. Only the shell carries current user state.
@@ -262,8 +267,8 @@ class Handler(BaseHTTPRequestHandler):
         # 取“可信代理链条之后”的那一跳；链不够长就以 peer 为准
         return chain[-hops] if len(chain) >= hops else peer
 
-    def _rate_ok(self) -> bool:
-        key = self._client_key()
+    def _rate_ok(self, namespace="chat") -> bool:
+        key = namespace + "/" + self._client_key()
         with _hits_lock:
             now = time.monotonic()
             cutoff = now - 60
@@ -396,6 +401,18 @@ class Handler(BaseHTTPRequestHandler):
         if not self._write_guard():
             return
         body = self._read_json()
+        if path == "/api/traffic":
+            experiment = traffic.config(CONTENT)
+            if not experiment:
+                return self._json(404, {"error": "inactive"})
+            if (self.headers.get("DNT") == "1" or self.headers.get("Sec-GPC") == "1") and body.get("event") != "leave":
+                return self._json(403, {"error": "opt_out"})
+            if not self._rate_ok("traffic"):
+                return self._json(429, {"error": "rate_limited"})
+            try:
+                return self._json(200, traffic.record(Path(repo.DATA_DIR) / traffic.STORE, experiment, body))
+            except ValueError as error:
+                return self._json(400, {"error": str(error)})
         if path in ("/api/reads", "/api/prefs"):
             service = build_owner_service(CONTENT, STATE)
             command = service.record_reads if path == "/api/reads" else service.change_preferences

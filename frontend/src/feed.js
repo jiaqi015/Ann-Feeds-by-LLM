@@ -1,6 +1,7 @@
 import { $, $$, esc } from './dom.js';
 import { isKeyPost, renderPost } from './cards.js';
 import { api } from './api.js';
+import { createTraffic } from './traffic.js';
 
 function swatch(color) {
   return /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color) ? color : 'transparent';
@@ -8,6 +9,7 @@ function swatch(color) {
 
 export function createFeed(boot, state) {
   const { posts: POSTS, display = {} } = boot;
+  state.traffic = createTraffic(boot.traffic, () => renderFeed());
   const HOUSE_OF = boot.house_of || {};
   const HOUSES = boot.houses || [];
   const card = (p) => renderPost(p, display[p.id] || {}, state.readIds.includes(p.id), boot.chat?.available);
@@ -208,6 +210,7 @@ export function createFeed(boot, state) {
           ? ''
           : '<p class="page-empty">这组暂时没有动态</p>';
     }
+    state.traffic?.attach(feed);
     if (feedPending) {
       renderFeedStatus();
       return;
