@@ -6,14 +6,14 @@ import re
 from dataclasses import replace
 
 from anzhu.feed.context import EventBatch, EventContext
-from anzhu.feed.contracts import TextModel, keyed_cards
+from anzhu.feed.contracts import TextModel, keyed_cards, schema_error
 from anzhu.feed.editorial import EditorialBrief, Exclusion
 from anzhu.feed.presentation import preference
 from anzhu.feed.prompts import selection_stage
 from anzhu.feed.prompts.selection import CASES
 from anzhu.property.events import pending_viewing
 
-VERSION = "owner-editor-4"
+VERSION = "owner-editor-5"
 
 
 def case_for(ctx: EventContext) -> list[dict]:
@@ -32,8 +32,9 @@ def topic_context(ctx: EventContext, conflict: bool) -> dict:
     packet.pop("comparison")
     owner = packet.pop("owner") or {}
     taste = owner.get("taste", {})
-    if owner.get("continuation"):
-        packet["continuation"] = owner["continuation"]
+    for key in ("continuation", "previously_shown", "previous_watch"):
+        if owner.get(key):
+            packet[key] = owner[key]
     if choice := preference(taste, packet["channel"]):
         packet["channel_preference"] = choice
     if packet["topic"] in taste.get("recent_topics", []):
@@ -64,7 +65,7 @@ def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict
     if not batch.contexts:
         return batch, plans
     lens = batch.contexts[0].owner or {}
-    keys = ("work", "pending", "remember", "focus", "recent_titles")
+    keys = ("work", "pending", "only_pending", "known", "remember", "focus", "recent_titles")
     needs = {k: lens[k] for k in keys if lens.get(k)}
     # See newer developments before older requests, regardless of event id.
     candidates = sorted(batch.contexts, key=lambda ctx: ctx.observed, reverse=True)
@@ -72,8 +73,9 @@ def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict
         group = {c.event["id"]: c for c in candidates[start : start + 6]}
         visits = {eid: len(c.affected_visits(owner)) for eid, c in group.items()}
         packets = [topic_context(ctx, bool(visits[eid])) for eid, ctx in group.items()]
-        for ctx, packet in zip(group.values(), packets):
-            if refs := pending_viewing(ctx):
+        requests = {eid: pending_viewing(c) for eid, c in group.items()}
+        for packet in packets:
+            if refs := requests[packet["event_id"]]:
                 packet["pending_viewing"] = list(refs)
         # Compare decisions across groups. An earlier idea is neither a fact nor a sent notice.
         prior = [
@@ -85,15 +87,23 @@ def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict
         for attempt in range(2):
             try:
                 response = stage.run(model, payload)
+                if error := schema_error(response, stage.output):
+                    raise ValueError(error)
                 rows = keyed_cards(response, group)
                 for packet in packets:
                     refs = packet.get("pending_viewing")
                     eid = packet["event_id"]
                     if refs and (not rows[eid]["selected"] or not set(refs) <= set(rows[eid]["facts"])):
                         raise ValueError(f"{eid} 有同一时段待核对，必须选中并引用 {refs}，不能当成重复确认")
+                    if needs.get("only_pending") and not (refs or visits[eid]):
+                        if rows[eid]["trigger"] not in ("answer", "hold"):
+                            raise ValueError(f"{eid} 业主只等指定结果，未直接回答就选 hold，不能另提建议")
                 replacements = check_overlaps(rows, response["overlaps"])
                 briefs = {
-                    eid: EditorialBrief.from_selection(rows[eid], ctx.facts, ctx.changed_facts, visits[eid])
+                    eid: EditorialBrief.from_selection(
+                        rows[eid], ctx.facts, ctx.changed_facts, visits[eid],
+                        pending=needs.get("pending", ()), conflict=bool(requests[eid]),
+                    )
                     for eid, ctx in group.items()
                 }
                 break

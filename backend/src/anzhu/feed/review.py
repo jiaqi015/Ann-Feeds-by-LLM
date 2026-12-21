@@ -57,10 +57,11 @@ def edit_followups(contexts: dict[str, EventContext], articles: dict, model) -> 
     for eid, context in contexts.items():
         article = articles[eid]
         visible = visible_evidence(evidence_use(article, context), context)
+        used = visible.union((context.owner or {}).get("previously_shown", []))
         items.append(
             {
                 "context": decision_context(context),
-                "unused_facts": [key for key in context.facts if key not in visible],
+                "unused_facts": [key for key in context.facts if key not in used],
                 "card": {k: article[k]["text"] for k in ("title", "lead", "analysis")},
                 "screen_visual": screen_visual(article, context),
             }

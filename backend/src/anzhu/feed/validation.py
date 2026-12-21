@@ -142,7 +142,7 @@ def check_draft(draft: dict, context: EventContext, *, publishing: bool = False,
             "标题、摘要和解读要各有增量",
         )
     if context.owner and title in context.owner["recent_titles"]:
-        add("title", "repeat", "和已读标题重复，需要新的切口")
+        add("title", "repeat", "和近期标题重复，需要新的切口")
     if not graphic_issue:
         refs = []
         if draft["comparison"] and context.comparison:

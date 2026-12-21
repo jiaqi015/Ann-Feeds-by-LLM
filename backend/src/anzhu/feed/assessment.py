@@ -6,7 +6,7 @@ from enum import Enum
 from anzhu.feed.presentation import check_questions, with_calendar_math
 from anzhu.feed.revisions import finding, heading_width
 from anzhu.feed.validation import FIELDS, check_draft
-from anzhu.property.events import PropertyRelation
+from anzhu.property.events import PropertyRelation, pending_viewing
 
 
 def evidence_use(draft, ctx):
@@ -60,15 +60,34 @@ def decision_issues(draft, ctx):
     def prose(text):
         return re.sub(r"\s", "", text).rstrip("。！？")
 
-    seen = {prose(draft[key]["text"]) for key in ("lead", "analysis")}
+    def sentences(text):
+        return {prose(s) for s in re.split(r"[。！？]", text) if prose(s)}
+
+    def phrases(text):
+        words = re.sub(r"\W", "", text)
+        return set(zip(words, words[1:], words[2:]))
+
+    seen = set()
+    wording = set()
+    for key in ("lead", "analysis"):
+        lines = sentences(draft[key]["text"])
+        if key == "analysis" and any(len(line) >= 16 and line in other for line in seen for other in lines):
+            yield finding("analysis", "repeat", "解读重复了摘要中的整句，保留取舍与限制，删去重复的数据。")
+        seen.update(lines)
+        wording.update(phrases(draft[key]["text"]))
     for i, question in enumerate(draft["questions"], 1):
-        answer = prose(question["answer"]["text"])
-        if len(answer) >= 12 and answer in seen:
+        answer = question["answer"]["text"]
+        parts = sentences(answer)
+        chunks = phrases(answer)
+        # Long answers can rearrange whole clauses and still give little new information.
+        copied = len(chunks) >= 42 and len(chunks & wording) * 3 >= len(chunks) * 2
+        if copied or (len(prose(answer)) >= 12 and parts and parts <= seen):
             if i == 1:
                 yield finding("q1", "decision", "首答照搬卡面，补充一个会改变做法的条件或可直接发送的话。")
             else:
                 yield finding("questions", "decision", "第二答重复已有内容，没有独立问题时只保留首问并填 single_reason。")
-        seen.add(answer)
+        seen.update(parts)
+        wording.update(chunks)
 
 
 def inspect_draft(draft, ctx, *, locked=False):
@@ -85,6 +104,14 @@ def inspect_draft(draft, ctx, *, locked=False):
     if ctx.editorial_brief:
         required = ctx.editorial_brief.required_evidence(ctx.changed_facts)
         visible = visible_evidence(used, ctx)
+        missing = set(pending_viewing(ctx)) - visible
+        if missing:
+            issues.append(
+                finding(
+                    "lead", "evidence",
+                    "卡面须交代已约、同一时段的新请求和待答复状态，补引" + "、".join(sorted(missing)),
+                )
+            )
         change = ctx.facts["comparison-change"] if ctx.comparison else {}
         if ctx.editorial_brief.affected_visits and draft["questions"] and change.get("unit") == "分钟":
             travel_refs = {"comparison-change", *change["basis"]}
@@ -124,7 +151,7 @@ def decide_review(ctx, issues, defer_reason, *, locked, final):
     """A deferral is never a shortcut around a broken draft or a required viewing reminder."""
     if defer_reason:
         brief = ctx.editorial_brief
-        if issues or locked or not brief or brief.affected_visits:
+        if issues or locked or not brief or brief.affected_visits or pending_viewing(ctx):
             raise ValueError(f"{ctx.event['id']} 暂缓不能代替问题修订、锁稿复核或带看提醒")
         return ReviewDecision.DEFER
     if not issues:

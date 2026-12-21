@@ -45,6 +45,9 @@ class Editor(ModelDouble):
                     dict(
                         event_id=event["event_id"],
                         selected=not self.skip,
+                        trigger="hold" if self.skip else "decision",
+                        pending_index=0,
+                        next_signal="预约安排发生变化",
                         reason="业主当前安排",
                         owner_need="预约前准备",
                         decision="是否要调整安排",

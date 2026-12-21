@@ -123,10 +123,20 @@ function checklistLead(p) {
   return chartHtml({ ...p.chart, caption: '', items });
 }
 
+// Compare whole statements only. A match inside a condition or negation is not a repeat.
+function repeatsStatement(copy, earlier) {
+  const plain = (s) => feedText(s?.replace(/<b>([^<>]*)<\/b>/g, '$1')).replace(/\s+/g, '');
+  const statement = plain(copy).replace(/。$/, '');
+  return !!statement && earlier.some((s) =>
+    plain(s).split(/[。；]/).some((sentence) => sentence === statement || sentence.startsWith(statement + '：')),
+  );
+}
+
 export function renderPost(p, view, read, chatAvailable) {
   const edited = !!p.brief_visual || p.meta?.format_version === 'decision-feed-v1';
   const checklist = edited || !view.checklist ? '' : checklistLead(p);
   if (checklist && view.analysis) p = { ...p, analysis: view.analysis, why: view.why };
+  if (!edited && view.clarification) p = { ...p, analysis: view.clarification.analysis, why: view.clarification.why };
   const readCls = read ? ' read' : '';
   const actions = (p.q || [])
     .slice(0, 2)
@@ -137,36 +147,8 @@ export function renderPost(p, view, read, chatAvailable) {
       return '<button class="act' + (i === 0 ? ' primary' : '') + '"' + attr + '>' + label + '</button>';
     })
     .join('');
-  if (edited) {
-    // Markdown and HTML never come from the writer. The server formats an optional focus span.
-    const kind = p.kind.replace(/^虚构演练 · /, '');
-    const photo = p.brief_visual === 'photo' || p.illustration ? renderPostPhoto(p, view.photo) : '';
-    return (
-      '<article class="post ' +
-      (p.tier === 'hero' ? 'hero' : 'brief') +
-      readCls +
-      '" data-id="' +
-      esc(p.id) +
-      '">' +
-      '<div class="post-meta"><span>' +
-      feedText(p.time) +
-      '</span><span class="pm-kind">' +
-      feedText(kind) +
-      '</span></div>' +
-      postHeading(p.title, view.heading) +
-      '<p class="post-lead">' +
-      feedCopy(p.lead) +
-      '</p>' +
-      (p.analysis ? '<p class="post-analysis">' + feedCopy(p.analysis) + '</p>' : '') +
-      (photo || chartHtml(p.chart)) +
-      (p.house ? houseCard(p) : '') +
-      '<div class="actions-row">' +
-      actions +
-      '</div></article>'
-    );
-  }
-  const agent = p.meta?.prov === 'codex+evidence-review';
-  const simulated = p.meta?.source_mode === 'simulated';
+  const agent = !edited && p.meta?.prov === 'codex+evidence-review';
+  const simulated = p.meta?.source_mode === 'simulated' || /^虚构演练 · /.test(p.kind);
   const kind = simulated ? p.kind.replace(/^虚构演练 · /, '') : p.kind;
   const meta =
     '<div class="post-meta"><span>' +
@@ -176,16 +158,19 @@ export function renderPost(p, view, read, chatAvailable) {
     '</span>' +
     (simulated ? '<span class="post-sim">模拟</span>' : '') +
     '</div>';
-  const photo = renderPostPhoto(p, view.photo);
+  const photo = !edited || p.brief_visual === 'photo' || p.illustration ? renderPostPhoto(p, view.photo) : '';
   const figure = photo || (checklist ? '' : chartHtml(p.chart));
   const title = postHeading(p.title, view.heading);
+  const analysis = p.analysis && !repeatsStatement(p.analysis, [p.lead]) ? p.analysis : '';
+  const why = !edited && !agent && p.why && !repeatsStatement(p.why, [p.lead, analysis]) ? p.why : '';
   const body =
-    (checklist || '<p class="post-lead">' + feedCopy(p.lead) + (agent && p.analysis ? feedCopy(p.analysis) : '') + '</p>') +
-    (!agent && p.analysis ? '<p class="post-analysis">' + feedCopy(p.analysis) + '</p>' : '') +
-    (!agent && p.why ? '<p class="post-why">' + feedCopy(p.why) + '</p>' : '');
+    (checklist || '<p class="post-lead">' + feedCopy(p.lead) + (agent ? feedCopy(analysis) : '') + '</p>') +
+    (!agent && analysis ? '<p class="post-analysis">' + feedCopy(analysis) + '</p>' : '') +
+    (why ? '<p class="post-why">' + feedCopy(why) + '</p>' : '');
+  const hero = edited ? p.tier === 'hero' : isKeyPost(p);
   return (
     '<article class="post ' +
-    (isKeyPost(p) ? 'hero' : 'brief') +
+    (hero ? 'hero' : 'brief') +
     readCls +
     '" data-id="' +
     esc(p.id) +

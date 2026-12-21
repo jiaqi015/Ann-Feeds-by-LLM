@@ -9,6 +9,8 @@ from hashlib import sha256
 
 from anzhu.feed.context import stable_post_id
 from anzhu.feed.editorial import Exclusion
+from anzhu.owner.lens import safe_snippet
+from anzhu.property.events import pending_viewing
 from anzhu.shared.values import timestamp
 
 
@@ -22,6 +24,14 @@ def signature(ctx):
     # Exclude editorial labels, generated prose, keys and ingestion time. A scheduled window is a fact.
     evidence = sorted((f["label"], f["display"]) for f in ctx.facts.values() if not f.get("basis"))
     return digest([ctx.subject["id"], ctx.event["type"], evidence])
+
+
+def event_scope(ctx):
+    return digest([ctx.subject["id"], ctx.event["type"]])
+
+
+def fact_key(fact):
+    return digest([fact["label"], fact["display"]])
 
 
 def appointment_keys(ctx, owner):
@@ -64,21 +74,25 @@ def filter_delivered_events(batch, history):
         else:
             if old and old["signature"] != fingerprint:
                 # Old material is never injected back into facts. Only tell the editor where to look.
+                same_scope = old.get("event_scope") == event_scope(ctx)
                 prior = set(old.get("fact_keys", []))
-                focus = (
-                    [
-                        k
-                        for k, f in ctx.facts.items()
-                        if not f.get("basis") and digest([f["label"], f["display"]]) not in prior
-                    ]
-                    if prior
-                    else []
-                )
+                current_keys = {k: fact_key(f) for k, f in ctx.facts.items() if not f.get("basis")}
+                if "event_scope" in old and not same_scope:
+                    raise ValueError(f"{eid} 已发布事件不能更换主体或类型，请使用新编号")
+                focus = [k for k, key in current_keys.items() if key not in prior] if prior else []
+                # Missing data alone does not establish a cancellation or other new outcome.
+                if prior and not focus and not slots and not pending_viewing(ctx):
+                    excluded.append(Exclusion.NO_PROGRESS.record(eid))
+                    continue
+                shown = set(old.get("shown_keys", [])) if same_scope else set()
+                watch = safe_snippet(old.get("next_signal")) if same_scope else ""
                 ctx = replace(
                     ctx,
                     owner={
                         **(ctx.owner or {}),
                         "continuation": {"previous_revision": old["revision"], "changed_facts": focus},
+                        "previously_shown": [k for k, key in current_keys.items() if key in shown],
+                        "previous_watch": watch,
                     },
                 )
             seen.add((fingerprint, tuple(slots)))

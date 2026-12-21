@@ -6,7 +6,7 @@ from datetime import timedelta
 from unittest.mock import Mock, patch
 
 import pytest
-from anzhu.feed.assessment import inspect_draft
+from anzhu.feed.assessment import decide_review, inspect_draft
 from anzhu.feed.context import resolve_events
 from anzhu.feed.presentation import decision_context, numeric_series
 from anzhu.feed.production import produce
@@ -221,3 +221,107 @@ def test_unanswered_viewing_needs_matching_slot_and_local_evidence():
     with pytest.raises(ValueError, match="必须选中"):
         select_topics(candidate, model)
     assert model.rounds == ["select", "select"]
+
+    def confirmed(stage, prompt, data, schema):
+        output = Editor().ask(stage, prompt, data, schema)
+        output["cards"][0].update(trigger="conflict", facts=list(facts))
+        return output
+
+    selected, _ = select_topics(candidate, Mock(ask=confirmed))
+    picked = selected.contexts[0]
+    with pytest.raises(ValueError, match="暂缓"):
+        decide_review(picked, [], "刚发过提醒", locked=False, final=False)
+    draft = produce(sample(), Editor(), personalize=True)["drafts"]["daylight-cover"]
+    refs = {k: {**v, "display": v["value"]} for k, v in facts.items()}
+    picked = replace(picked, facts=refs)
+    for name in ("title", "lead", "analysis", "why"):
+        draft[name]["facts"] = ["booked", "request"]
+    draft["questions"][0]["answer"]["facts"] = ["pending"]
+    assert any("补引pending" in f["problem"] for f in inspect_draft(draft, picked)[0])
+    draft["lead"]["facts"].append("pending")
+    assert not any("补引" in f["problem"] for f in inspect_draft(draft, picked)[0])
+
+
+def test_only_the_matching_question_reaches_the_editor_and_known_is_not_evidence():
+    data = sample()
+    data["owners"][0].update(
+        pending=["底价是多少", "何时补拍", "怎么展示客厅"], known=["已经看过首图", "联系 138 0000 0000"],
+        only_pending=True,
+    )
+    model = Editor()
+    original = model.ask
+
+    def ask(stage, prompt, packet, schema):
+        result = original(stage, prompt, packet, schema)
+        if stage == "select":
+            assert packet["owner"]["known"] == ["已经看过首图"]
+            assert packet["owner"]["pending"] == ["何时补拍", "怎么展示客厅"]
+            assert packet["owner"]["only_pending"]
+            result["cards"][0].update(trigger="answer", pending_index=2)
+        else:
+            context = packet["events"][0] if stage == "write" else packet["items"][0]["context"]
+            assert context["owner"]["current_question"] == "怎么展示客厅"
+            assert "何时补拍" not in str(context) and "已经看过首图" not in str(context)
+            assert context["editorial_brief"]["next_signal"] == "预约安排发生变化"
+            assert set(context["facts"]) == {"cover-living", "cover-slot", "cover-plan"}
+        return result
+
+    model.ask = ask
+    run = produce(data, model, personalize=True)
+    assert "怎么展示客厅" not in str(run["posts"])
+    assert "预约安排发生变化" not in str(run["posts"])
+
+
+@pytest.mark.parametrize("change", [
+    {"trigger": "answer", "pending_index": 0},
+    {"trigger": "answer", "pending_index": 2},
+    {"trigger": "conflict"},
+    {"trigger": "hold"},
+    {"next_signal": " "},
+    {"next_signal": "底价多少"},
+    {"facts": ["known"]},
+])
+def test_invalid_selection_cannot_cross_the_owner_or_fact_boundary(change):
+    source = sample()
+    source["owners"][0].update(pending=["需要改首图吗"], known=["已经看过首图"])
+
+    def reply(*args):
+        output = Editor().ask(*args)
+        output["cards"][0].update(change)
+        return output
+
+    model = Mock()
+    model.ask.side_effect = reply
+    with pytest.raises(ValueError):
+        select_topics(resolve_events(source), model)
+    assert model.ask.call_count == 2
+
+
+def test_waiting_for_a_specific_answer_prevents_unrelated_advice_but_not_conflicts():
+    for event in ("daylight-cover", "gate-detour"):
+        source = sample(event)
+        source["owners"][0].update(work="只等买家回复", pending=["确认到访了吗"])
+        if event == "daylight-cover":
+            with pytest.raises(ValueError, match="只等指定结果"):
+                select_topics(resolve_events(source), Editor())
+        else:
+            assert select_topics(resolve_events(source), Editor())[0].contexts
+
+
+def test_cut_and_paste_of_several_card_sentences_is_not_a_new_answer():
+    source = sample()
+    ctx = resolve_events(source).contexts[0]
+    draft = produce(source, Editor(), personalize=True)["drafts"]["daylight-cover"]
+    lead = "现在的首图只看得到沙发。"
+    analysis = "换到门口试拍一张横图，把客厅、餐厅和窗户放进同一个画面，再看能否说清现在的摆法。"
+    draft["lead"]["text"] = lead
+    draft["analysis"]["text"] = analysis
+    answer = draft["questions"][0]["answer"]
+    for text in (analysis + lead, "先试试。" + lead + analysis):
+        answer["text"] = text
+        assert any(f["field"] == "q1" and f["code"] == "decision" for f in inspect_draft(draft, ctx)[0])
+    answer["text"] = "站在过道拍完后，把照片缩小到列表图大小，再请没来过的人指出餐桌的位置。"
+    assert not any(f["code"] == "decision" for f in inspect_draft(draft, ctx)[0])
+    draft["lead"]["text"] = "只看这批。门店四套房合计从十八组次降到十四组次。"
+    draft["analysis"]["text"] = "门店四套房合计从十八组次降到十四组次，先核实各套记录。"
+    assert any(f["field"] == "analysis" and f["code"] == "repeat" for f in inspect_draft(draft, ctx)[0])

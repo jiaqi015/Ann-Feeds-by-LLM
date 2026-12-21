@@ -17,6 +17,13 @@ from anzhu.infrastructure.harness import Harness
 
 
 class AgentRuntimeTests(unittest.TestCase):
+    def test_market_explanations_keep_aggregate_and_individual_evidence_separate(self):
+        for prompt in (prompts.OPENING, prompts.CONVERSATION, prompts.LOOKUP_SYNTHESIS):
+            self.assertIn(prompts.MARKET_SCOPE, prompt)
+        post = dict(id="month", title="片区成交", lead="均价持平", analysis="未经证实的因果推断")
+        self.assertIn("均价持平", context.post_block(post, full=True))
+        self.assertNotIn(post["analysis"], context.post_block(post, full=True))
+
     def test_weekly_business_metadata_uses_report_date(self):
         source = OpenHouseContext()
         source._ts = time.time()

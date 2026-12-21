@@ -95,6 +95,9 @@ class EditorialTests(TestCase):
             dict(
                 event_id=c.event["id"],
                 selected=True,
+                trigger="decision",
+                pending_index=0,
+                next_signal="新照片展示客厅全貌",
                 reason="当前需求",
                 owner_need="展示",
                 decision="选图",
@@ -106,6 +109,7 @@ class EditorialTests(TestCase):
             for c in batch.contexts
         ]
         rows[-1]["selected"] = False
+        rows[-1]["trigger"] = "hold"
         model = Mock()
         model.ask.return_value = {"overlaps": [], "cards": rows}
         result, plans = select_topics(batch, model)

@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from anzhu.api.bootstrap import bootstrap
+from anzhu.api.bootstrap import bootstrap, card_views
 from anzhu.owner.service import OwnerService
 from anzhu.owner.model import InvalidOwnerInput
 from anzhu.feed import prompts
@@ -120,6 +120,18 @@ def test_owner_writes_validate_first_and_preserve_content():
     assert boot["tasks"] == state["tasks"] and boot["profile"] == state["profile"]
     assert boot["floor"]["price"] == 480
     assert "totalShows" not in boot["me"] and boot["pool_size"] is None
+
+
+def test_legacy_copy_does_not_overwrite_a_revised_analysis_or_why():
+    data = json.loads((ROOT / "backend/data/content.json").read_bytes())
+    for pid in ("deal-rebound", "elder-care", "home-service"):
+        post = next(p for p in data["posts"] if p["id"] == pid)
+        original = deepcopy(post)
+        correction = card_views([post])[pid]["clarification"]
+        assert correction["analysis"] and not correction["why"]
+        assert post == original
+        for field in ("why", "analysis"):
+            assert "clarification" not in card_views([{**post, field: "新稿"}])[pid]
 
 
 def test_release_is_self_contained_and_excludes_editor_data(tmp_path):

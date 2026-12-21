@@ -128,6 +128,49 @@ class ContinuityTests(TestCase):
         data["owners"][0]["id"] = "prelisting"
         self.assertNotIn("editorial_history", enrich(data, state))
 
+    def test_next_signal_and_shown_refs_are_bound_to_one_confirmed_event(self):
+        from anzhu.feed.selection import topic_context
+        from anzhu.feed.review import edit_followups
+        from test_editorial_decisions import Editor
+
+        self.run = produce(self.source, Editor(), personalize=True)
+        self.served["posts"] = list(self.run["posts"].values())
+        self.assertEqual(self.save(), 1)
+        data = apply_memory(self.source, self.db, [])
+        data["events"][0]["revision"] = 2
+        facts = data["sources"][0]["facts"]
+        facts[0]["id"] = "renamed"
+        facts[1]["value"] = "周六上午补拍"
+        batch = filter_delivered_events(resolve_events(data), data["editorial_history"])
+        ctx = batch.contexts[0]
+        packet = topic_context(ctx, False)
+        self.assertEqual(packet["previously_shown"], ["renamed"])
+        self.assertEqual(packet["previous_watch"], "预约安排发生变化")
+        self.assertEqual(ctx.changed_facts, ["cover-slot"])
+        draft = deepcopy(self.run["drafts"]["daylight-cover"])
+        for name in ("lead", "analysis", "title", "why"):
+            draft[name]["facts"] = ["cover-slot"]
+        model = Editor()
+        with patch.object(model, "ask", wraps=model.ask) as calls:
+            edit_followups({"daylight-cover": ctx}, {"daylight-cover": draft}, model)
+        item = calls.call_args.args[2]["items"][0]
+        self.assertEqual(item["unused_facts"], ["cover-plan"])
+        self.assertNotIn("previous_watch", item["context"]["owner"])
+        data["events"][0]["type"] = "unrelated"
+        with self.assertRaisesRegex(ValueError, "更换主体或类型"):
+            filter_delivered_events(resolve_events(data), data["editorial_history"])
+
+    def test_deleted_facts_alone_do_not_announce_a_new_outcome(self):
+        self.save()
+        data = apply_memory(self.source, self.db, [])
+        data["events"][0]["revision"] = 2
+        data["sources"][0]["facts"].pop(1)
+        model = Mock()
+        with self.assertRaises(NoUpdate) as result:
+            produce(data, model, personalize=True)
+        self.assertEqual(result.exception.excluded[0]["code"], "NO_PROGRESS")
+        model.ask.assert_not_called()
+
     def test_identical_evidence_inside_batch_only_written_once(self):
         self.source["events"].append(dict(self.source["events"][0], id="copy"))
         result = filter_delivered_events(resolve_events(self.source), [])

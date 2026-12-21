@@ -36,6 +36,9 @@ def _card_view(post: dict) -> dict:
         revision = legacy["checklists"][pid]
         if revision and post.get("why") == revision["original"]:
             view.update(revision["copy"])
+    correction = legacy["clarifications"].get(pid)
+    if correction and all(post.get(k) == correction[k] for k in ("analysis", "why")):
+        view["clarification"] = correction["copy"]
     return {k: v for k, v in view.items() if v is not None}
 
 

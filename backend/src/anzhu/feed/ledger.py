@@ -8,7 +8,10 @@ from pathlib import Path
 
 from anzhu.shared.schema import published_post
 from anzhu.feed.context import resolve_events
-from anzhu.feed.history import appointment_keys, digest, signature
+from anzhu.feed.assessment import evidence_use, visible_evidence
+from anzhu.feed.history import appointment_keys, digest, event_scope, fact_key, signature
+from anzhu.feed.presentation import with_calendar_math
+from anzhu.owner.lens import safe_snippet
 from anzhu.recommendation.memory import transaction
 from anzhu.recommendation.taste import record, scope
 from anzhu.shared.values import timestamp
@@ -49,6 +52,12 @@ def record_snapshot(memory, run, served, owner, at):
         actual = {k: v for k, v in online.get(post["id"], {}).items() if k != "recommendation"}
         if actual != expected and actual != published_post(expected):
             raise ValueError(f"{eid} 发布回读不一致，保留旧记录")
+        # Separate cited on-card evidence from the full input used for revision checks.
+        prepared = with_calendar_math(ctx)
+        visible = visible_evidence(evidence_use(draft, prepared), prepared)
+        keys = {k: fact_key(f) for k, f in ctx.facts.items() if not f.get("basis")}
+        plan = run.get("editorial_plans", {}).get(eid, {})
+        watch = safe_snippet(plan.get("next_signal")) if plan.get("selected") else ""
         pending.append(
             {
                 "at": at,
@@ -58,9 +67,10 @@ def record_snapshot(memory, run, served, owner, at):
                 "topic": ctx.event["topic"],
                 "channel": post["channel"],
                 "signature": signature(ctx),
-                "fact_keys": [
-                    digest([f["label"], f["display"]]) for f in ctx.facts.values() if not f.get("basis")
-                ],
+                "event_scope": event_scope(ctx),
+                "fact_keys": list(keys.values()),
+                "shown_keys": [key for k, key in keys.items() if k in visible],
+                **({"next_signal": watch} if watch else {}),
                 "appointment_keys": appointment_keys(ctx, batch.owners[0]),
                 "wire": digest(expected),
             }

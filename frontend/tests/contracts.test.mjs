@@ -107,6 +107,36 @@ test('feed text and relevance stay visible without a disclosure control', () => 
   }
 });
 
+test('only complete repeated statements disappear, even across bold markup', () => {
+  const card = Object.freeze({
+    id: 'repeat', title: '如何安排', lead: '先核实时间。', kind: '带看',
+    analysis: '先问<b>经纪人</b>：下午有空吗？', why: '先问经纪人。', time: '11:00',
+  });
+  const show = (patch) => renderPost({ ...card, ...patch }, {}, false, true);
+  assert.doesNotMatch(show({}), /post-why/);
+  assert.match(show({ why: '先问经纪人能否改期。' }), /post-why/);
+  assert.match(show({ analysis: '不用先问经纪人。' }), /post-why/);
+  assert.match(show({ analysis: '不要这样说：先问经纪人。' }), /post-why/);
+  assert.doesNotMatch(show({ analysis: '<b>先核实时间</b>。' }), /post-analysis/);
+  assert.equal(card.why, '先问经纪人。');
+});
+
+test('a legacy clarification only changes display text, preserving actions and simulation labels', () => {
+  const card = Object.freeze({
+    id: 'example', title: '成交变化', lead: '均价持平。', analysis: '旧判断', why: '旧说明',
+    kind: '虚构演练 · 成交', q: [{ qid: 'post:example:detail', label: '怎么判断' }],
+  });
+  const view = { clarification: { analysis: '先对比同类房。', why: '' } };
+  const html = renderPost(card, view, false, true);
+  assert.match(html, /先对比同类房/);
+  assert.doesNotMatch(html, /旧判断|旧说明|post-why/);
+  assert.match(html, /data-qid="post:example:detail">怎么判断/);
+  const current = renderPost({ ...card, meta: { format_version: 'decision-feed-v1' } }, view, false, true);
+  assert.match(current, /post-sim">模拟/);
+  assert.match(current, /旧判断/);
+  assert.equal(card.analysis, '旧判断');
+});
+
 test('only paired editorial bold survives, with no double escaping of stored entities', () => {
   const raw = '<em title="sample">demo</em>';
   const post = {

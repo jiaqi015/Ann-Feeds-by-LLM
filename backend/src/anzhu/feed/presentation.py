@@ -126,8 +126,13 @@ def decision_context(ctx, *, include_comparison=False):
         packet["editorial_brief"] = asdict(ctx.editorial_brief)
     if ctx.owner:
         owner = ctx.owner
-        keys = ("work", "pending", "remember", "continuation")
+        keys = ("work", "pending", "remember", "continuation", "previously_shown")
         packet["owner"] = {k: owner[k] for k in keys if owner.get(k)}
+        if ctx.editorial_brief:
+            index = packet["editorial_brief"].pop("pending_index")
+            packet["owner"].pop("pending", None)
+            if index:
+                packet["owner"]["current_question"] = owner["pending"][index - 1]
         formats = {form: choice for form in FORMATS if (choice := preference(owner.get("taste", {}), form))}
         if formats:
             packet["owner"]["formats"] = formats

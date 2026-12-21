@@ -98,6 +98,9 @@ SELECTION = object_schema(
         object_schema(
             event_id=TEXT,
             selected=BOOL,
+            trigger={"type": "string", "enum": ["answer", "decision", "conflict", "hold"]},
+            pending_index={"type": "integer"},
+            next_signal=TEXT,
             reason=TEXT,
             decision=TEXT,
             owner_need=TEXT,
