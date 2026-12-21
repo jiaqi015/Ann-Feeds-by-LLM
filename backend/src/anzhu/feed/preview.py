@@ -136,6 +136,30 @@ def article(run: dict, oid: str, row: dict) -> str:
     </article>'''
 
 
+def daily_summary(run):
+    if not run.get("daily"):
+        return ""
+    plan = run["daily"]["plan"]
+    rows = "".join(f'<p><b>{label}</b>　{e(plan[key])}</p>' for key, label in
+                   (("reason", "判断依据"), ("prepare", "小安可做"), ("advise", "业主可做"), ("watch", "继续关注")))
+    report = run["rsi"]
+    ratings = []
+    for k, item in report["after"].items():
+        before = report["before"][k]
+        change = report["changes"].get(k, "")
+        status = "候选" if k in run["posts"] else "待人工复核" if k in report.get("urgent_review", []) else "暂缓"
+        ratings.append(f'<div style="padding:12px 0;border-top:1px solid #e2e9f3">'
+                       f'<b>{status} · {e(item["quote"])}</b>'
+                       f'<p>内容 {before["content"]:.2f} → {item["content"]:.2f}　'
+                       f'顺序阅读 {before["reading"]["final"]} → {item["reading"]["final"]}　{e(change)}</p>'
+                       f'<p>{e(item["reason"])}</p><p>{e(item["reading"]["reason"])}</p></div>')
+    return (f'<section class="feed" style="margin-bottom:20px;padding:20px">'
+            f'<p class="simulation">模拟候选 · 尚未发布 · 评分前后对照</p>'
+            f'<h2>今日判断 · {e(plan["stage"])}</h2>{rows}'
+            f'<details open><summary>RSI 模拟评分 · 内容 v6 与顺序阅读 v2 · 仅供审稿</summary>'
+            f'{"".join(ratings) or "本次没有成稿，保留待跟进事项。"}</details></section>')
+
+
 def render(run: dict) -> str:
     feeds = list(run["feeds"].items())
     headings = "".join(f'<th>{e(f["owner"]["label"])}</th>' for _, f in feeds)
@@ -159,7 +183,8 @@ def render(run: dict) -> str:
         if not items:
             items = "<p>这批素材暂时没有能成卡的事件。</p>"
         panels.append(f'<section id="panel-{oid}" role="tabpanel" aria-labelledby="tab-{oid}"{hidden}><p class="muted">{e(feed["owner"]["work"])}</p><div class="feed">{items}</div></section>')
-    excluded = "".join(f'<li>{e(row["event_id"])} · {e(row["reason"])}</li>' for row in run["excluded"])
+    excluded = "".join(f'<li>{e(row["event_id"])} · {e(row["reason"])} '
+                       f'{e(" ".join(map(str, row.get("issues", []))))}</li>' for row in run["excluded"])
     models = "、".join(dict.fromkeys(r["model"] for r in run["model_runs"]))
     mode = "虚构演练" if run["mode"] == "simulated" else "资料回放"
     ranking_title = "同一批动态，两种排序" if len(feeds) == 2 else "本次动态排序"
@@ -168,6 +193,7 @@ def render(run: dict) -> str:
 <title>小安动态 · {mode}</title><style>{STYLE}</style>
 <main>
   <header><h1>小安动态</h1><p><span class="simulation">{mode}</span> · {len(run["posts"])} 张新动态 · {e(run["as_of"][:10])}</p></header>
+  {daily_summary(run)}
   <div class="workspace">
     <div>
       <div class="tabs" role="tablist" aria-label="选择业主状态">{"".join(tabs)}</div>

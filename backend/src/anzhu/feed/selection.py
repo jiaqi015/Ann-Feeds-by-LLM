@@ -57,7 +57,7 @@ def check_overlaps(rows, overlaps):
     return replacements
 
 
-def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict]:
+def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[EventBatch, dict]:
     if len(batch.owners) != 1:
         raise ValueError("个性化选题需要单独的业主上下文")
     owner = batch.owners[0]
@@ -84,6 +84,14 @@ def select_topics(batch: EventBatch, model: TextModel) -> tuple[EventBatch, dict
         ][-8:]
         payload = {"version": VERSION, "owner": needs, "already_selected": prior, "events": packets}
         stage = selection_stage(any("continuation" in event for event in packets))
+        if daily:
+            payload["daily"] = daily
+            stage = replace(stage, instruction=stage.instruction +
+                            "\n参考 daily.plan 分清小安能做的准备、需要业主知道的变化和仍需等待的结果。"
+                            "近期候选只用于查重，没有发布或阅读含义。复盘建议只影响取舍。"
+                            "每日判断和其他卡的材料均不可充当本事件证据。"
+                            "不要把测量等同于不满意，不从到访者推断另一组改期原因。"
+                            "数字变化核对两个时期的原值，缺少原因时保持未知。")
         for attempt in range(2):
             try:
                 response = stage.run(model, payload)

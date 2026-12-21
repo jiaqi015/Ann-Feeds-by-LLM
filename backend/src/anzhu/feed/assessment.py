@@ -94,6 +94,13 @@ def inspect_draft(draft, ctx, *, locked=False):
     ctx = with_calendar_math(ctx)
     issues = []
     check_draft(draft, ctx, publishing=True, findings=issues)
+    for row in draft.get("status_items") or []:
+        fact = ctx.facts.get(row.get("fact"), {})
+        if fact.get("unit") in ("组", "人", "人次", "组次", "次", "套", "户") and isinstance(
+            fact.get("value"), (int, float)
+        ):
+            issues.append(finding("visual", "status", "组数、人数等统计量不能用办理进度表示。正文已说清时用 null。"))
+            break
     issues.extend(finding("questions", "decision", msg) for msg in check_questions(draft))
     issues.extend(decision_issues(draft, ctx))
     if not locked and heading_width(draft["title"]["text"]) > 19.5:

@@ -41,6 +41,8 @@ def write_bundle(output: Path, result: dict) -> None:
         put_json(pending / "run.json", result)
         (pending / "index.html").write_text(render(result), encoding="utf-8")
         for oid, feed in result["feeds"].items():
+            if not result["posts"]:
+                continue
             target = pending / oid
             target.mkdir()
             posts = owner_posts(result["posts"], feed["ranking"])

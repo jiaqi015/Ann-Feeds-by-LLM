@@ -93,6 +93,14 @@ PYTHONPATH=backend/src python3 -m anzhu.api.server --host 127.0.0.1 --port 18941
 
 ## 新动态的生产、排序和混排
 
+### 每日演练与 RSI
+
+独立编辑任务使用单业主模拟资料和服务模型。运行 `PYTHONPATH=backend/src python3 -m anzhu.feed.daily --root "$HOME/.f1-daily" --seed backend/examples/feed_agent/daily.json`。每次默认模拟三个变化，核对上一次的判断和等待条件，决定需要准备、建议和关注的事项，再执行选题、写作和审稿。当天重复调用返回已完成的回执。没有值得提醒的变化时仅保存记录和复盘页。
+
+每天一个日期目录。index.html 提供判断、卡片、审稿理由和追问。run.json 记录原稿、选题、模型与评分。continuity.json 只供下次演练，含最近16条素材、8张候选和90个去重指纹。评分使用内容 v6 九项权重及顺序阅读 v2 的模拟口径。F1 另设门槛，证据一致性必须5分，内容至少2.50，决策、追问、推动决策和整批阅读各至少3分。可修复的解读和追问额外定向修订一次，重做证据审核、整批评分。仍有疑点则暂缓，预约冲突列入优先人工核对。下一轮读取薄弱项对应的编辑建议。演练反馈不能计入真实业主偏好或交付记录。
+
+独立的 f1-daily.timer 按北京时间早上8点调用 f1-daily.service。机器错过时补跑一次，执行失败十分钟后再试一次。运行目录独立于网站，输出放在私有的 /var/lib/f1-daily/batches。用 `systemctl list-timers f1-daily.timer` 查看排程，用 `journalctl -u f1-daily.service` 查看结果。需要暂停时执行 `systemctl disable --now f1-daily.timer`。部署使用同一提交的独立编辑包。站点仅按原流程读取已验收快照。
+
 Agent 读取事件、资料和业主状态，核对主体与时间，用 Codex 写作并单独复审，随后按业主状态生成排序。输出兼容现有 F1 的 Post 协议，并提供可直接打开的双状态对比。运行需要已登录的本地 Codex CLI。
 
 ```bash

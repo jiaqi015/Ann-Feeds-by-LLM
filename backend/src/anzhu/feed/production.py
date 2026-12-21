@@ -30,6 +30,8 @@ def produce(
     *,
     edits: dict | None = None,
     personalize: bool = False,
+    daily: dict | None = None,
+    capture_batch=None,
 ) -> dict:
     batch = resolve_events(source)
     if len(batch.owners) == 1 and (personalize or source.get("editorial_history")):
@@ -40,7 +42,7 @@ def produce(
     selections = {}
     revision_log = {}
     if personalize and edits is None and previous is None:
-        batch, selections = select_topics(batch, model)
+        batch, selections = select_topics(batch, model, daily=daily)
     articles = None
     if previous is not None:
         if (
@@ -102,6 +104,8 @@ def produce(
         ):
             raise NoUpdate(report)
         raise ValueError(f"本批没有通过审核的动态。{excluded}")
+    if capture_batch is not None:
+        capture_batch(batch)
     return report
 
 

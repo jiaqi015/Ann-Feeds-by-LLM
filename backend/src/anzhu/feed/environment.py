@@ -28,7 +28,10 @@ def build(source, brief, model, count, *, rounds=3):
             batch = resolve_events(result)
             new = [c for c in batch.contexts if c.event["id"] not in existing]
             if len(new) != count:
-                raise ValueError("新增事件超范围、过期或缺少可用证据")
+                omitted = [r["event_id"] + " " + r["reason"] for r in batch.excluded
+                           if r["event_id"] not in existing]
+                raise ValueError("新增事件超范围、过期或缺少可用证据。" + "，".join(omitted) +
+                                 "。统计期或观察时间写入事实，不用作有效期。")
             signatures = set()
             for ctx in original.contexts + new:
                 values = [(f["label"], f["display"]) for f in ctx.facts.values()]
