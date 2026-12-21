@@ -17,6 +17,23 @@ from anzhu.infrastructure.harness import Harness
 
 
 class AgentRuntimeTests(unittest.TestCase):
+    def test_area_price_question_uses_only_the_market_record_but_home_followup_can_use_owner(self):
+        post = dict(id="area", title="片区成交增加", lead="均价环比持平", kind="成交")
+        harness = Mock(model="test", available=True, last_error="")
+        harness.chat.return_value = "现有记录不能确认原因。[P:area]"
+        engine = build_engine(harness, {"posts": [post]}, {})
+        engine.read_owner = Mock(return_value={"home": {"name": "独立测试房源"}})
+        engine.reply("价为什么没涨", post_id="area", engine="self")
+        prompt = harness.chat.call_args.args[0][0]["content"]
+        engine.read_owner.assert_not_called()
+        self.assertIn(prompts.MARKET_CAUSE, prompt)
+        self.assertIn("均价环比持平", prompt)
+        engine.reply("为什么我家也要调价？", post_id="area", engine="self")
+        prompt = harness.chat.call_args.args[0][0]["content"]
+        self.assertIn("独立测试房源", prompt)
+        self.assertNotIn(prompts.MARKET_CAUSE, prompt)
+        self.assertFalse(context.market_cause("成交价为什么没变", dict(post, title="楼上成交", lead="总价持平")))
+
     def test_market_explanations_keep_aggregate_and_individual_evidence_separate(self):
         for prompt in (prompts.OPENING, prompts.CONVERSATION, prompts.LOOKUP_SYNTHESIS):
             self.assertIn(prompts.MARKET_SCOPE, prompt)

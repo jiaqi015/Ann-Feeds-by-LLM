@@ -152,6 +152,19 @@ def selected_followup(post: dict[str, Any] | None, question: str) -> dict[str, A
     )
 
 
+def market_cause(question: str, post: dict | None) -> bool:
+    """A question about the area's aggregate does not require the seller's private records."""
+    if not post or re.search(r"我|咱|这套|本户|挂牌|报价|底线|如何定价|怎么办|怎么做|代写|写一|发给", question):
+        return False
+    summary = post.get("title", "") + post.get("lead", "")
+    return bool(
+        "成交" in summary and "均价" in summary
+        and re.search(r"片区|区域|全市|市场|小区", summary)
+        and re.search(r"为什么|为啥|怎么没|原因|怎么回事|怎么解释", question)
+        and re.search(r"价|量|涨|跌|成交|持平", question)
+    )
+
+
 def build(
     question: str,
     intent: dict[str, Any],

@@ -63,7 +63,8 @@ class Engine:
         if summary:
             entries = [item for item in entries if item.get("group") == "today"]
             history = []
-        owner = {} if simulated else self.read_owner()
+        market_cause = not simulated and not needs_tools(question) and ctxmod.market_cause(question, post)
+        owner = {} if simulated or market_cause else self.read_owner()
         if summary:
             owner = {"preferences": owner.get("preferences", {})}
         card_evidence = (post or {}).get("evidence") or {}
@@ -111,10 +112,11 @@ class Engine:
             post,
             history,
             owner,
-            guidance=not simulated and not summary,
+            guidance=not simulated and not summary and not market_cause,
             omit_owner_sources=omit_sources,
         )
         ctx["decision"] = decision
+        ctx["market_cause"] = market_cause
         ctx["simulated"] = simulated
         ctx["card_question"] = bool(simulated and selected)
         ctx["numbers"].update(extract_numbers(question))

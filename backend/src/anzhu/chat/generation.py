@@ -212,6 +212,8 @@ class AnswerGenerator:
             direction = prompts.SIMULATION if ctx["simulated"] else ""
             if ctx["card_question"]:
                 direction = prompts.CARD_OPENING
+            elif ctx.get("market_cause"):
+                direction = prompts.MARKET_CAUSE
             elif blocks.get("overview"):
                 direction = prompts.SUMMARY
             elif decision:
