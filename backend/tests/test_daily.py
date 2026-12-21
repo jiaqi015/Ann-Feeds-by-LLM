@@ -300,3 +300,32 @@ def test_score_retries_bad_quote_without_rewriting(monkeypatch):
     run, _, _ = daily.exercise(source, {}, now, model, 1)
     assert model.rounds.count("write") == 1
     assert run["rsi"]["after"]["daylight-cover"]["quote"] == run["drafts"]["daylight-cover"]["title"]["text"]
+
+
+@pytest.mark.parametrize("worse", [False, True])
+def test_action_needs_a_new_contextual_review(monkeypatch, worse):
+    source, now = setup(monkeypatch)
+
+    class Focus(Trial):
+        def ask(self, stage, prompt, data, schema):
+            value = super().ask(stage, prompt, data, schema)
+            if stage == "daily-plan" and data["review_tip"]:
+                value.update(prepare="整理一张首图供选择", stage="其他阶段")
+            if stage == "rsi-plan":
+                sample = data["sample"]
+                if sample["stage"] == "其他阶段":
+                    value["scores"].update(状态=3, 准备=5)
+                elif sample["prepare"] == "整理一张首图供选择":
+                    value["scores"].update(准备=4, 依据=2 if worse else 4)
+                else:
+                    value["scores"]["准备"] = 2
+            return value
+
+    if worse:
+        with pytest.raises(ValueError, match="复评仍有明显缺口"):
+            daily.exercise(source, {}, now, Focus(), 1)
+    else:
+        run, state, _ = daily.exercise(source, {}, now, Focus(), 1)
+        row = run["rsi"]["stages"]["判断"]
+        assert row["accepted"] and row["partial"]["rating"] == row["after"]
+        assert state["plan"] == dict(row["baseline"], prepare="整理一张首图供选择")

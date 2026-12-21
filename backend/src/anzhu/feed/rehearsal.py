@@ -81,7 +81,7 @@ class Cycle:
         self.trials = {}
 
     def optimize(self, stage, constraints, make, describe=lambda value: value):
-        """One baseline, at most one challenger. Assess both without telling the judge which is new."""
+        """Compare blindly. A failed plan can reuse one improved action after an independent check."""
         methods = METHODS[stage]
         current = self.active.get(stage)
         tip = methods.get(current, "")
@@ -124,6 +124,18 @@ class Cycle:
             if not row["accepted"] and current == target:
                 self.next.pop(stage, None)
         row["after"] = row["trial"] if row["accepted"] else before
+        field = {"准备": "prepare", "建议": "advise", "等待": "watch"}.get(target)
+        if (stage == "判断" and field and not row["accepted"] and scores[target] < 3
+                and "trial" in row and row["trial"]["scores"][target] >= 3
+                and row["candidate"][field] != sample[field]):
+            # Keep the original citations, stage and all other actions. Recheck the combined plan.
+            merged = dict(sample, **{field: row["candidate"][field]})
+            check = critique(self.model, stage, constraints, merged)
+            row["partial"] = {"field": field, "sample": merged, "rating": check}
+            if min(check["scores"].values()) >= 3 and all(check["scores"][k] >= v for k, v in scores.items()):
+                best = merged
+                row.update(accepted=True, after=check, stop=f"整版回退，仅采用复评通过的{target}项")
+                self.next[stage] = target
         if min(row["after"]["scores"].values()) < 3:
             if stage == "反馈":
                 row["stop"] += "，假设未达标，不带入下次"

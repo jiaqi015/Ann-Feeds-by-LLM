@@ -152,6 +152,10 @@ def experiments(report):
         if name == "判断" and "candidate" in row:
             for field, label in (("reason", "判断"), ("prepare", "准备"), ("advise", "建议"), ("watch", "等待")):
                 notes += f'<p><b>{label}</b>　{e(row["baseline"][field])} → {e(row["candidate"][field])}</p>'
+        if "partial" in row:
+            partial = row["partial"]
+            final = "　".join(f'{e(k)} {v}' for k, v in partial["rating"]["scores"].items())
+            notes += f'<p><b>局部修订复评</b>　{final}　{e(partial["rating"]["reason"])}</p>'
         if name == "选题":
             for k, plan in row["baseline"].items():
                 alternative = row.get("candidate", {}).get(k)
