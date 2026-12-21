@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from anzhu.feed.bundle import write_bundle
 from anzhu.feed.checkpoints import atomic_json
+from anzhu.feed.consequences import experiment, world_builder
 from anzhu.feed.context import resolve_events
 from anzhu.feed.contracts import TEXT, array, matches, object_schema
 from anzhu.feed.dsh_model import DshModel
@@ -88,9 +89,11 @@ def exercise(seed, previous, now, model, count):
              "近期关注条件仅用于选择演练方向，不是事实。" + previous.get("plan", {}).get("watch", ""))
     if hypothesis:
         brief += " 上次演练提出的待验证假设，可支持、推翻或继续等，不是事实。" + json.dumps(hypothesis, ensure_ascii=False)
+    action = experiment(base, previous, cycle)
+    make_world = world_builder(base, action, brief, model, count, build)
     expanded = cycle.optimize(
-        "环境", dict(initial, history=evidence(start), count=count),
-        lambda tip: build(base, brief + " " + tip, model, count),
+        "环境", dict(initial, history=evidence(start), count=count, fixed_action="arms" in action),
+        make_world,
         lambda world: evidence(resolve_events(select_source(world, new_only=True))),
     )
     source = select_source(expanded, new_only=True)
@@ -99,7 +102,8 @@ def exercise(seed, previous, now, model, count):
     prior = previous.get("recent", [])
     frozen = digest(source)
     plan = cycle.optimize("判断", dict(initial, events=evidence(fresh)),
-                          lambda tip: plan_day(source, yesterday, model, tip, hypothesis))
+                          lambda tip: plan_day(source, yesterday, model, tip, hypothesis),
+                          challenge=action.get("challenge", ""))
     hints = [GUIDANCE[k] for k in previous.get("lessons", []) if k in GUIDANCE]
     cross_day = {"plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
                  "prior_hypothesis_only": hypothesis}
@@ -155,7 +159,7 @@ def exercise(seed, previous, now, model, count):
     cards = [excerpt(k, run["drafts"][k]) for k in keep]
     forecast = outlook(cycle, dict(initial, events=evidence(fresh), plan=plan, cards=cards,
                                    held=run["excluded"], selected=run["editorial_plans"]))
-    report.update(stages=cycle.trials, frozen_sha256=frozen, hypothesis=forecast,
+    report.update(action=action, stages=cycle.trials, frozen_sha256=frozen, hypothesis=forecast,
                   strategy_in=cycle.active, strategy_out=cycle.strategy())
     events = expanded["events"][-16:]
     refs = {sid for e in events for sid in e["source_ids"]}
@@ -202,6 +206,7 @@ def generate(root, seed, now, factory, count=3):
                    "scored": len(run["rsi"]["after"]), "urgent_review": run["rsi"].get("urgent_review", []),
                    "status": "candidate" if run["posts"] else "hold", "previous": previous.get("as_of"),
                    "improved": [k for k, v in run["rsi"]["stages"].items() if v["accepted"]],
+                   "action": run["rsi"]["action"].get("result", run["rsi"]["action"]["status"]),
                    "published": False}
         with TemporaryDirectory(dir=root) as tmp:
             folder = Path(tmp) / "result"

@@ -24,6 +24,10 @@ button[aria-selected=true]{background:#1e4d96;border-color:#1e4d96;color:#fff}
 article:last-child{border-bottom:0}article:target{background:#f2f7ff}article p{color:#30343b;max-width:66ch}
 .meta{font-size:13px;color:#4e6480;font-weight:600}.why{font-weight:600;color:#3e5776}
 figure{margin:13px 0;max-width:580px}figure img{display:block;width:100%;height:auto;border-radius:10px}figcaption{color:#49607d;font-size:13px;font-weight:600;margin:5px 0}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.branches>div{border:1px solid #d8e2ec;border-radius:10px;padding:14px;background:#f6f8fb}
+.branches>div:first-child{background:#eff8f6;border-color:#d5ebe7}
+.branches h3{font-size:17px;margin:0 0 8px}.branches p{font-size:14px}
 .chart{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chart div{background:#edf3fc;padding:10px 12px;border-radius:8px;color:#3b5578}
 .chart div+div{background:#e5efff}.chart strong{display:block;color:#193d71;font-size:22px}
@@ -183,6 +187,30 @@ def experiments(report):
 
 
 
+def action_summary(report):
+    case = report.get("action")
+    if not case:
+        return ""
+    if "arms" not in case:
+        return f'<p class="muted">行动实验　{e(case["status"])}</p>'
+    design = case["design"]
+    criteria = design["common"]
+    parts = []
+    for key, label in (("act", "采纳建议 · 进入后续模拟"), ("wait", "暂不行动 · 仅供对照")):
+        arm = case["arms"][key]
+        parts.append(f'<div><h3>{label}　{e(case["outcomes"][key])}</h3>'
+                     f'<p>经纪人　{e(arm["broker"])}</p><p>买家　{e(arm["buyer"])}</p>'
+                     f'<small>待确认　{e(arm["unknown"])}</small></div>')
+    review = report["stages"]["判断"]
+    return (f'<h2>上轮建议做了会怎样 · {e(case["result"])}</h2>'
+            f'<p><b>同一组买家</b>　{e(criteria["subject"])}　{e(criteria["condition"])}</p>'
+            f'<p><b>只改变这一步</b>　{e(design["action"])}</p>'
+            f'<p class="muted">目标　{e(design["target"])}　反效果　{e(design["harm"])}</p>'
+            f'<div class="branches">{"".join(parts)}</div>'
+            f'<p><b>本轮再试</b>　{e(case["challenge"])}　{e(review["stop"])}</p>'
+            f'<p class="muted">以上由模型推演。主线在推演前指定，评分只用于复盘。</p>')
+
+
 def daily_summary(run):
     if not run.get("daily"):
         return ""
@@ -205,6 +233,7 @@ def daily_summary(run):
                        f'<p>{e(item["reason"])}</p><p>{e(item["reading"]["reason"])}</p></div>')
     return (f'<section class="feed" style="margin-bottom:20px;padding:20px">'
             f'<p class="simulation">模拟候选 · 尚未发布 · 评分前后对照</p>'
+            f'{action_summary(report)}'
             f'<h2>今日判断 · {e(plan["stage"])}</h2>{rows}'
             f'<details open><summary>RSI 模拟评分 · 内容 v6 与顺序阅读 v2 · 仅供审稿</summary>'
             f'{"".join(ratings) or "本次没有成稿，保留待跟进事项。"}</details>{experiments(report)}</section>')

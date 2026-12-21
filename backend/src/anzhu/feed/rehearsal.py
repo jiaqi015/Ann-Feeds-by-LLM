@@ -8,6 +8,11 @@ from anzhu.owner.lens import safe_snippet
 VERSION = 1
 # Only these methods can be promoted. Judge prose and simulated reactions are never instructions.
 METHODS = {
+    "行动": {
+        "可比": "同一对象、前提、时间窗与外部条件，只改变业主动作。自然进展也可发生。",
+        "可信": "动作属于给定建议，行动与等待各自符合选择，记录可观察，不猜动机，不假定成功。",
+        "判别": "只按预先给定的目标和反效果逐线判别，区分沉默与明确拒绝。",
+    },
     "环境": {
         "连续性": "接续一个尚待核实的问题，明确对象和时间，也允许等不到新回复。",
         "可信度": "给观察时间、对象与原始记录，推测、执行效果和未知原因单列。",
@@ -54,15 +59,28 @@ def critique(model, stage, constraints, sample):
     score = {"type": "integer", "enum": [1, 2, 3, 4, 5]}
     schema = object_schema(scores=object_schema(**dict.fromkeys(dimensions, score)), reason=TEXT)
     prompt = RUBRIC + stage + "\n" + "\n".join(f"{k} · {v}" for k, v in dimensions.items())
+    if stage == "行动":
+        label = {"type": "string", "enum": ["达标", "未达标", "反效果", "未知"]}
+        schema = object_schema(**schema["properties"], outcomes=object_schema(act=label, wait=label))
+        prompt += ("\n这是两条虚构模拟，act 采纳指定动作，wait 维持原安排。任一条可以更好。"
+                   "只按各线的经纪人记录和买家回应分别判断，命中 harm 优先标反效果，达到 target 标达标，"
+                   "明确未达到标未达标，未回、尚未到期或不清楚标未知。"
+                   "反效果须有该买家明确的负面反馈，沉默一律未知。"
+                   "如行动超出上轮建议、共同前提与记录冲突、买家错配、存在隐私、把假设写成事实，对应项最多2分。"
+                   "reason 只指出质量问题，不能指示哪条线应胜出。")
     if stage == "选题":
         ids = constraints["events"]
         verdict = {"type": "string", "enum": ["应选", "应等", "均可"]}
         schema = object_schema(**schema["properties"], decisions=object_schema(**dict.fromkeys(ids, verdict)))
         prompt += "\n逐事件独立判断应选、应等或均可。漏掉应选项或打扰应等项，对应分不得超过2。"
-    value = model.ask("rsi-" + {"环境": "world", "判断": "plan", "选题": "topics", "反馈": "feedback"}[stage],
+    value = model.ask("rsi-" + {"行动": "action", "环境": "world", "判断": "plan", "选题": "topics", "反馈": "feedback"}[stage],
                       prompt, {"constraints": constraints, "sample": sample}, schema)
     if not matches(value, schema) or not value["reason"].strip():
         raise ValueError("缺少有效的演练复核")
+    if stage == "行动":
+        for arm, reaction in sample.items():
+            if reaction["response"] == "没有明确回复":
+                value["outcomes"][arm] = "未知"
     if stage == "选题":
         for k, choice in value["decisions"].items():
             selected = sample.get(k, {}).get("selected", False)
@@ -80,7 +98,7 @@ class Cycle:
         self.next = dict(self.active)
         self.trials = {}
 
-    def optimize(self, stage, constraints, make, describe=lambda value: value):
+    def optimize(self, stage, constraints, make, describe=lambda value: value, *, challenge=""):
         """Compare blindly. A failed plan can reuse one improved action after an independent check."""
         methods = METHODS[stage]
         current = self.active.get(stage)
@@ -99,7 +117,13 @@ class Cycle:
             row["method"] = methods[target]
             try:
                 instruction = methods[target] + " 本轮需核对的问题为 " + before["reason"][:180]
+                if stage == "行动":
+                    # Keep the other arm and its verdict out of each new independent session.
+                    instruction = methods[target]
                 if stage == "判断":
+                    if challenge:
+                        row["challenge"] = challenge
+                        instruction += " " + challenge
                     instruction += " 独立尝试另一种可行取舍，先检验最强的反面解释，再确定下一步。"
                 proposal = make(instruction)
                 alternative = describe(proposal)

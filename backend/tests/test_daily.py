@@ -23,6 +23,8 @@ class Trial(Editor):
         self.selected = []
 
     def ask(self, stage, prompt, data, schema):
+        if stage == "action-design":
+            return dict(dict.fromkeys(schema["properties"], ""), choice="等待")
         if stage in ("rsi-world", "rsi-plan", "rsi-topics", "rsi-feedback"):
             result = {"scores": dict.fromkeys(schema["properties"]["scores"]["properties"], 4),
                       "reason": "符合当前模拟约束"}
@@ -54,6 +56,96 @@ def setup(monkeypatch):
     source["expansion"]["sha256"] = fingerprint(source)
     monkeypatch.setattr(daily, "build", lambda *a: deepcopy(source))
     return source, now
+
+
+class Branches(Trial):
+    def __init__(self):
+        super().__init__(skip=True)
+        self.requests = {}
+        self.results = {"act": "反效果", "wait": "达标"}
+        self.key = "daylight-cover"
+
+    def ask(self, stage, prompt, data, schema):
+        self.requests.setdefault(stage, []).append(deepcopy(data))
+        if stage == "action-design":
+            return dict(choice="行动", event_id=self.key, action="业主确认首图选择",
+                        subject="询问首图的买家", condition="两张实拍可用",
+                        target="买家回复看清了", harm="买家明确不想再看图片")
+        if stage in ("action-act", "action-wait"):
+            return dict(broker="跟进记录", unknown="是否预约", response="明确回复",
+                        buyer="不想再看图片" if stage == "action-act" else "等待线独有消息")
+        if stage == "rsi-action":
+            return {"scores": dict(可比=4, 可信=4, 判别=4), "reason": "符合场景", "outcomes": self.results}
+        return super().ask(stage, prompt, data, schema)
+
+
+def test_wait_can_win_without_overwriting_the_action(monkeypatch, tmp_path):
+    source, now = setup(monkeypatch)
+    first = daily.generate(tmp_path, source, now, lambda _: Trial(), 1)
+    model = Branches()
+    second = daily.generate(tmp_path, source, now + timedelta(days=1), lambda _: model, 1)
+    root = tmp_path / second["day"]
+    run, state, world = (daily.read(root / name) for name in ("run.json", "continuity.json", "environment.json"))
+    case = run["rsi"]["action"]
+    assert first["action"] == "没有上轮依据" and second["action"] == "等待更好"
+    assert case["design"]["main"] == "act" and "等待线独有消息" in (root / "index.html").read_text()
+    act, wait = (model.requests[name][0] for name in ("action-act", "action-wait"))
+    assert act.pop("choice") != wait.pop("choice") and act == wait
+    assert "不想再看图片" in str(model.plans[0]["events"])
+    assert "等待线独有消息" not in str([world, state, run["source_records"], model.plans, model.selected])
+    assert case["challenge"] not in str(model.plans[0]) and case["challenge"] in model.plans[1]["review_tip"]
+    assert len(world["expansion"]["added"]) == 1 and fingerprint(world) == world["expansion"]["sha256"]
+    assert daily.generate(tmp_path, source, now + timedelta(days=1), Mock(side_effect=AssertionError), 1) == second
+
+
+def test_silence_overrides_model_verdict(monkeypatch):
+    source, now = setup(monkeypatch)
+    _, previous, _ = daily.exercise(source, {}, now, Trial(), 1)
+
+    class Silence(Branches):
+        def ask(self, stage, prompt, data, schema):
+            row = super().ask(stage, prompt, data, schema)
+            if stage == "action-act":
+                row.update(buyer="暂未回复", response="没有明确回复")
+            return row
+
+    run, _, _ = daily.exercise(source, previous, now + timedelta(days=1), Silence(), 1)
+    case = run["rsi"]["action"]
+    assert case["outcomes"]["act"] == "未知" and case["result"] == "信号不足"
+
+
+def test_action_rejects_foreign_events_and_bad_reactions(monkeypatch):
+    source, now = setup(monkeypatch)
+    _, previous, _ = daily.exercise(source, {}, now, Trial(), 1)
+    model = Branches()
+    model.key = "another-buyer"
+    with pytest.raises(ValueError, match="行动实验的依据"):
+        daily.exercise(source, previous, now + timedelta(days=1), model, 1)
+    assert "action-act" not in model.requests
+
+    class Inconsistent(Branches):
+        def ask(self, stage, prompt, data, schema):
+            row = super().ask(stage, prompt, data, schema)
+            if stage == "rsi-action":
+                row["scores"]["可比"] = 2
+                row["reason"] = "把其他组带看写入了模拟"
+            return row
+
+    broken = Inconsistent()
+    with pytest.raises(ValueError, match="行动复评"):
+        daily.exercise(source, previous, now + timedelta(days=1), broken, 1)
+    assert len(broken.requests["action-act"]) == 2 and not broken.plans
+    assert "其他组带看" not in str(broken.requests["action-wait"])
+
+
+@pytest.mark.parametrize("labels,expected", [
+    (("达标", "未知"), "信号不足"), (("未知", "未知"), "信号不足"),
+    (("达标", "达标"), "未见差异"), (("达标", "未达标"), "行动更好"),
+])
+def test_comparison_uses_both_arms(labels, expected):
+    from anzhu.feed.consequences import compare
+
+    assert compare(dict(zip(("act", "wait"), labels))) == expected
 
 
 def test_replay_and_cross_day_hold(monkeypatch, tmp_path):
