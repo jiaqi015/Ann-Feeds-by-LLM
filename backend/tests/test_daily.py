@@ -67,6 +67,8 @@ class Branches(Trial):
 
     def ask(self, stage, prompt, data, schema):
         self.requests.setdefault(stage, []).append(deepcopy(data))
+        if stage == "rsi-observe":
+            raise RuntimeError("此用例没有额外模型")
         if stage == "action-design":
             return dict(choice="行动", event_id=self.key, action="业主确认首图选择",
                         subject="询问首图的买家", condition="两张实拍可用",

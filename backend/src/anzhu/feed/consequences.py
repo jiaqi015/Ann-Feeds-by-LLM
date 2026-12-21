@@ -85,12 +85,16 @@ def experiment(base, previous, cycle):
         pair = {}
         for arm, choice in (("act", design["action"]), ("wait", WAIT)):
             packet = dict(common, choice=choice, review_tip=tip)
+            if arm == "act" and cycle.audit:
+                packet["question_to_verify"] = design["target"]
             pair[arm] = checked(cycle.model.ask("action-" + arm, REACT, packet, REACTION), REACTION)
         return pair
 
     pair = cycle.optimize("行动", frozen, react)
     if digest(frozen) != key:
         raise ValueError("行动实验条件发生变化")
+    if pair is None:
+        return {"status": "行动未通过追加复核，仅观察", "design": frozen, "design_sha256": key}
     labels = cycle.trials["行动"]["after"]["outcomes"]
     result = compare(labels)
     return {"status": "已对照", "design": frozen, "design_sha256": key, "arms": pair,

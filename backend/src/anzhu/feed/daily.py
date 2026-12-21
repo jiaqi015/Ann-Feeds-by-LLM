@@ -17,6 +17,7 @@ from anzhu.feed.contracts import TEXT, array, matches, object_schema
 from anzhu.feed.dsh_model import DshModel
 from anzhu.feed.editorial import check_candidate_batch
 from anzhu.feed.environment import build
+from anzhu.feed.evolution import evolve
 from anzhu.feed.history import digest, signature
 from anzhu.feed.production import NoUpdate, produce, select_source
 from anzhu.feed.rehearsal import CoachedEditor, Cycle, evidence, outlook
@@ -167,6 +168,18 @@ def exercise(seed, previous, now, model, count):
              "environment": {"events": events, "sources": [s for s in expanded["sources"] if s["id"] in refs]},
              "recent": (prior + cards)[-8:], "hypothesis": forecast, "strategy": cycle.strategy(),
              "signatures": (last + [seen[k] for k in keep])[-90:], "lessons": report["lessons"]}
+    if "arms" in action:
+        try:
+            result, learned = evolve(model, previous, action, cycle.trials["行动"]["after"])
+        except (ImportError, RuntimeError, ValueError, KeyError, TypeError, OSError) as exc:
+            # Never lose a validated batch or replace a known policy on an incomplete experiment.
+            result = {"status": "实验未完成，保留上轮方法", "error": type(exc).__name__}
+            learned = previous.get("evolution")
+        report["evolution"] = result
+        if learned:
+            state["evolution"] = learned
+    elif previous.get("evolution"):
+        state["evolution"] = previous["evolution"]
     return run, state, expanded
 
 
@@ -207,6 +220,7 @@ def generate(root, seed, now, factory, count=3):
                    "status": "candidate" if run["posts"] else "hold", "previous": previous.get("as_of"),
                    "improved": [k for k, v in run["rsi"]["stages"].items() if v["accepted"]],
                    "action": run["rsi"]["action"].get("result", run["rsi"]["action"]["status"]),
+                   "evolution": run["rsi"].get("evolution", {}).get("status", "本轮无行动"),
                    "published": False}
         with TemporaryDirectory(dir=root) as tmp:
             folder = Path(tmp) / "result"

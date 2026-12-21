@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from anzhu.feed.contracts import TEXT, matches, object_schema
 from anzhu.feed.history import digest
+from anzhu.feed.evolution import apply, policy
+from anzhu.feed.probes import CHECKS, violations
 from anzhu.owner.lens import safe_snippet
 
 VERSION = 1
@@ -93,10 +95,22 @@ def critique(model, stage, constraints, sample):
 class Cycle:
     def __init__(self, previous, model):
         self.model = model
-        policy = previous.get("strategy", {})
-        self.active = policy.get("methods", {}) if policy.get("version") == VERSION else {}
+        strategy = previous.get("strategy", {})
+        self.active = strategy.get("methods", {}) if strategy.get("version") == VERSION else {}
         self.next = dict(self.active)
         self.trials = {}
+        self.audit = policy(previous)[0] if previous.get("evolution") else []
+
+    def review(self, stage, constraints, sample):
+        rating = critique(self.model, stage, constraints, sample)
+        if stage == "行动" and self.audit:
+            observation = violations(self.model, constraints, sample["act"])
+            failed = apply(self.audit, observation["checks"])
+            rating["audit"] = {"checks": self.audit, "failed": failed, "reason": observation["reason"]}
+            if failed:
+                # A poor question is a flaw in the simulation, not an adverse buyer response.
+                rating["scores"]["判别"] = min(2, rating["scores"]["判别"])
+        return rating
 
     def optimize(self, stage, constraints, make, describe=lambda value: value, *, challenge=""):
         """Compare blindly. A failed plan can reuse one improved action after an independent check."""
@@ -105,7 +119,7 @@ class Cycle:
         tip = methods.get(current, "")
         original = make(tip)
         sample = describe(original)
-        before = critique(self.model, stage, constraints, sample)
+        before = self.review(stage, constraints, sample)
         row = self.trials[stage] = {"context_sha256": digest(constraints), "baseline": sample,
                                     "before": before, "active": tip, "accepted": False}
         scores = before["scores"]
@@ -120,6 +134,8 @@ class Cycle:
                 if stage == "行动":
                     # Keep the other arm and its verdict out of each new independent session.
                     instruction = methods[target]
+                    if before.get("audit", {}).get("failed"):
+                        instruction += " " + " ".join(CHECKS[k] for k in before["audit"]["failed"])
                 if stage == "判断":
                     if challenge:
                         row["challenge"] = challenge
@@ -131,7 +147,7 @@ class Cycle:
                     row["stop"] = "方案未改变，保留原版"
                 else:
                     row["candidate"] = alternative
-                    trial = row["trial"] = critique(self.model, stage, constraints, alternative)
+                    trial = row["trial"] = self.review(stage, constraints, alternative)
                     new = trial["scores"]
                     protected = {k for k, v in before.get("decisions", {}).items()
                                  if v == "应选" and sample.get(k, {}).get("selected")}
@@ -161,6 +177,9 @@ class Cycle:
                 row.update(accepted=True, after=check, stop=f"整版回退，仅采用复评通过的{target}项")
                 self.next[stage] = target
         if min(row["after"]["scores"].values()) < 3:
+            if stage == "行动" and row["after"].get("audit", {}).get("failed"):
+                row["stop"] += "，行动未通过追加复核，只观察其他事件"
+                return None
             if stage == "反馈":
                 row["stop"] += "，假设未达标，不带入下次"
                 return None

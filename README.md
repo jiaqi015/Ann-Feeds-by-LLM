@@ -102,6 +102,8 @@ PYTHONPATH=backend/src python3 -m anzhu.api.server --host 127.0.0.1 --port 18941
 3. 标题、正文、图表和追问经证据审核与限次返修。按内容 v6 九项权重和顺序阅读 v2 复核。证据一致性必须 5 分，内容至少 2.50，决策、追问、推动决策和整批阅读各至少 3 分。弱项可另试一次定向编辑，重新审稿、评分。多卡可对照另一种顺序，保护预约，不以删卡提高均值。未过门槛的卡暂缓，预约冲突单列。卡片减少后按实际顺序重读。
 4. 模拟业主追问，提出检验条件和反例。零卡也保留判断和复盘。下轮将模拟问题与已采纳的方法带回相应步骤，把卡片薄弱项带入选题、写作、追问和审稿。只使用预定义方法，反馈不能成为事实、业主偏好或已送达记录。
 
+5. 有行动对照时，DSH 另行提出实验题，GEPA 搜索附加检查清单。通过独立案例后才用于下一轮。环境为 Python 3.12，使用 `python3 -m pip install --require-hashes -r deploy/requirements-rsi.txt` 安装到每日服务的专用环境。模型仍走 DSH。详见[评审和实验如何改进](ARCHITECTURE.md#评审和实验如何改进)。本步骤参考 [Bloom](https://github.com/safety-research/bloom) 的场景生成和独立评审流程，使用 [GEPA](https://github.com/gepa-ai/gepa) 的优化接口。
+
 日期目录内的 index.html 展示候选、评分和策略取舍。run.json 保留试验原稿、复评、采用或回退原因，以及模型回执。continuity.json 保存等待条件、模拟假设、策略、最近 16 条素材、8 张候选和 90 个去重指纹。模型自评仅供模拟对照。
 
 独立的 f1-daily.timer 按北京时间早上8点调用 f1-daily.service。机器错过时补跑一次，执行失败十分钟后再试一次。运行目录独立于网站，输出放在私有的 /var/lib/f1-daily/batches。用 `systemctl list-timers f1-daily.timer` 查看排程，用 `journalctl -u f1-daily.service` 查看结果。需要暂停时执行 `systemctl disable --now f1-daily.timer`。部署使用同一提交的独立编辑包。站点仅按原流程读取已验收快照。

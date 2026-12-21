@@ -187,6 +187,24 @@ def experiments(report):
 
 
 
+def evolution_summary(report):
+    info = report.get("evolution")
+    if not info:
+        return ""
+    if "research" not in info:
+        return f'<p>{e(info["status"])}　{e(info.get("error", ""))}</p>'
+    research = info["research"]
+    before, after = info["before"], info["after"]
+    status = "采用新清单" if info["accepted"] else "沿用旧清单"
+    tests = "".join(f'<p>{e(t[3])}　{e(t[0])}　{e(t[1])}</p>' for t in research["proposed"])
+    return (f'<h2>评审与实验设计 · {status}</h2><p>{e(info["observation"]["reason"])}</p>'
+            f'<p>独立模拟测试答对 {before["right"]} → {after["right"]} 道，共 {after["total"]} 道。'
+            f'新方案误报 {after["false_alarms"]} 道。</p>'
+            f'<p>下轮追加检查　{e("、".join(info["next"]))}</p>'
+            f'<details><summary>新题可检出的错误类型　{len(research["before"])} → {len(research["retained"])}</summary>'
+            f'<p>{e(research["gap"])}</p>{tests}</details>')
+
+
 def action_summary(report):
     case = report.get("action")
     if not case:
@@ -233,7 +251,7 @@ def daily_summary(run):
                        f'<p>{e(item["reason"])}</p><p>{e(item["reading"]["reason"])}</p></div>')
     return (f'<section class="feed" style="margin-bottom:20px;padding:20px">'
             f'<p class="simulation">模拟候选 · 尚未发布 · 评分前后对照</p>'
-            f'{action_summary(report)}'
+            f'{action_summary(report)}{evolution_summary(report)}'
             f'<h2>今日判断 · {e(plan["stage"])}</h2>{rows}'
             f'<details open><summary>RSI 模拟评分 · 内容 v6 与顺序阅读 v2 · 仅供审稿</summary>'
             f'{"".join(ratings) or "本次没有成稿，保留待跟进事项。"}</details>{experiments(report)}</section>')
