@@ -101,14 +101,14 @@ def experiment(base, previous, cycle):
             "outcomes": labels, "result": result, "challenge": CHALLENGE[result]}
 
 
-def project(base, trial):
+def project(base, trial, prefix):
     """Project the main arm verbatim, never asking a writer to summarize the pair."""
     design = trial["design"]
     if (base["mode"] != "simulated" or design["main"] != "act" or design["common"]["end"] != base["as_of"]
             or digest(design) != trial["design_sha256"]):
         raise ValueError("行动主线与冻结设计不符")
     at = base["as_of"]
-    eid = "d" + at[:10].replace("-", "") + "-action"
+    eid = prefix + "-action"
     sid = "sim-" + eid
     if any(row["id"] == eid for row in base["events"]) or any(row["id"] == sid for row in base["sources"]):
         raise ValueError("行动记录已存在")
@@ -127,11 +127,11 @@ def project(base, trial):
     return dict(base, events=base["events"] + [event], sources=base["sources"] + [source])
 
 
-def world_builder(base, trial, brief, model, count, build):
+def world_builder(base, trial, brief, model, count, build, prefix):
     """Reserve one observation for the action. Only unrelated events can be regenerated."""
     if "arms" not in trial:
         return lambda tip: build(base, brief + " " + tip, model, count)
-    fixed = project(base, trial)
+    fixed = project(base, trial, prefix)
     eid = fixed["events"][-1]["id"]
     constraint = " 已有模拟跟进记录 " + eid + " 已固定。其余事件写其他对象，勿重复该组买家或改写其进展。"
 

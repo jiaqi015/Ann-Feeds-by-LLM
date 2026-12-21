@@ -5,6 +5,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -65,7 +66,7 @@ def scope(source):
     return [source["mode"], source["id"], source["home_id"], source["owners"][0]["id"]]
 
 
-def exercise(seed, previous, now, model, count):
+def exercise(seed, previous, now, model, count, *, scheduled=False):
     if len(seed["owners"]) != 1 or seed["mode"] != "simulated" or seed.get("editorial_history"):
         raise ValueError("每日演练仅使用独立的单业主模拟资料")
     if previous and previous["scope"] != scope(seed):
@@ -82,8 +83,13 @@ def exercise(seed, previous, now, model, count):
     yesterday = previous.get("plan")
     initial = {"owner": owner, "as_of": base["as_of"], "prior_plan_only": yesterday,
                "hypothesis_only": hypothesis}
-    brief = ("模拟今天截至当前的卖房进展。每个事件编号以 d" + now.strftime("%Y%m%d") +
-             "- 开头。围绕本户的买家反馈给具体材料，给另一种可能的解释。不要虚构已经执行过昨天的建议。"
+    prefix = now.strftime("d%Y%m%dh%H" if scheduled else "d%Y%m%d")
+    period = "今天截至当前"
+    if scheduled:
+        period = (f"上轮 {previous['as_of']} 之后到 {base['as_of']} 为止" if previous else "截至本轮时刻")
+    prior = "上轮" if scheduled else "昨天"
+    brief = (f"模拟{period}的卖房进展。每个事件编号以 {prefix}- 开头。"
+             f"围绕本户的买家反馈给具体材料，给另一种可能的解释。不要虚构已经执行过{prior}的建议。"
              "本次只模拟观察记录，effective_from 和 effective_until 均填写空字符串。"
              "统计区间写在 facts 中，观察时刻用 occurred_at，观察结束不代表记录失效。"
              "优先模拟具体的单次观察和买家原话，避免编造复杂统计。若有统计，区间结束不能晚于本事件观察时刻。"
@@ -92,7 +98,7 @@ def exercise(seed, previous, now, model, count):
     if hypothesis:
         brief += " 上次演练提出的待验证假设，可支持、推翻或继续等，不是事实。" + json.dumps(hypothesis, ensure_ascii=False)
     action = experiment(base, previous, cycle)
-    make_world = world_builder(base, action, brief, model, count, build)
+    make_world = world_builder(base, action, brief, model, count, build, prefix)
     expanded = cycle.optimize(
         "环境", dict(initial, history=evidence(start), count=count, fixed_action="arms" in action),
         make_world,
@@ -190,35 +196,61 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def generate(root, seed, now, factory, count=3):
+HOURS = (3, 8, 13)
+BATCH = re.compile(r"\d{4}-\d{2}-\d{2}(?:T(?:03|08|13))?")
+
+
+def latest_slot(now):
+    local = now.astimezone(BEIJING)
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    for hour in reversed(HOURS):
+        if local.hour >= hour:
+            return start.replace(hour=hour)
+    return (start - timedelta(days=1)).replace(hour=HOURS[-1])
+
+
+def generate(root, seed, now, factory, count=3, *, scheduled=False):
     now = now.astimezone(BEIJING).replace(microsecond=0)
+    if scheduled:
+        now = latest_slot(now)
     day = now.date().isoformat()
+    batch_id = now.strftime("%Y-%m-%dT%H") if scheduled else day
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (root / "daily.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        dest = root / day
+        dest = root / batch_id
+        batches = sorted(p for p in root.iterdir() if BATCH.fullmatch(p.name) and p.is_dir())
+        latest = batches[-1] if batches else None
+        # A manual run must never create a date-only directory behind today's slots.
+        if not scheduled and latest and latest.name.startswith(day):
+            dest = latest
         if dest.exists():
             if read(dest / "continuity.json")["scope"] != scope(seed):
-                raise ValueError("当日结果属于其他资料")
+                raise ValueError("本轮结果属于其他资料")
             return read(dest / "summary.json")
-        batches = sorted(p for p in root.glob("????-??-??") if p.is_dir())
-        if batches and batches[-1].name >= day:
+        previous = read(latest / "continuity.json") if latest else {}
+        if latest and (latest.name >= batch_id or timestamp(previous["as_of"]) >= now):
+            # A pre-migration result can already cover the most recent timer slot.
+            if scheduled and latest.name == day:
+                if previous["scope"] != scope(seed):
+                    raise ValueError("当日结果属于其他资料")
+                return read(latest / "summary.json")
             raise ValueError("不允许倒序覆盖历史")
-        previous = read(batches[-1] / "continuity.json") if batches else {}
-        cache = root / (".work-" + day)
+        cache = root / (".work-" + batch_id)
         cache.mkdir(mode=0o700, exist_ok=True)
         start = cache / "start.json"
         if not start.exists():
             atomic_json(start, now.isoformat())
         try:
-            run, state, environment = exercise(seed, previous, timestamp(read(start)), factory(cache), count)
+            run, state, environment = exercise(seed, previous, timestamp(read(start)), factory(cache),
+                                               count, scheduled=scheduled)
         except (ValueError, KeyError, TypeError, NoUpdate):
             # Transport errors can reuse stage receipts. A semantic rejection needs fresh answers.
-            rejected = root / (".rejected-" + day + "-" + str(os.getpid()))
+            rejected = root / (".rejected-" + batch_id + "-" + str(os.getpid()))
             if not rejected.exists():
                 cache.rename(rejected)
             raise
-        summary = {"day": day, "mode": "simulated", "events": count, "candidates": len(run["posts"]),
+        summary = {"day": day, "batch": batch_id, "mode": "simulated", "events": count, "candidates": len(run["posts"]),
                    "scored": len(run["rsi"]["after"]), "urgent_review": run["rsi"].get("urgent_review", []),
                    "status": "candidate" if run["posts"] else "hold", "previous": previous.get("as_of"),
                    "improved": [k for k, v in run["rsi"]["stages"].items() if v["accepted"]],
@@ -240,10 +272,11 @@ def main():
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--seed", required=True, type=Path)
     parser.add_argument("--count", type=int, choices=range(1, 6), default=3)
+    parser.add_argument("--scheduled", action="store_true", help="按北京时间 03、08、13 点的最近一轮执行")
     opts = parser.parse_args()
     os.umask(0o077)
     summary = generate(opts.root, read(opts.seed), datetime.now(BEIJING),
-                       lambda work: RuntimeModel(300, work, transport=DshModel(300)), opts.count)
+                       lambda work: RuntimeModel(300, work, transport=DshModel(300)), opts.count, scheduled=opts.scheduled)
     print(json.dumps(summary, ensure_ascii=False))
 
 

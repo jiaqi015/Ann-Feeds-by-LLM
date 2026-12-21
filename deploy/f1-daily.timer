@@ -1,9 +1,9 @@
 [Unit]
-Description=F1 daily seller exercise at 08:00 Beijing time
+Description=F1 daily seller exercise at 03:00, 08:00 and 13:00 Beijing time
 
 [Timer]
-OnCalendar=*-*-* 08:00:00 Asia/Shanghai
-AccuracySec=1min
+OnCalendar=*-*-* 03,08,13:00:00 Asia/Shanghai
+AccuracySec=1s
 Persistent=yes
 Unit=f1-daily.service
 

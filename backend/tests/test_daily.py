@@ -425,3 +425,49 @@ def test_action_needs_a_new_contextual_review(monkeypatch, worse):
         row = run["rsi"]["stages"]["判断"]
         assert row["accepted"] and row["partial"]["rating"] == row["after"]
         assert state["plan"] == dict(row["baseline"], prepare="整理一张首图供选择")
+
+
+def test_three_slots_continue_with_distinct_actions(monkeypatch, tmp_path):
+    source, now = setup(monkeypatch)
+    start = (now + timedelta(days=1)).replace(hour=3, minute=0, second=0, microsecond=0)
+    day = start.date().isoformat()
+    previous = None
+    calls = []
+    last_event = "daylight-cover"
+    for hour, model in [(3, Trial()), (8, Branches()), (13, Branches())]:
+        at = start.replace(hour=hour)
+        if isinstance(model, Branches):
+            model.key = last_event
+        batch = f"{day}T{hour:02}"
+        result = daily.generate(tmp_path, source, at.astimezone(daily.timezone.utc),
+                                lambda cache: calls.append(cache.name) or model, 1, scheduled=True)
+        assert result["batch"] == batch and result["previous"] == previous
+        state = daily.read(tmp_path / batch / "continuity.json")
+        assert state["as_of"] == at.isoformat()
+        assert not result["published"]
+        previous = state["as_of"]
+        last_event = state["plan"]["basis"][0]["event_id"]
+        assert daily.generate(tmp_path, source, at + timedelta(minutes=10),
+                              Mock(side_effect=AssertionError), 1, scheduled=True) == result
+    assert calls == [f".work-{day}T{h}" for h in ("03", "08", "13")]
+    ids = {e["id"] for e in state["environment"]["events"]}
+    assert {start.strftime("d%Y%m%d") + f"h{h}-action" for h in ("08", "13")} <= ids
+    assert daily.generate(tmp_path, source, at, Mock(side_effect=AssertionError)) == result
+    assert not (tmp_path / day).exists()
+    # Just before the following day's first slot, catch-up still belongs to 13:00.
+    early = start + timedelta(days=1, seconds=-1)
+    assert daily.generate(tmp_path, source, early, Mock(side_effect=AssertionError), scheduled=True) == result
+
+
+def test_timer_adopts_legacy_result_and_catches_up_once(monkeypatch, tmp_path):
+    source, now = setup(monkeypatch)
+    late = now.replace(hour=18, minute=5, second=0, microsecond=0) + timedelta(days=1)
+    old = daily.generate(tmp_path, source, late, lambda _: Trial(), 1)
+    assert daily.generate(tmp_path, source, late, Mock(side_effect=AssertionError), scheduled=True) == old
+    later = late + timedelta(days=1)
+    caught = daily.generate(tmp_path, source, later, lambda _: Trial(), 1, scheduled=True)
+    assert caught["previous"] == late.isoformat()
+    assert caught["batch"] == later.strftime("%Y-%m-%dT13")
+    assert len(list(tmp_path.glob("????-??-??T??"))) == 1
+    with pytest.raises(ValueError, match="倒序"):
+        daily.generate(tmp_path, source, later.replace(hour=8), Mock(side_effect=AssertionError), scheduled=True)
