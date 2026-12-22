@@ -14,7 +14,7 @@ StateDirectoryMode=0700
 EnvironmentFile=/etc/f1-site.env
 Environment=PYTHONPATH=backend/src
 UMask=0077
-ExecStart=/usr/bin/python3 -B -m anzhu.feed.daily --root /var/lib/f1-daily/batches --seed backend/examples/feed_agent/daily.json --scheduled
+ExecStart=/usr/bin/python3 -B -m anzhu.feed.daily --root /var/lib/f1-daily/batches --seed backend/examples/feed_agent/daily.json --scheduled --publish-dir /var/lib/f1-daily/public
 TimeoutStartSec=45min
 Restart=on-failure
 RestartSec=10min

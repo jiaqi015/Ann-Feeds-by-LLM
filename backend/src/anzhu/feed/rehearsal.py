@@ -99,6 +99,7 @@ class Cycle:
         self.active = strategy.get("methods", {}) if strategy.get("version") == VERSION else {}
         self.next = dict(self.active)
         self.trials = {}
+        self.pending = None
         self.audit = policy(previous)[0] if previous.get("evolution") else []
 
     def review(self, stage, constraints, sample):
@@ -113,11 +114,19 @@ class Cycle:
         return rating
 
     def optimize(self, stage, constraints, make, describe=lambda value: value, *, challenge=""):
+        tip = METHODS[stage].get(self.active.get(stage), "")
+        original = make(tip)
+        if self.pending is not None:
+            # Only apply the previous slot's approved method during generation.
+            self.pending.append((stage, constraints, make, describe, original))
+            return original
+        return self.compare(stage, constraints, make, describe, original, challenge)
+
+    def compare(self, stage, constraints, make, describe, original, challenge=""):
         """Compare blindly. A failed plan can reuse one improved action after an independent check."""
         methods = METHODS[stage]
         current = self.active.get(stage)
         tip = methods.get(current, "")
-        original = make(tip)
         sample = describe(original)
         before = self.review(stage, constraints, sample)
         row = self.trials[stage] = {"context_sha256": digest(constraints), "baseline": sample,

@@ -1648,7 +1648,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 /* 动态正文、配图与追问 */
 #feed .post{padding:19px 0 20px;border-color:#e2e9f1}
 #feed .post-meta{font-size:var(--small);color:#63738a;margin-bottom:5px;align-items:center}
-#feed .post-meta .pm-kind{color:#49658a;font-weight:550}
+#feed .post-meta .pm-kind{color:#49658a;font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#feed .post-meta>span:first-child,#feed .post-sim{flex:none;white-space:nowrap}
 #feed .post-sim{margin-left:auto;color:#63738a}
 #feed .post-lead,#feed .post-analysis{
   font-size:var(--copy);line-height:1.65;color:#30343b;text-align:left;text-wrap:pretty;

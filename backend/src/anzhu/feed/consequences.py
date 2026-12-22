@@ -95,10 +95,16 @@ def experiment(base, previous, cycle):
         raise ValueError("行动实验条件发生变化")
     if pair is None:
         return {"status": "行动未通过追加复核，仅观察", "design": frozen, "design_sha256": key}
-    labels = cycle.trials["行动"]["after"]["outcomes"]
+    case = {"status": "待复盘", "design": frozen, "design_sha256": key, "arms": pair}
+    if cycle.pending is None:
+        assess_action(case, cycle.trials["行动"]["after"])
+    return case
+
+
+def assess_action(case, rating):
+    labels = rating["outcomes"]
     result = compare(labels)
-    return {"status": "已对照", "design": frozen, "design_sha256": key, "arms": pair,
-            "outcomes": labels, "result": result, "challenge": CHALLENGE[result]}
+    case.update(status="已对照", outcomes=labels, result=result, challenge=CHALLENGE[result])
 
 
 def project(base, trial, prefix):

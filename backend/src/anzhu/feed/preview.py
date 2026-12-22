@@ -105,7 +105,7 @@ def article(run: dict, oid: str, row: dict) -> str:
     post = run["posts"][eid]
     draft = run["drafts"][eid]
     paragraphs = [post["lead"], post["analysis"]]
-    if run.get("rsi", {}).get("traffic", {}).get("layout_in") == "advice":
+    if not run.get("delivery") and run.get("rsi", {}).get("traffic", {}).get("layout_in") == "advice":
         paragraphs.reverse()
     facts = post["evidence"]
     image = post.get("illustration")
@@ -261,13 +261,17 @@ def daily_summary(run):
         if trial:
             change += f' · 试稿 {trial["content"]:.2f} 分，阅读 {trial["reading"]["final"]} 分'
         status = "候选" if k in run["posts"] else "待人工复核" if k in report.get("urgent_review", []) else "暂缓"
+        if run.get("delivery"):
+            status = "已发布 · 模拟"
         ratings.append(f'<div style="padding:12px 0;border-top:1px solid #e2e9f3">'
                        f'<b>{status} · {e(item["quote"])}</b>'
                        f'<p>内容 {before["content"]:.2f} → {item["content"]:.2f}　'
                        f'顺序阅读 {before["reading"]["final"]} → {item["reading"]["final"]}　{e(change)}</p>'
                        f'<p>{e(item["reason"])}</p><p>{e(item["reading"]["reason"])}</p></div>')
+    label = ("模拟动态 · 已发布并回读 · 分数和修订仅供下轮参考" if run.get("delivery")
+             else "模拟候选 · 尚未发布 · 评分前后对照")
     return (f'<section class="feed" style="margin-bottom:20px;padding:20px">'
-            f'<p class="simulation">模拟候选 · 尚未发布 · 评分前后对照</p>'
+            f'<p class="simulation">{label}</p>'
             f'{action_summary(report)}{evolution_summary(report)}{traffic_summary(report)}'
             f'<h2>今日判断 · {e(plan["stage"])}</h2>{rows}'
             f'<details open><summary>RSI 模拟评分 · 内容 v6 与顺序阅读 v2 · 仅供审稿</summary>'

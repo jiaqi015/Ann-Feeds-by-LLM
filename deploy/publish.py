@@ -59,7 +59,23 @@ def verify(receipt):
     health = json.loads(output(*curl, SITE + "api/health"))
     require(health.get("ok") and health.get("engine") and health.get("llm"), "Service unavailable")
     posts = json.loads(output(*curl, "--compressed", SITE + "api/bootstrap"))["posts"]
-    require(post_hash(posts) == marker["posts"], "Public feed mismatch")
+    # The build marker covers the immutable base. Independently replay the approved
+    # daily additions against that exact file when verifying the public list.
+    hashes = remote("""cd /srv/f1-site/current && PYTHONPATH=backend/src python3 -B - <<'PY'
+import hashlib, json
+from pathlib import Path
+from anzhu.shared.daily_feed import merge_daily
+def checksum(data):
+    return hashlib.sha256(json.dumps(data["posts"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+data = json.loads(Path("backend/data/content.json").read_bytes())
+print(checksum(data))
+folder = Path("/var/lib/f1-daily/public")
+if folder.is_dir():
+    data = merge_daily(data, folder)
+print(checksum(data))
+PY""").split()
+    require(len(hashes) == 2 and hashes[0] == marker["posts"], "Release post mismatch")
+    require(post_hash(posts) == hashes[1], "Public feed mismatch")
     require(output(*curl, "-o", os.devnull, "-w", "%{http_code}", SITE) == "200", "Page unavailable")
     print("JD verified", release, len(posts), "posts", flush=True)
 

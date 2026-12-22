@@ -1,4 +1,4 @@
-"""One isolated daily owner exercise. A completed directory is the only durable checkpoint."""
+"""Daily seller simulation with separate delivery and learning checkpoints."""
 from __future__ import annotations
 
 import argparse
@@ -6,13 +6,15 @@ import fcntl
 import json
 import os
 import re
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from anzhu.feed.bundle import write_bundle
 from anzhu.feed.checkpoints import atomic_json
-from anzhu.feed.consequences import experiment, world_builder
+from anzhu.feed.consequences import assess_action, experiment, world_builder
+from anzhu.feed.delivery import deliver, snapshot
 from anzhu.feed.context import resolve_events
 from anzhu.feed.contracts import TEXT, array, matches, object_schema
 from anzhu.feed.dsh_model import DshModel
@@ -66,7 +68,24 @@ def scope(source):
     return [source["mode"], source["id"], source["home_id"], source["owners"][0]["id"]]
 
 
-def exercise(seed, previous, now, model, count, *, scheduled=False):
+def review_originals(cycle, action):
+    pending, cycle.pending = cycle.pending, None
+    for stage, constraints, make, describe, original in pending:
+        challenge = action.get("challenge", "") if stage == "判断" else ""
+        try:
+            cycle.compare(stage, constraints, make, describe, original, challenge)
+        except ValueError:
+            row = cycle.trials.get(stage)
+            if not row or "after" not in row:
+                raise
+            row.update(accepted=False, stop="发布后复评未达标，下一轮不采用该方法")
+            cycle.next.pop(stage, None)
+        if stage == "行动":
+            # The first pair is the one used for the published story, never the challenger.
+            assess_action(action, cycle.trials[stage]["before"])
+
+
+def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None):
     if len(seed["owners"]) != 1 or seed["mode"] != "simulated" or seed.get("editorial_history"):
         raise ValueError("每日演练仅使用独立的单业主模拟资料")
     if previous and previous["scope"] != scope(seed):
@@ -77,6 +96,8 @@ def exercise(seed, previous, now, model, count, *, scheduled=False):
     if any(item["mode"] != "simulated" for item in base["sources"]):
         raise ValueError("演练不能使用外部核实资料")
     cycle = Cycle(previous, model)
+    if publish:
+        cycle.pending = []
     start = resolve_events(base)
     owner = owner_lens(start.owners[0], start.as_of)
     hypothesis = previous.get("hypothesis")
@@ -87,9 +108,9 @@ def exercise(seed, previous, now, model, count, *, scheduled=False):
     period = "今天截至当前"
     if scheduled:
         period = (f"上轮 {previous['as_of']} 之后到 {base['as_of']} 为止" if previous else "截至本轮时刻")
-    prior = "上轮" if scheduled else "昨天"
+    prior_period = "上轮" if scheduled else "昨天"
     brief = (f"模拟{period}的卖房进展。每个事件编号以 {prefix}- 开头。"
-             f"围绕本户的买家反馈给具体材料，给另一种可能的解释。不要虚构已经执行过{prior}的建议。"
+             f"围绕本户的买家反馈给具体材料，给另一种可能的解释。不要虚构已经执行过{prior_period}的建议。"
              "本次只模拟观察记录，effective_from 和 effective_until 均填写空字符串。"
              "统计区间写在 facts 中，观察时刻用 occurred_at，观察结束不代表记录失效。"
              "优先模拟具体的单次观察和买家原话，避免编造复杂统计。若有统计，区间结束不能晚于本事件观察时刻。"
@@ -110,7 +131,7 @@ def exercise(seed, previous, now, model, count, *, scheduled=False):
     prior = previous.get("recent", [])
     frozen = digest(source)
     plan = cycle.optimize("判断", dict(initial, events=evidence(fresh)),
-                          lambda tip: plan_day(source, yesterday, model, tip, hypothesis),
+                          lambda tip, original=source: plan_day(original, yesterday, model, tip, hypothesis),
                           challenge=action.get("challenge", ""))
     hints = [GUIDANCE[k] for k in previous.get("lessons", []) if k in GUIDANCE]
     cross_day = {"plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
@@ -129,7 +150,7 @@ def exercise(seed, previous, now, model, count, *, scheduled=False):
         )
 
     seen = {c.event["id"]: signature(c) for c in fresh.contexts}
-    # Candidate fingerprints are private rehearsal history. Never label them as deliveries.
+    # Deduplicate against the previous verified batch, or private history for local rehearsals.
     duplicates = {k for k, value in seen.items() if value in last}
     if duplicates:
         duplicates -= {c.event["id"] for c in fresh.contexts
@@ -148,11 +169,30 @@ def exercise(seed, previous, now, model, count, *, scheduled=False):
         check_candidate_batch(run, curated=True)
     owner = source["owners"][0]
     oid = owner["id"]
+    if digest(select_source(expanded, new_only=True)) != frozen:
+        raise ValueError("演练期间原始资料改变")
+    events = expanded["events"][-16:]
+    refs = {sid for e in events for sid in e["source_ids"]}
+    state = {"scope": scope(source), "plan": plan, "as_of": now.isoformat(),
+             "environment": {"events": events, "sources": [s for s in expanded["sources"] if s["id"] in refs]}}
+    if publish:
+        if run and run["posts"]:
+            shown = [row["event_id"] for row in run["feeds"][oid]["ranking"]]
+            confirmed = dict(previous, **state,
+                             recent=(prior + [excerpt(k, run["drafts"][k]) for k in shown])[-8:],
+                             signatures=(last + [seen[k] for k in shown])[-90:])
+            run["delivery"] = publish(run, confirmed)
+        review_originals(cycle, action)
     if run and run["posts"]:
         order = [item["event_id"] for item in run["feeds"][oid]["ranking"]]
         batch = batches[0]
-        report = improve(batch, editor, order, run["drafts"], run["posts"], prior)
-        finish(batch, editor, run, report, prior)
+        # Compare edits on a private copy. Keep the actual feed for history, A/B and follow-up.
+        trial = deepcopy(run) if publish else run
+        report = improve(batch, editor, order, trial["drafts"], trial["posts"], prior)
+        finish(batch, editor, trial, report, prior)
+        if publish:
+            report["published_order"] = order
+            report["trial_only"] = True
     if not run:
         run = {"mode": source["mode"], "as_of": source["as_of"], "posts": {}, "drafts": {},
                "feeds": {oid: {"owner": owner, "ranking": []}}, "editorial_plans": {},
@@ -170,15 +210,11 @@ def exercise(seed, previous, now, model, count, *, scheduled=False):
                                    held=run["excluded"], selected=run["editorial_plans"]))
     report.update(action=action, stages=cycle.trials, frozen_sha256=frozen, hypothesis=forecast,
                   strategy_in=cycle.active, strategy_out=cycle.strategy())
-    events = expanded["events"][-16:]
-    refs = {sid for e in events for sid in e["source_ids"]}
-    state = {"scope": scope(source), "plan": plan, "as_of": now.isoformat(),
-             "environment": {"events": events, "sources": [s for s in expanded["sources"] if s["id"] in refs]},
-             "recent": (prior + cards)[-8:], "hypothesis": forecast, "strategy": cycle.strategy(),
-             "signatures": (last + [seen[k] for k in keep])[-90:], "lessons": report["lessons"]}
+    state.update(recent=(prior + cards)[-8:], hypothesis=forecast, strategy=cycle.strategy(),
+                 signatures=(last + [seen[k] for k in keep])[-90:], lessons=report["lessons"])
     if "arms" in action:
         try:
-            result, learned = evolve(model, previous, action, cycle.trials["行动"]["after"])
+            result, learned = evolve(model, previous, action, cycle.trials["行动"]["before" if publish else "after"])
         except (ImportError, RuntimeError, ValueError, KeyError, TypeError, OSError) as exc:
             # Never lose a validated batch or replace a known policy on an incomplete experiment.
             result = {"status": "实验未完成，保留上轮方法", "error": type(exc).__name__}
@@ -209,7 +245,9 @@ def latest_slot(now):
     return (start - timedelta(days=1)).replace(hour=HOURS[-1])
 
 
-def generate(root, seed, now, factory, count=3, *, scheduled=False):
+def generate(root, seed, now, factory, count=3, *, scheduled=False, publish_dir=None):
+    if publish_dir and not scheduled:
+        raise ValueError("仅定时模拟服务可发布")
     now = now.astimezone(BEIJING).replace(microsecond=0)
     if scheduled:
         now = latest_slot(now)
@@ -236,15 +274,41 @@ def generate(root, seed, now, factory, count=3, *, scheduled=False):
                     raise ValueError("当日结果属于其他资料")
                 return read(latest / "summary.json")
             raise ValueError("不允许倒序覆盖历史")
+        # An interrupted post-publication review must not lose the delivered history.
+        if publish_dir:
+            for path in sorted(root.glob(".work-????-??-??T??/delivery.json"), reverse=True):
+                slot = path.parent.name[len(".work-"):]
+                if BATCH.fullmatch(slot) and (latest.name if latest else "") < slot < batch_id:
+                    previous = read(path)["continuity"]
+                    if timestamp(previous["as_of"]) >= now or previous["scope"] != scope(seed):
+                        raise ValueError("上轮发布状态不符")
+                    break
         cache = root / (".work-" + batch_id)
         cache.mkdir(mode=0o700, exist_ok=True)
         start = cache / "start.json"
         if not start.exists():
             atomic_json(start, now.isoformat())
+        entry = cache / "entry.json"
+
+        def publish(run, confirmed):
+            batch = snapshot(run, seed)
+            if batch["slot"] != batch_id:
+                raise ValueError("批次时段不匹配")
+            if entry.exists() and read(entry) != batch:
+                raise RuntimeError("本轮已冻结，禁止换稿")
+            atomic_json(entry, batch)
+            receipt = deliver(publish_dir, batch)
+            atomic_json(cache / "delivery.json", dict(receipt, continuity=confirmed))
+            print(f"{batch_id} F1 公开回读通过 {len(receipt['ids'])} 条，开始 RSI", flush=True)
+            return receipt
+
         try:
             run, state, environment = exercise(seed, previous, timestamp(read(start)), factory(cache),
-                                               count, scheduled=scheduled)
+                                               count, scheduled=scheduled, publish=publish if publish_dir else None)
         except (ValueError, KeyError, TypeError, NoUpdate):
+            # Never discard the original after starting a public handoff.
+            if entry.exists():
+                raise
             # Transport errors can reuse stage receipts. A semantic rejection needs fresh answers.
             rejected = root / (".rejected-" + batch_id + "-" + str(os.getpid()))
             if not rejected.exists():
@@ -257,7 +321,9 @@ def generate(root, seed, now, factory, count=3, *, scheduled=False):
                    "action": run["rsi"]["action"].get("result", run["rsi"]["action"]["status"]),
                    "evolution": run["rsi"].get("evolution", {}).get("status", "本轮无行动"),
                    "traffic": {k: v for k, v in run["rsi"]["traffic"].items() if k != "units"},
-                   "published": False}
+                   "published": bool(run.get("delivery"))}
+        if run.get("delivery"):
+            summary.update(status="published", delivery=run["delivery"])
         with TemporaryDirectory(dir=root) as tmp:
             folder = Path(tmp) / "result"
             write_bundle(folder, run)
@@ -273,10 +339,12 @@ def main():
     parser.add_argument("--seed", required=True, type=Path)
     parser.add_argument("--count", type=int, choices=range(1, 6), default=3)
     parser.add_argument("--scheduled", action="store_true", help="按北京时间 03、08、13 点的最近一轮执行")
+    parser.add_argument("--publish-dir", type=Path, help="仅供京东 F1 模拟动态服务使用")
     opts = parser.parse_args()
     os.umask(0o077)
     summary = generate(opts.root, read(opts.seed), datetime.now(BEIJING),
-                       lambda work: RuntimeModel(300, work, transport=DshModel(300)), opts.count, scheduled=opts.scheduled)
+                       lambda work: RuntimeModel(300, work, transport=DshModel(300)), opts.count,
+                       scheduled=opts.scheduled, publish_dir=opts.publish_dir)
     print(json.dumps(summary, ensure_ascii=False))
 
 

@@ -32,6 +32,7 @@ from anzhu.chat.context import HISTORY_LIMIT
 from anzhu.api.runtime import build_engine, build_owner_service, build_task_service
 from anzhu.chat.engine import Engine
 from anzhu.owner.model import InvalidOwnerInput, profile_view
+from anzhu.shared.daily_feed import merge_daily
 from anzhu.shared.schema import SCHEMA_VERSION
 from anzhu.infrastructure.harness import Harness, cancel_when
 
@@ -122,7 +123,32 @@ def _boot() -> dict[str, Any]:
     return result
 
 
-# Content is immutable for a release. Only the shell carries current user state.
+# The immutable release and the public daily directory are separate from user state.
+_feed_lock = threading.RLock()
+
+
+def refresh_daily(server):
+    global CONTENT, ENGINE, _health_cache
+    folder = getattr(server, "daily_dir", None)
+    if not folder:
+        return
+    with _feed_lock:
+        try:
+            stamp = folder.stat().st_mtime_ns
+            if stamp == getattr(server, "daily_stamp", None):
+                return
+            data = merge_daily(server.release, folder)
+            if data != CONTENT:
+                tail = _make_tail(data["posts"])
+                engine = build_engine(HARNESS, data, STATE, log_path=os.path.join(repo.DATA_DIR, "chat_log.jsonl"))
+                CONTENT, ENGINE, server.feed_tail = data, engine, tail
+                _health_cache = {}
+            server.daily_stamp = stamp
+        except (OSError, KeyError, TypeError, ValueError, AttributeError, OverflowError) as exc:
+            # Keep the last good view. The editor cannot confirm a bad batch.
+            print("daily refresh rejected:", type(exc).__name__, flush=True)
+
+
 FIRST_PAGE = 10
 SEED_TAG = b'<script type="application/json" id="feed-seed">null</script>'
 
@@ -338,6 +364,8 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self):
         parsed = urllib.parse.urlparse(self.path)
         path, query = parsed.path, urllib.parse.parse_qs(parsed.query)
+        if path in ("/", "/index.html", "/api/bootstrap", "/api/posts", "/api/health"):
+            refresh_daily(self.server)
         if path == "/api/health":
             if STATE_DAMAGED:
                 return self._json(503, {"ok": False, "error": "state_unavailable"})
@@ -593,7 +621,8 @@ class Handler(BaseHTTPRequestHandler):
                 "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
             )
         if candidate == root / "index.html" and SEED_TAG in data:
-            data = _seed_document(data, self.server.feed_tail[0])
+            with _feed_lock:
+                data = _seed_document(data, self.server.feed_tail[0])
             cache = "private, no-store"
         elif query.get("v") == [hashlib.sha256(data).hexdigest()[:10]]:
             cache = "public, max-age=31536000, immutable"
@@ -626,6 +655,12 @@ def main(argv=None):
     STATE, STATE_DAMAGED = load_site_state()
     STATIC_DIR = args.static
     ENGINE = build_engine(HARNESS, CONTENT, STATE, log_path=os.path.join(args.data, "chat_log.jsonl"))
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    srv.feed_tail = _make_tail(CONTENT.get("posts", []))
+    if folder := os.environ.get("ANZU_DAILY_PUBLIC"):
+        srv.release = CONTENT
+        srv.daily_dir = Path(folder)
+        refresh_daily(srv)
     print(
         f"loaded {len(CONTENT.get('posts', []))} posts, static={STATIC_DIR}, llm={HARNESS.available}",
         flush=True,
@@ -635,9 +670,7 @@ def main(argv=None):
     if not STATE_DAMAGED:
         WATCH_WAKE.set()
         threading.Thread(target=_watch_tasks, name="weekly-watch", daemon=True).start()
-    srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"listening http://{args.host}:{args.port}", flush=True)
-    srv.feed_tail = _make_tail(CONTENT.get("posts", []))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
