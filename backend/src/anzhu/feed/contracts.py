@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Iterable, Protocol
 
 from anzhu.shared.schema import CHANNELS
@@ -12,6 +13,19 @@ class TextModel(Protocol):
     receipts: list[dict]
 
     def ask(self, stage: str, prompt: str, data: dict, schema: dict) -> dict: ...
+
+
+def ask_many(
+    model: TextModel,
+    calls: list[tuple[str, str, dict, dict]],
+    *,
+    max_workers: int = 4,
+) -> list[dict]:
+    if len(calls) <= 1 or not getattr(model, "parallel_safe", False):
+        return [model.ask(*call) for call in calls]
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(calls))) as pool:
+        futures = [pool.submit(model.ask, *call) for call in calls]
+        return [future.result() for future in futures]
 
 
 def object_schema(**fields) -> dict:

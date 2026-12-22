@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from anzhu.followup import tasks
+from anzhu.chat.claims import extract_quantities
 from anzhu.chat.registry import fact_line
 from anzhu.property.listing import listing_snapshot
 from anzhu.owner.model import beijing_date, preferences, profile_view
@@ -223,6 +224,8 @@ def build(
     fact_numbers = set(num_re.findall(facts_txt))
     owner_numbers = set(num_re.findall(owner_txt))
     card_numbers = set(num_re.findall(posts_txt + "\n" + cur_txt))
+    fact_quantities = extract_quantities(facts_txt, expand_iso=True, expand_conversions=True)
+    owner_quantities = extract_quantities(owner_txt, expand_iso=True, expand_conversions=True)
     numbers = set(num_re.findall(text))
     guide = owner_guidance() if guidance else ""
     blocks["guide"] = guide
@@ -242,6 +245,8 @@ def build(
         "fact_numbers": fact_numbers,
         "owner_numbers": owner_numbers,
         "card_numbers": card_numbers,
+        "fact_quantities": fact_quantities,
+        "owner_quantities": owner_quantities,
         "used": {
             "facts": len(facts) + len(card_sources),
             "posts": len(posts),

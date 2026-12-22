@@ -471,3 +471,89 @@ def test_timer_adopts_legacy_result_and_catches_up_once(monkeypatch, tmp_path):
     assert len(list(tmp_path.glob("????-??-??T??"))) == 1
     with pytest.raises(ValueError, match="倒序"):
         daily.generate(tmp_path, source, later.replace(hour=8), Mock(side_effect=AssertionError), scheduled=True)
+
+
+def test_bitemporal_entity_ledger_pins_active_events_beyond_window():
+    now = daily.datetime(2026, 12, 22, 13, 0, tzinfo=daily.BEIJING)
+    events = [
+        {
+            "id": "e-open-gate",
+            "subject_id": "community",
+            "type": "gate_notice",
+            "topic": "通行变更",
+            "occurred_at": (now - timedelta(days=5)).isoformat(),
+            "effective_from": (now - timedelta(days=5)).isoformat(),
+            "effective_until": (now + timedelta(days=2)).isoformat(),
+            "unknowns": [],
+            "source_ids": ["s-open-gate"],
+        },
+        {
+            "id": "e-unresolved-buyer",
+            "subject_id": "mine",
+            "type": "viewing_feedback",
+            "topic": "带看反馈",
+            "occurred_at": (now - timedelta(days=4)).isoformat(),
+            "effective_from": "",
+            "effective_until": "",
+            "unknowns": ["买家尚未回复是否复看"],
+            "source_ids": ["s-unresolved-buyer"],
+        },
+    ]
+    for idx in range(20):
+        events.append({
+            "id": f"e-closed-{idx:02}",
+            "subject_id": "peer",
+            "type": f"comp-{idx:02}",
+            "topic": "同小区挂牌",
+            "occurred_at": (now - timedelta(hours=20 - idx)).isoformat(),
+            "effective_from": "",
+            "effective_until": "",
+            "unknowns": [],
+            "source_ids": [f"s-closed-{idx:02}"],
+        })
+    ledger, pinned = daily.update_entity_ledger(None, events, now)
+    assert {"e-open-gate", "e-unresolved-buyer"} <= pinned
+    assert ledger["version"] == 1
+
+
+def test_dsh_thread_local_receipt_and_profile_cache(monkeypatch, tmp_path):
+    import json
+    import threading
+    from anzhu.feed.dsh_model import DshModel
+
+    profile = tmp_path / "profile"
+    (profile / "sub").mkdir(parents=True)
+    (profile / "cordis.patch.yml").write_text("model: deepseek-chat\n", encoding="utf-8")
+    (profile / "sub" / "extra.json").write_text("{}", encoding="utf-8")
+    fake_bin = tmp_path / "dsh.js"
+    fake_bin.write_text("// stub", encoding="utf-8")
+    monkeypatch.setenv("ANZU_DSH_BIN", str(fake_bin))
+    monkeypatch.setenv("ANZU_LLM_API_KEY", "test-key")
+
+    dsh = DshModel(5, profile=profile)
+
+    def fake_run(cmd, *, input, cwd, env, timeout, text, capture_output):
+        home = daily.Path(env["DSH_HOME"])
+        assert (home / "profiles/anzhu/cordis.patch.yml").is_file()
+        assert (home / "profiles/anzhu/sub/extra.json").is_file()
+        sid = f"sess-{threading.get_ident()}-{input[-4:]}"
+        lines = [
+            json.dumps({"type": "session", "sessionId": sid}),
+            json.dumps({"type": "status", "phase": "step_end", "usage": {"inputTokens": 5, "outputTokens": 7}}),
+            json.dumps({"type": "final", "sessionId": sid, "text": '{"ok":true}', "reason": {"kind": "completed"}}),
+        ]
+        return Mock(returncode=0, stdout="\n".join(lines))
+
+    monkeypatch.setattr("anzhu.feed.dsh_model.subprocess.run", fake_run)
+    seen = []
+
+    def worker(tag):
+        out = dsh.chat([{"role": "user", "content": f"task-{tag:04d}"}])
+        seen.append((out, dsh.receipt["session_sha256"]))
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(seen) == 4 and len({sha for _, sha in seen}) == 4

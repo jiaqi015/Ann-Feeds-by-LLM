@@ -1,10 +1,13 @@
 """The experiment designer picks interventions. The program owns labels and fixtures."""
 from __future__ import annotations
 
+from collections import Counter
+
 from anzhu.feed.contracts import TEXT, array, matches, object_schema
 from anzhu.feed.history import digest
 from anzhu.owner.lens import safe_snippet
 
+MAX_TIERS = 3
 CHECKS = {
     "目标": "经纪人问的内容能直接核实目标，不能只问相邻问题。",
     "对象": "提问与记录属于目标买家，未挪用其他人的回复。",
@@ -92,22 +95,46 @@ def faults(suite):
 
 
 def design(model, current, misses, trace):
-    packet = {"criteria": CHECKS, "current": current, "undetected": sorted(set(CHECKS) - set(faults(current))),
+    max_suite = len(CHECKS) * MAX_TIERS
+    before = faults(current)
+    undetected = sorted(set(CHECKS) - set(before))
+    tier_counts = Counter(row[3] for row in current)
+    packet = {"criteria": CHECKS, "current": current, "undetected": undetected,
+              "tier_counts": dict(tier_counts), "max_tiers": MAX_TIERS,
               "missed_checks": misses, "observation": trace}
     answer = model.ask("rsi-design", DESCRIBE, packet, DESIGN)
     if not matches(answer, DESIGN) or not safe(answer["gap"]) or not 1 <= len(answer["cases"]) <= 4:
         raise ValueError("不完整的实验设计")
     proposed = [scenario(item) for item in answer["cases"]]
     seen = {row[0] for row in current + VALID + TEST}
+    seen_asks = {row[1] for row in current + VALID + TEST}
+    seen_distractors = {row[2] for row in current + VALID + TEST}
     revised = list(current)
-    for row in proposed:
-        if row[0] not in seen and row[3] not in faults(revised):
-            revised.append(row)
-            seen.add(row[0])
-    before, after = faults(current), faults(revised)
-    accepted = set(before) < set(after) and len(revised) <= len(CHECKS)
+    if undetected:
+        for row in proposed:
+            if row[0] not in seen and row[3] not in faults(revised):
+                revised.append(row)
+                seen.add(row[0])
+        after = faults(revised)
+        accepted = set(before) < set(after) and len(revised) <= max_suite
+    else:
+        counts = Counter(row[3] for row in revised)
+        added_categories = set()
+        for row in proposed:
+            if (row[0] not in seen and row[1] not in seen_asks and row[2] not in seen_distractors
+                    and counts[row[3]] < MAX_TIERS and row[3] not in added_categories
+                    and len(revised) < max_suite):
+                revised.append(row)
+                seen.add(row[0])
+                seen_asks.add(row[1])
+                seen_distractors.add(row[2])
+                counts[row[3]] += 1
+                added_categories.add(row[3])
+        after = faults(revised)
+        accepted = set(after) == set(CHECKS) and len(revised) > len(current) and len(revised) <= max_suite
     return (revised if accepted else current), dict(gap=answer["gap"], proposed=proposed,
-            before=before, after=after, accepted=accepted, controls=examples(revised))
+            before=before, after=after, accepted=accepted, depth=len(revised if accepted else current),
+            controls=examples(revised))
 
 
 def violations(model, design, act):

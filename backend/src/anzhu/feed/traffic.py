@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from random import Random
 
-from anzhu.feed.contracts import matches, object_schema
+from anzhu.feed.contracts import ask_many, matches, object_schema
 from anzhu.feed.history import digest
 from anzhu.shared.traffic import LABELS, LAYOUTS, compare, content_id, totals
 
@@ -47,24 +47,28 @@ def simulate(model, card, day, size=96):
     if not all(blocks) or blocks[0] == blocks[1]:
         raise ValueError("缺少可比较的两段正文")
     identity = digest([VERSION, day, card, size])
-    rows = []
-    for arm, people in panel(identity, size):
+    jobs = panel(identity, size)
+    calls = []
+    for arm, people in jobs:
         packet = {"标题": card["title"], "正文": blocks if arm == "progress" else blocks[::-1],
                   "可追问": [q[0] for q in card["questions"]], "虚拟业主": people}
         schema = object_schema(**dict.fromkeys(people, CHOICE))
-        answer = model.ask("traffic-panel", PROMPT, packet, schema)
+        calls.append(("traffic-panel", PROMPT, packet, schema))
+    answers = ask_many(model, calls, max_workers=4)
+    rows = []
+    for (arm, people), (_, _, _, schema), answer in zip(jobs, calls, answers):
         if not matches(answer, schema) or set(answer) != set(people):
             raise ValueError("模拟分组记录不完整")
         for uid, profile in people.items():
             outcome = answer[uid]
-            rows.append(dict(unit=uid, profile=profile, arm=arm, response=outcome, exposed=True,
-                             read=outcome != "略过", click=outcome in ("点开", "追问"),
+            rows.append(dict(unit=uid, pair_id=int(uid[1:]) // 2, profile=profile, arm=arm, response=outcome,
+                             exposed=True, read=outcome != "略过", click=outcome in ("点开", "追问"),
                              followup=outcome == "追问", adopt=outcome in ("采纳", "改变"),
                              decision=outcome == "改变", confused=outcome == "误解"))
     groups = totals(rows)
     version = content_id(card["title"], *blocks, [q[0] for q in card["questions"]])
     return dict(mode="simulated", status="完成", experiment=identity, event_id=card["event_id"], content_id=version,
-                version=VERSION, labels=LABELS, groups=groups, result=compare(groups), units=rows)
+                version=VERSION, labels=LABELS, groups=groups, result=compare(groups, rows), units=rows)
 
 
 def next_layout(previous):

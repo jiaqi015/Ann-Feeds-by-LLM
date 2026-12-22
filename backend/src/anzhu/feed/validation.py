@@ -11,6 +11,72 @@ from anzhu.feed.revisions import finding
 
 FIELDS = {"title": (8, 46), "lead": (1, 105), "analysis": (1, 150), "why": (1, 65)}
 NUMBERS = re.compile(r"\d+(?:\.\d+)?")
+STRICT_QUANTITY = re.compile(
+    r"(?<![.\d])(\d+(?:\.\d+)?)\s*(万平方米|平方米|平米|㎡|厘米|毫米|千米|公里|米|万元|万|元|%|组)"
+)
+PENDING_MARKERS = ("尚未确认", "还没确认", "未确认", "未回复", "没回话", "暂未回复", "待确认", "预计")
+CONFIRMED_MARKERS = ("买家已确认", "已确认到场", "已恢复通行", "已提前恢复", "已完工", "已签约")
+OVERCLAIM_RE = re.compile(
+    r"(?:买家已确认|已确认到场|必定到场|一定会到|肯定会到|已恢复通行|已经恢复通行|已恢复正常通行|已敲定签约)"
+)
+NEGATION_PREFIX = re.compile(r"(?:不|未|没|别|勿|非|莫|并非|未必|难说|不能|不代表|不等于|不算)[^，。！？；]{0,6}$")
+
+
+def _canonical_quantity(raw_num: str, raw_unit: str) -> tuple[Decimal, str]:
+    val = Decimal(raw_num)
+    if raw_unit in ("万平方米",):
+        return (val * Decimal(10000)).normalize(), "area_sqm"
+    if raw_unit in ("平方米", "平米", "㎡"):
+        return val.normalize(), "area_sqm"
+    if raw_unit == "厘米":
+        return (val / Decimal(100)).normalize(), "length_m"
+    if raw_unit == "毫米":
+        return (val / Decimal(1000)).normalize(), "length_m"
+    if raw_unit in ("千米", "公里"):
+        return (val * Decimal(1000)).normalize(), "length_m"
+    if raw_unit == "米":
+        return val.normalize(), "length_m"
+    if raw_unit in ("万元", "万"):
+        return val.normalize(), "money_wan"
+    if raw_unit == "元":
+        return (val / Decimal(10000)).normalize(), "money_wan"
+    if raw_unit == "%":
+        return val.normalize(), "percent"
+    return val.normalize(), "group"
+
+
+def _extract_strict_quantities(text: str) -> dict[tuple[Decimal, str], str]:
+    found: dict[tuple[Decimal, str], str] = {}
+    for num, unit in STRICT_QUANTITY.findall(text or ""):
+        found.setdefault(_canonical_quantity(num, unit), f"{num}{unit}")
+    return found
+
+
+def _fact_quantities(fact: dict) -> set[tuple[Decimal, str]]:
+    chunks = [f"{fact.get('label', '')} {fact.get('display', '')}"]
+    val, unit = fact.get("value"), fact.get("unit", "")
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        if unit:
+            chunks.append(f"{val}{unit}")
+        for hint in ("万平方米", "平方米", "平米", "㎡", "厘米", "毫米", "千米", "公里", "米", "万元", "万", "元", "%", "组"):
+            if hint in str(fact.get("label", "")):
+                chunks.append(f"{val}{hint}")
+                break
+    allowed: set[tuple[Decimal, str]] = set()
+    for chunk in chunks:
+        allowed.update(_extract_strict_quantities(chunk).keys())
+    return allowed
+
+
+def _modality_issue(text: str, cited_facts: list[dict]) -> str | None:
+    joined = " ".join(f"{f.get('label', '')} {f.get('display', '')}" for f in cited_facts)
+    if not any(m in joined for m in PENDING_MARKERS) or any(m in joined for m in CONFIRMED_MARKERS):
+        return None
+    for match in OVERCLAIM_RE.finditer(text):
+        prefix = text[max(0, match.start() - 10) : match.start()]
+        if not NEGATION_PREFIX.search(prefix):
+            return "证据仍处待确认或预计状态，不能写成已确认结果"
+    return None
 
 
 def numbers(text: str) -> set[Decimal]:
@@ -34,12 +100,36 @@ def check_claim(claim: dict, facts: dict, bounds: tuple[int, int]) -> str | None
     if not refs or set(refs) - facts.keys():
         return "引文缺失或不在这条事件的证据包内"
     allowed = set()
-    for ref in refs:
-        allowed.update(numbers(facts[ref]["label"] + " " + facts[ref]["display"]))
-    extras = numbers(text) - allowed
+    allowed_quantities: set[tuple[Decimal, str]] = set()
+    cited = [facts[ref] for ref in refs]
+    for fact in cited:
+        allowed.update(numbers(fact["label"] + " " + fact["display"]))
+        allowed_quantities.update(_fact_quantities(fact))
+    claimed_quantities = _extract_strict_quantities(text)
+    converted_ok = {
+        Decimal(re.match(r"\d+(?:\.\d+)?", raw)[0])
+        for key, raw in claimed_quantities.items()
+        if key in allowed_quantities
+    }
+    extras = numbers(text) - allowed - converted_ok
     if extras:
         return "该段引用中找不到这些数字：" + "、".join(str(v) for v in sorted(extras))
-    return None
+    if allowed_quantities:
+        mismatched = [
+            raw for key, raw in claimed_quantities.items()
+            if key not in allowed_quantities and any(num == key[0] for num, _ in allowed_quantities)
+        ]
+        if mismatched:
+            return "该段引用中的数字单位与证据不符：" + "、".join(mismatched)
+    else:
+        # Cited facts carry no dimensional unit (e.g. only dates/times), yet prose attached money/area/group units.
+        unbacked = [
+            raw for (_, dim), raw in claimed_quantities.items()
+            if dim in ("money_wan", "area_sqm", "percent")
+        ]
+        if unbacked:
+            return "该段引用中的数字单位与证据不符：" + "、".join(unbacked)
+    return _modality_issue(text, cited)
 
 
 def check_graphic(draft: dict, facts: dict) -> str | None:

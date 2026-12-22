@@ -97,8 +97,9 @@ def report(path, experiment):
     groups = totals(rows)
     for arm, group in groups.items():
         group["respondents"] = sum(bool(r["vote"]) for r in rows if r["arm"] == arm)
+    result = compare(groups)
     return dict(mode="browser", experiment=experiment, content_id=experiment.rsplit("-", 1)[-1],
-                groups=groups, result=compare(groups),
+                groups=groups, result=result, sequential=result["sequential"],
                 auto_publish=False, metric="自报改变下一步的浏览器数 / 入组浏览器数")
 
 

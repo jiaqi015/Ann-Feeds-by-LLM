@@ -148,3 +148,56 @@ def test_only_identical_versions_can_calibrate(tmp_path, monkeypatch):
     comparison = calibration(panel, live)
     assert comparison["decision_rate_gap"]["progress"] == .1
     assert not comparison["auto_publish"]
+    assert "ppi_plusplus" in comparison and 0.0 <= comparison["ppi_plusplus"]["lambda"] <= 1.0
+
+
+def test_paired_mcnemar_sensitivity_and_parallel_safe_panel():
+    import threading
+    from anzhu.shared.traffic import calibration, totals
+
+    rows = []
+    for pid in range(48):
+        p_dec = pid < 3
+        a_dec = pid < 12  # 3 both True, 9 discordant in favor of advice, 0 in favor of progress => p = 2/512 < 0.05
+        rows.append(dict(unit=f"v{2*pid:03}", pair_id=pid, arm="progress",
+                         exposed=True, read=True, click=True, followup=False,
+                         adopt=p_dec, decision=p_dec, confused=False))
+        rows.append(dict(unit=f"v{2*pid+1:03}", pair_id=pid, arm="advice",
+                         exposed=True, read=True, click=True, followup=False,
+                         adopt=a_dec, decision=a_dec, confused=False))
+    groups = totals(rows)
+    # Unpaired Wilson 95% intervals overlap for 3/48 vs 12/48, whereas matched-pair McNemar separates cleanly.
+    assert compare(groups)["winner"] is None
+    paired_res = compare(groups, rows)
+    assert paired_res["winner"] == "advice"
+    assert paired_res["paired"]["discordant"] == {"advice": 9, "progress": 0}
+    assert paired_res["sequential"]["guarded"] and paired_res["sequential"]["e_value"] > 1.0
+
+    class ConcurrentPanel(Panel):
+        parallel_safe = True
+
+        def __init__(self):
+            super().__init__()
+            self._lock = threading.Lock()
+            self.threads = set()
+
+        def ask(self, stage, prompt, data, schema):
+            with self._lock:
+                self.threads.add(threading.get_ident())
+                self.packets.append(data)
+            choice = "改变" if data["正文"][0] == CARD["analysis"] else "读完"
+            return dict.fromkeys(data["虚拟业主"], choice)
+
+    cmodel = ConcurrentPanel()
+    sim = traffic.simulate(cmodel, CARD, "day-parallel")
+    assert len(cmodel.packets) == 8 and sim["result"]["winner"] == "advice"
+    obs = {
+        "mode": "browser",
+        "content_id": sim["content_id"],
+        "groups": {
+            "progress": dict(assigned=100, exposed=100, read=90, click=40, followup=10, adopt=12, decision=5, confused=0, respondents=25),
+            "advice": dict(assigned=100, exposed=100, read=92, click=45, followup=12, adopt=24, decision=18, confused=0, respondents=28),
+        },
+    }
+    cal = calibration(sim, obs)
+    assert cal["ppi_plusplus"]["lambda"] > 0 and cal["ppi_plusplus"]["ate"] > 0

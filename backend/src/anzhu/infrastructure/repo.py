@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl
+import hashlib
 import json
 import os
 import tempfile
@@ -19,23 +22,39 @@ def _path(name: str) -> str:
     return os.path.join(DATA_DIR, name)
 
 
+@contextmanager
+def _interprocess_lock():
+    key = hashlib.sha256(os.path.abspath(DATA_DIR).encode("utf-8")).hexdigest()[:16]
+    lock_path = os.path.join(tempfile.gettempdir(), f"anzhu-state-{key}.lock")
+    with open(lock_path, "a", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
 def load_content() -> dict[str, Any]:
     with open(_path("content.json"), encoding="utf-8") as f:
         return published_content(json.load(f))
 
 
+def _write_state_unlocked(state: dict[str, Any]) -> None:
+    fd, pending = tempfile.mkstemp(dir=DATA_DIR, prefix=".state-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2, allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(pending, _path("state.json"))
+    finally:
+        if os.path.exists(pending):
+            os.unlink(pending)
+
+
 def save_state(state: dict[str, Any]) -> None:
-    with _lock:
-        fd, pending = tempfile.mkstemp(dir=DATA_DIR, prefix=".state-")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(state, f, ensure_ascii=False, indent=2, allow_nan=False)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(pending, _path("state.json"))
-        finally:
-            if os.path.exists(pending):
-                os.unlink(pending)
+    with _lock, _interprocess_lock():
+        _write_state_unlocked(state)
 
 
 def snapshot(state: dict[str, Any]) -> dict[str, Any]:
@@ -45,10 +64,19 @@ def snapshot(state: dict[str, Any]) -> dict[str, Any]:
 
 def update(state: dict[str, Any], edit: Callable[[dict[str, Any]], Any]) -> Any:
     with _lock:
-        pending = deepcopy(state)
-        result = edit(pending)
-        if pending != state:
-            save_state(pending)
+        probe = deepcopy(state)
+        result = edit(probe)
+        if probe == state:
+            return deepcopy(result)
+        with _interprocess_lock():
+            disk = load_state() if os.path.exists(_path("state.json")) else {}
+            base = deepcopy(disk) if disk and disk != state else deepcopy(state)
+            if base != state:
+                result = edit(base)
+                pending = base
+            else:
+                pending = probe
+            _write_state_unlocked(pending)
             state.clear()
             state.update(pending)
         return deepcopy(result)

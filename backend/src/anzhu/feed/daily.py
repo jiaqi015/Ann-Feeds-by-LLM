@@ -68,6 +68,52 @@ def scope(source):
     return [source["mode"], source["id"], source["home_id"], source["owners"][0]["id"]]
 
 
+MAX_WINDOW_EVENTS = 16
+MAX_PINNED_THREADS = 12
+MAX_ENVIRONMENT_EVENTS = 28
+
+
+def update_entity_ledger(prior_ledger: dict | None, events: list[dict], now: datetime) -> tuple[dict, set[str]]:
+    """Bi-temporal source-pointer ledger: pin active unresolved/valid raw events without prose summaries."""
+    threads: dict[str, dict] = {}
+    for key, entry in (prior_ledger or {}).get("threads", {}).items():
+        if isinstance(entry, dict) and entry.get("event_id"):
+            threads[key] = dict(entry)
+    present_ids = {e["id"] for e in events}
+    for e in events:
+        key = f"{e['subject_id']}|{e['type']}|{e.get('topic', '')}"
+        prev = threads.get(key)
+        prior_id = prev["event_id"] if prev and prev["event_id"] != e["id"] else (prev or {}).get("supersedes")
+        threads[key] = {
+            "event_id": e["id"],
+            "subject_id": e["subject_id"],
+            "type": e["type"],
+            "topic": e.get("topic", ""),
+            "observed_at": e["occurred_at"],
+            "effective_from": e.get("effective_from", ""),
+            "effective_until": e.get("effective_until", ""),
+            "source_ids": list(e["source_ids"]),
+            "open_unknowns": len(e.get("unknowns", [])),
+            "supersedes": prior_id,
+        }
+    active_candidates: list[tuple[datetime, str]] = []
+    for entry in threads.values():
+        eid = entry["event_id"]
+        if eid not in present_ids:
+            continue
+        until_raw = entry.get("effective_until") or ""
+        still_valid = bool(until_raw) and timestamp(until_raw) > now
+        unresolved = entry.get("open_unknowns", 0) > 0
+        if still_valid or unresolved:
+            active_candidates.append((timestamp(entry["observed_at"]), eid))
+    active_candidates.sort(reverse=True)
+    pinned = {eid for _, eid in active_candidates[:MAX_PINNED_THREADS]}
+    trimmed_threads = dict(
+        sorted(threads.items(), key=lambda kv: kv[1]["observed_at"], reverse=True)[:32]
+    )
+    return {"version": 1, "threads": trimmed_threads, "pinned_event_ids": sorted(pinned)}, pinned
+
+
 def review_originals(cycle, action):
     pending, cycle.pending = cycle.pending, None
     for stage, constraints, make, describe, original in pending:
@@ -171,9 +217,12 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     oid = owner["id"]
     if digest(select_source(expanded, new_only=True)) != frozen:
         raise ValueError("演练期间原始资料改变")
-    events = expanded["events"][-16:]
+    ledger, pinned_ids = update_entity_ledger(previous.get("entity_ledger"), expanded["events"], now)
+    recent_ids = {e["id"] for e in expanded["events"][-MAX_WINDOW_EVENTS:]}
+    keep_ids = recent_ids | pinned_ids
+    events = [e for e in expanded["events"] if e["id"] in keep_ids][-MAX_ENVIRONMENT_EVENTS:]
     refs = {sid for e in events for sid in e["source_ids"]}
-    state = {"scope": scope(source), "plan": plan, "as_of": now.isoformat(),
+    state = {"scope": scope(source), "plan": plan, "as_of": now.isoformat(), "entity_ledger": ledger,
              "environment": {"events": events, "sources": [s for s in expanded["sources"] if s["id"] in refs]}}
     if publish:
         if run and run["posts"]:

@@ -110,3 +110,39 @@ def test_real_gepa_with_fixture_model():
     assert all(r[0] not in str(model.prompts) for r in VALID + TEST)
     again, record = ev.optimize(model, best, rows(BASE), rows(VALID))
     assert best == again and not record["proposals"]
+
+
+def test_tiered_depth_expansion_from_full_six_category_continuity(monkeypatch):
+    from anzhu.feed.history import digest
+
+    source, now, previous = original(monkeypatch)
+    full_suite = list(BASE) + [
+        ("核清车位产权", "车位产权归属哪方", "物业费多少", "对象"),
+        ("核清周六看房窗口", "周六下午能否到场", "平时几点下班", "时限"),
+        ("确认是否允许拍视频", "允许经纪人拍客厅视频吗", "客厅朝南吗", "授权"),
+        ("核清复看犹豫点", "复看后哪一项最犹豫", "今年买房预算多少", "因果"),
+    ]
+    checks = sorted(CHECKS)
+    previous["evolution"] = {"checks": checks, "suite": full_suite, "sha256": digest([checks, full_suite])}
+    assert ev.policy(previous) == (checks, full_suite)
+
+    class TieredLab(Lab):
+        def ask(self, stage, prompt, data, schema):
+            if stage == "rsi-design":
+                assert data["undetected"] == [] and data["max_tiers"] == 3
+                return dict(gap="深化目标隐蔽问偏", cases=[
+                    dict(goal="核清噪音承受边界", ask="早高峰临街分贝能接受吗", distractor="平时开车还是坐地铁", change="目标"),
+                ])
+            if stage.startswith("audit-"):
+                res = super().ask(stage, prompt, data, schema)
+                for k, row in data["records"].items():
+                    if row["经纪人提问"] == "平时开车还是坐地铁":
+                        res[k] = ["目标"]
+                return res
+            return super().ask(stage, prompt, data, schema)
+
+    monkeypatch.setattr(ev, "optimize", Mock(return_value=(checks, {})))
+    run, next_state, _ = daily.exercise(source, previous, now, TieredLab(), 1)
+    evo = run["rsi"]["evolution"]
+    assert evo["research"]["accepted"]
+    assert len(ev.policy(next_state)[1]) == 7

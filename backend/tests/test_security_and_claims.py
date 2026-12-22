@@ -70,6 +70,42 @@ class NumberSourceTests(unittest.TestCase):
             self.assertIn(fake, ctx["card_numbers"], f"{fake} 应被识别为卡片文案数字")
             self.assertNotIn(fake, trusted, f"{fake} 不应进入可信集合")
 
+    def test_small_numbers_unit_swaps_and_list_markers(self):
+        from anzhu.chat.claims import number_checks
+
+        ctx = {
+            "fact_numbers": {"2026", "12", "23", "19", "00"},
+            "owner_numbers": {"549"},
+            "card_numbers": set(),
+            "fact_quantities": {"2026年", "12月", "23日", "19时", "0分"},
+            "owner_quantities": {"549万", "5490000元"},
+        }
+        clean = number_checks(ctx, {"answer": "1. 23日19点先核对到场情况；2. 守住549万底线。"})
+        self.assertEqual(clean["unverified_numbers"], [])
+        self.assertEqual(clean["unverified_quantities"], [])
+        self.assertEqual(clean["number_source"], "facts")
+
+        small_hallucination = number_checks(ctx, {"answer": "1. 近一周来了3组买家，建议直降5万。"})
+        self.assertEqual(small_hallucination["unverified_numbers"], ["3", "5"])
+        self.assertEqual(small_hallucination["number_source"], "mixed")
+
+        unit_swap = number_checks(ctx, {"answer": "已有19组买家出价，建议让步23万。"})
+        self.assertEqual(unit_swap["unverified_numbers"], [])
+        self.assertEqual(unit_swap["unverified_quantities"], ["19组", "23万"])
+        self.assertEqual(unit_swap["number_source"], "mixed")
+
+    def test_feed_validation_unit_dimension_and_modality_guard(self):
+        from anzhu.feed.validation import check_claim
+
+        facts = {
+            "slot": {"label": "预约时段", "display": "2026-12-23 19:00，系统确认但买家尚未确认", "value": "2026-12-23 19:00", "unit": ""},
+            "width": {"label": "过道净宽", "display": "120 厘米", "value": 120, "unit": "厘米"},
+        }
+        self.assertIsNone(check_claim({"text": "23日19点时段系统确认不等于买家已确认到场。", "facts": ["slot"]}, facts, (1, 80)))
+        self.assertIn("待确认", check_claim({"text": "23日19点买家已确认到场。", "facts": ["slot"]}, facts, (1, 80)) or "")
+        self.assertIn("单位与证据不符", check_claim({"text": "23万的议价空间仍待观察。", "facts": ["slot"]}, facts, (1, 80)) or "")
+        self.assertIsNone(check_claim({"text": "过道实测约1.2米（120厘米）。", "facts": ["width"]}, facts, (1, 80)))
+
 
 class HttpGuardTests(unittest.TestCase):
     def setUp(self):

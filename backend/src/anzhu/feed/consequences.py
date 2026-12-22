@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from anzhu.feed.context import fingerprint, resolve_events
-from anzhu.feed.contracts import TEXT, matches, object_schema
+from anzhu.feed.contracts import TEXT, ask_many, matches, object_schema
 from anzhu.feed.history import digest
 from anzhu.feed.rehearsal import evidence
 from anzhu.owner.lens import safe_snippet
@@ -82,13 +82,15 @@ def experiment(base, previous, cycle):
     key = digest(frozen)
 
     def react(tip):
-        pair = {}
-        for arm, choice in (("act", design["action"]), ("wait", WAIT)):
+        arms = [("act", design["action"]), ("wait", WAIT)]
+        calls = []
+        for arm, choice in arms:
             packet = dict(common, choice=choice, review_tip=tip)
             if arm == "act" and cycle.audit:
                 packet["question_to_verify"] = design["target"]
-            pair[arm] = checked(cycle.model.ask("action-" + arm, REACT, packet, REACTION), REACTION)
-        return pair
+            calls.append(("action-" + arm, REACT, packet, REACTION))
+        answers = ask_many(cycle.model, calls, max_workers=2)
+        return {arm: checked(answer, REACTION) for (arm, _), answer in zip(arms, answers)}
 
     pair = cycle.optimize("行动", frozen, react)
     if digest(frozen) != key:

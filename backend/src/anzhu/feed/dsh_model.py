@@ -5,8 +5,8 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
+import threading
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -50,8 +50,29 @@ class DshModel:
             raise RuntimeError("未配置每日模拟专用 DSH 模型")
         self.model = model[1]
         self.available = True
+        self._local = threading.local()
         self.receipt = {}
         self.identity = ["dsh-v1", hashlib.sha256(config.encode()).hexdigest()]
+        self._profile_files = [
+            (item.relative_to(profile), item.read_bytes())
+            for item in sorted(profile.rglob("*"))
+            if item.is_file()
+        ]
+
+    @property
+    def receipt(self):
+        return getattr(self._local, "receipt", {})
+
+    @receipt.setter
+    def receipt(self, value):
+        self._local.receipt = value
+
+    def _materialize_profile(self, dest: Path) -> None:
+        dest.mkdir(parents=True, exist_ok=True)
+        for rel, raw in self._profile_files:
+            target = dest / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
 
     def chat(self, messages, **options):
         task = "只处理下方模拟任务。禁止调用工具或读取文件，仅输出最终 JSON。\n"
@@ -62,7 +83,7 @@ class DshModel:
             root = Path(temp)
             directory = root / "simulation"
             directory.mkdir()
-            shutil.copytree(self.profile, root / "profiles/anzhu")
+            self._materialize_profile(root / "profiles/anzhu")
             env = dict(os.environ, DSH_HOME=temp)
             try:
                 proc = subprocess.run(command, input=task, cwd=directory, env=env, timeout=self.timeout,
