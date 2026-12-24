@@ -11,11 +11,19 @@ from math import isfinite
 from anzhu.shared.values import identifier, timestamp
 
 
+_PSEUDO_UNITS = {"时间", "时段", "日期", "文本", "文字", "字符串", "状态", "原话", "无", "null", "none", "-"}
+_ISO_STAMP = re.compile(r"(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::00)?(?:\+08:00|Z)(?![0-9])")
+
+
 def display(fact: dict) -> str:
     value = fact["value"]
     if isinstance(value, float) and value.is_integer():
         value = int(value)
-    unit = fact.get("unit", "")
+    unit = str(fact.get("unit", "")).strip()
+    if isinstance(value, str):
+        value = _ISO_STAMP.sub(r"\1 \2", value)
+        if unit.lower() in _PSEUDO_UNITS:
+            unit = ""
     return f"{value} {unit}".strip()
 
 

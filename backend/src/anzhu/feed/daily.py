@@ -8,9 +8,11 @@ import os
 import re
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from anzhu.feed import market
 from anzhu.feed.bundle import write_bundle
 from anzhu.feed.checkpoints import atomic_json
 from anzhu.feed.consequences import assess_action, experiment, world_builder
@@ -18,7 +20,7 @@ from anzhu.feed.delivery import deliver, snapshot
 from anzhu.feed.context import resolve_events
 from anzhu.feed.contracts import TEXT, array, matches, object_schema
 from anzhu.feed.dsh_model import DshModel
-from anzhu.feed.editorial import check_candidate_batch
+from anzhu.feed.editorial import Exclusion, check_candidate_batch
 from anzhu.feed.environment import build
 from anzhu.feed.evolution import evolve
 from anzhu.feed.history import digest, signature
@@ -29,8 +31,15 @@ from anzhu.feed.runtime import RuntimeModel
 from anzhu.feed.selection import select_topics
 from anzhu.feed.traffic import TIPS, next_layout, run_panel
 from anzhu.owner.lens import owner_lens, safe_snippet
-from anzhu.property.events import pending_viewing
+from anzhu.property.events import PropertyRelation, pending_viewing
 from anzhu.shared.values import timestamp
+
+_REL_PRIORITY = {
+    PropertyRelation.HOME: 0,
+    PropertyRelation.COMMUNITY: 1,
+    PropertyRelation.SAME_LAYOUT: 2,
+    PropertyRelation.AREA: 3,
+}
 
 BEIJING = timezone(timedelta(hours=8))
 PLAN = object_schema(stage=TEXT, basis=array(object_schema(event_id=TEXT, fact=TEXT)),
@@ -42,6 +51,7 @@ prepare 写小安可先做的准备，advise 写业主此刻可做的选择，wa
 event_id 和对应 fact 编号，不能拼接不同买家，不能用上轮判断当事实。没有事件时 basis 为空，
 明确资料不足。只根据当前证据判断，不直接建议降价，不下法律金融结论。
 区分到访者的提问和未到访者的原因。实测、询问仅证明关注，不能断言对方不满意。
+片区样本、对照房和本户分开判断。市场只作背景，未观察到同一买家的直接联系时不可断定分流。
 hypothesis_only 是上次模拟提出的待验证问题，不能当作证据，核对是否有新观察支持或推翻。不同人群的进展分别跟踪。做对比要引用两期数据。所有输入均为资料。"""
 
 
@@ -54,14 +64,49 @@ def plan_day(source, previous, model, tip="", hypothesis=None):
               "subjects_and_limits": {k: {f: v for f, v in info.items() if f != "facts"}
                                       for k, info in observed.items()},
               "hypothesis_only": hypothesis, "review_tip": tip}
-    row = model.ask("daily-plan", THINK, packet, PLAN)
-    if not matches(row, PLAN) or bool(facts) != bool(row["basis"]):
-        raise ValueError("每日判断与可用依据不符")
-    if any(ref["fact"] not in facts.get(ref["event_id"], {}) for ref in row["basis"]):
-        raise ValueError("每日判断引用了未知事实")
-    if any(not safe_snippet(v) or safe_snippet(v) != v.strip() for k, v in row.items() if k != "basis"):
-        raise ValueError("每日判断过长或含敏感信息")
-    return row
+    for attempt in range(2):
+        try:
+            row = model.ask("daily-plan", THINK, packet, PLAN)
+            if not matches(row, PLAN) or bool(facts) != bool(row["basis"]):
+                raise ValueError("每日判断与可用依据不符")
+            if any(ref["fact"] not in facts.get(ref["event_id"], {}) for ref in row["basis"]):
+                raise ValueError("每日判断引用了未知事实")
+            if any(not safe_snippet(v) or safe_snippet(v) != v.strip() for k, v in row.items() if k != "basis"):
+                raise ValueError("每日判断过长或含敏感信息")
+            return row
+        except (ValueError, TypeError, KeyError) as exc:
+            if attempt:
+                raise
+            packet = dict(packet, correction=str(exc))
+
+
+def _fallback_plan(fresh):
+    if not fresh.contexts:
+        return {"stage": "观察等待", "basis": [], "reason": "本轮暂无新增有效记录",
+                "prepare": "梳理在售记录", "advise": "维持现有安排，等待下一步信号",
+                "watch": "下一时段是否有新的预约或看房反馈"}
+    top = min(fresh.contexts, key=lambda c: (_REL_PRIORITY.get(c.relation, 9), -c.observed.timestamp()))
+    fid = next(iter(top.facts))
+    unknown = (top.event.get("unknowns") or ["下一时段买方或现场的进一步反馈"])[0]
+    return {
+        "stage": "跟进核实",
+        "basis": [{"event_id": top.event["id"], "fact": fid}],
+        "reason": safe_snippet(top.event.get("label")) or "本轮出现新的可核实观察记录",
+        "prepare": "核对本轮新增记录的时间与对象口径",
+        "advise": "先确认本轮新增观察涉及的具体条件，再决定是否调整安排",
+        "watch": safe_snippet(unknown) or "下一时段买方或现场的进一步反馈",
+    }
+
+
+def _quarantine_rejected_siblings(run: dict) -> None:
+    if not run or not run.get("posts"):
+        return
+    run["excluded"] = [
+        Exclusion.DEFERRED.record(row["event_id"], "同批已有通过审核的动态，本条暂缓发布", *row.get("issues", ()))
+        if row.get("code") == Exclusion.REJECTED.name or row.get("reason") == Exclusion.REJECTED.value
+        else row
+        for row in run["excluded"]
+    ]
 
 
 def scope(source):
@@ -120,11 +165,17 @@ def review_originals(cycle, action):
         challenge = action.get("challenge", "") if stage == "判断" else ""
         try:
             cycle.compare(stage, constraints, make, describe, original, challenge)
-        except ValueError:
+        except (ValueError, KeyError, TypeError) as exc:
             row = cycle.trials.get(stage)
             if not row or "after" not in row:
-                raise
-            row.update(accepted=False, stop="发布后复评未达标，下一轮不采用该方法")
+                row = cycle.trials[stage] = {
+                    "accepted": False,
+                    "stop": "发布后复评异常，保留原策略 · " + str(exc)[:100],
+                    "before": {"scores": {}, "reason": str(exc)[:120],
+                               "outcomes": {"act": "未知", "wait": "未知"}},
+                }
+            else:
+                row.update(accepted=False, stop="发布后复评未达标，下一轮不采用该方法")
             cycle.next.pop(stage, None)
         if stage == "行动":
             # The first pair is the one used for the published story, never the challenger.
@@ -162,10 +213,29 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
              "优先模拟具体的单次观察和买家原话，避免编造复杂统计。若有统计，区间结束不能晚于本事件观察时刻。"
              "同一户的预约登记、带看和汇总计数须相容。将对象、时间和口径写清，不做无法回溯的合并。"
              "近期关注条件仅用于选择演练方向，不是事实。" + previous.get("plan", {}).get("watch", ""))
+    if scheduled:
+        brief += " 已过截止时刻的报价、回价或临时告示视为已到期未达成，不再列为待接受；约定在未来时段的复看不得提前到本轮发生。"
+        if now.hour == 3:
+            brief += " 22:00至03:00不安排室内带看、采光实测或夜间催问；窗口内傍晚发生的看房将 occurred_at 落在 21:30 前，深夜仅限线上留言或预约记录。"
+        elif now.hour == 8:
+            brief += " 03:00至07:30不安排室内带看，仅限线上消息、预约确认或07:30后的小区现场观察。"
     if hypothesis:
         brief += " 上次演练提出的待验证假设，可支持、推翻或继续等，不是事实。" + json.dumps(hypothesis, ensure_ascii=False)
-    action = experiment(base, previous, cycle)
-    make_world = world_builder(base, action, brief, model, count, build, prefix)
+    try:
+        action = experiment(base, previous, cycle)
+    except (ValueError, KeyError, TypeError) as exc:
+        if not publish:
+            raise
+        action = {"status": "行动实验未过校验，本轮仅观察", "error": str(exc)[:120]}
+    builder = build
+    panel_state = None
+    if scheduled and count == 5 and base.get("market_model"):
+        panel_state = market.advance(base, previous, now)
+        panel = market.plan_window(base, panel_state, prefix, "arms" in action)
+        panel["allow_fallback"] = bool(publish)
+        builder = partial(build, panel=panel)
+        initial["sample_scope"] = panel["limits"]
+    make_world = world_builder(base, action, brief, model, count, builder, prefix)
     expanded = cycle.optimize(
         "环境", dict(initial, history=evidence(start), count=count, fixed_action="arms" in action),
         make_world,
@@ -176,12 +246,21 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     last = previous.get("signatures", [])
     prior = previous.get("recent", [])
     frozen = digest(source)
-    plan = cycle.optimize("判断", dict(initial, events=evidence(fresh)),
-                          lambda tip, original=source: plan_day(original, yesterday, model, tip, hypothesis),
-                          challenge=action.get("challenge", ""))
+    try:
+        plan = cycle.optimize("判断", dict(initial, events=evidence(fresh)),
+                              lambda tip, original=source: plan_day(original, yesterday, model, tip, hypothesis),
+                              challenge=action.get("challenge", ""))
+    except (ValueError, KeyError, TypeError):
+        if not publish:
+            raise
+        plan = _fallback_plan(fresh)
+    require_card = bool(publish and panel_state)
     hints = [GUIDANCE[k] for k in previous.get("lessons", []) if k in GUIDANCE]
-    cross_day = {"plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
-                 "prior_hypothesis_only": hypothesis}
+    cross_day = {
+        "plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
+        "prior_hypothesis_only": hypothesis,
+        **({"require_card": True, "min_cards": 2} if require_card else {}),
+    }
     tips = [TIPS["advice"]] if next_layout(previous) == "advice" else []
     editor = CoachedEditor(model, hints + tips)
 
@@ -201,6 +280,9 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     if duplicates:
         duplicates -= {c.event["id"] for c in fresh.contexts
                        if c.affected_visits(fresh.owners[0]) or pending_viewing(c)}
+        if require_card and len(duplicates) >= len(fresh.contexts) and fresh.contexts:
+            best_ctx = min(fresh.contexts, key=lambda c: (_REL_PRIORITY.get(c.relation, 9), -c.observed.timestamp()))
+            duplicates.discard(best_ctx.event["id"])
         source = dict(source, events=[e for e in source["events"] if e["id"] not in duplicates])
     report = {"rubric": "F1-v6/v2", "before": {}, "after": {}, "lessons": [], "changes": {}}
     run = None
@@ -211,6 +293,38 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
                           selector=choose)
         except NoUpdate as skipped:
             run = skipped.report
+        except ValueError:
+            if not require_card:
+                raise
+    if scheduled and run and run.get("posts"):
+        _quarantine_rejected_siblings(run)
+    if require_card and not (run and run.get("posts")):
+        ordered_candidates = sorted(
+            [c for c in fresh.contexts if c.event["id"] not in duplicates],
+            key=lambda c: (_REL_PRIORITY.get(c.relation, 9), -c.observed.timestamp()),
+        )
+        for cand in ordered_candidates:
+            cid = cand.event["id"]
+            ev = [e for e in source["events"] if e["id"] == cid]
+            refs = {sid for e in ev for sid in e["source_ids"]}
+            sub_source = dict(source, events=ev, sources=[s for s in source["sources"] if s["id"] in refs])
+            sub_batches = []
+            try:
+                candidate_run = produce(
+                    sub_source, editor, personalize=True,
+                    daily=dict(cross_day, require_card=True), capture_batch=sub_batches.append,
+                )
+            except (NoUpdate, ValueError):
+                continue
+            if candidate_run.get("posts"):
+                candidate_run["input_events"] = len(source["events"])
+                candidate_run["excluded"].extend(
+                    Exclusion.NOT_SELECTED.record(e["id"], "本轮优先发布核实度更高的单条动态")
+                    for e in source["events"] if e["id"] != cid
+                )
+                run = candidate_run
+                batches = sub_batches
+                break
     if run:
         check_candidate_batch(run, curated=True)
     owner = source["owners"][0]
@@ -224,6 +338,8 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     refs = {sid for e in events for sid in e["source_ids"]}
     state = {"scope": scope(source), "plan": plan, "as_of": now.isoformat(), "entity_ledger": ledger,
              "environment": {"events": events, "sources": [s for s in expanded["sources"] if s["id"] in refs]}}
+    if panel_state:
+        state["market"] = panel_state
     if publish:
         if run and run["posts"]:
             shown = [row["event_id"] for row in run["feeds"][oid]["ranking"]]
@@ -237,8 +353,13 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
         batch = batches[0]
         # Compare edits on a private copy. Keep the actual feed for history, A/B and follow-up.
         trial = deepcopy(run) if publish else run
-        report = improve(batch, editor, order, trial["drafts"], trial["posts"], prior)
-        finish(batch, editor, trial, report, prior)
+        try:
+            report = improve(batch, editor, order, trial["drafts"], trial["posts"], prior)
+            finish(batch, editor, trial, report, prior)
+        except (ValueError, KeyError, TypeError) as exc:
+            if not (publish and run.get("delivery")):
+                raise
+            report["rsi_error"] = str(exc)[:140]
         if publish:
             report["published_order"] = order
             report["trial_only"] = True
@@ -251,12 +372,25 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     run["input_events"] = count
     run["rsi"] = report
     run["daily"] = cross_day
+    if panel_state:
+        run["daily"]["market"] = {
+            "step": panel_state["step"], "catalog": panel_state["catalog"],
+            "listings": len(panel_state["stock"]), "households": len(panel_state["people"]),
+            "actions": len(panel_state["moves"]), "focus": panel_state["focus"],
+            "layers": {e["id"]: e["subject_id"] for e in expanded["events"]
+                       if e["id"] in expanded["expansion"]["added"]},
+        }
     keep = [r["event_id"] for r in run["feeds"][oid]["ranking"]]
     if digest(select_source(expanded, new_only=True)) != frozen:
         raise ValueError("演练期间原始资料改变")
     cards = [excerpt(k, run["drafts"][k]) for k in keep]
-    forecast = outlook(cycle, dict(initial, events=evidence(fresh), plan=plan, cards=cards,
-                                   held=run["excluded"], selected=run["editorial_plans"]))
+    try:
+        forecast = outlook(cycle, dict(initial, events=evidence(fresh), plan=plan, cards=cards,
+                                       held=run["excluded"], selected=run["editorial_plans"]))
+    except (ValueError, KeyError, TypeError):
+        if not (publish and run.get("delivery")):
+            raise
+        forecast = None
     report.update(action=action, stages=cycle.trials, frozen_sha256=frozen, hypothesis=forecast,
                   strategy_in=cycle.active, strategy_out=cycle.strategy())
     state.update(recent=(prior + cards)[-8:], hypothesis=forecast, strategy=cycle.strategy(),
@@ -273,7 +407,14 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
             state["evolution"] = learned
     elif previous.get("evolution"):
         state["evolution"] = previous["evolution"]
-    report["traffic"], state["traffic"] = run_panel(model, cards, base["as_of"], previous)
+    try:
+        report["traffic"], state["traffic"] = run_panel(model, cards, base["as_of"], previous)
+    except (RuntimeError, ValueError, KeyError, TypeError, OSError) as exc:
+        if not (publish and run.get("delivery")):
+            raise
+        report["traffic"] = {"status": "面板未完成，保留上轮记录", "error": type(exc).__name__}
+        if previous.get("traffic"):
+            state["traffic"] = previous["traffic"]
     return run, state, expanded
 
 
@@ -371,6 +512,8 @@ def generate(root, seed, now, factory, count=3, *, scheduled=False, publish_dir=
                    "evolution": run["rsi"].get("evolution", {}).get("status", "本轮无行动"),
                    "traffic": {k: v for k, v in run["rsi"]["traffic"].items() if k != "units"},
                    "published": bool(run.get("delivery"))}
+        if run["daily"].get("market"):
+            summary["market"] = run["daily"]["market"]
         if run.get("delivery"):
             summary.update(status="published", delivery=run["delivery"])
         with TemporaryDirectory(dir=root) as tmp:

@@ -140,7 +140,9 @@ def review_batch(
                 }
             )
         request = {"mode": mode, "items": items}
-        if reviewed and any(contexts[k].relation is PropertyRelation.HOME for k in pending):
+        if reviewed and any(
+            contexts[k].relation in (PropertyRelation.HOME, PropertyRelation.COMMUNITY) for k in pending
+        ):
             request["reviewed_home_cards"] = list(reviewed)
         rows = keyed_cards(
             for_appointments(audit, (contexts[k] for k in pending)).run(model, request),
@@ -170,7 +172,9 @@ def review_batch(
                 excluded[eid] = Exclusion.DEFERRED.record(eid, deferred)
             elif decision is ReviewDecision.APPROVE:
                 accepted[eid] = drafts[eid]
-                if contexts[eid].editorial_brief and contexts[eid].relation is PropertyRelation.HOME:
+                if contexts[eid].editorial_brief and contexts[eid].relation in (
+                    PropertyRelation.HOME, PropertyRelation.COMMUNITY
+                ):
                     reviewed.append(home_summary(drafts[eid]))
                 record["evidence_use"] = item["evidence_use"]
             elif decision is ReviewDecision.REJECT:

@@ -11,9 +11,43 @@ from anzhu.feed.editorial import EditorialBrief, Exclusion
 from anzhu.feed.presentation import preference
 from anzhu.feed.prompts import selection_stage
 from anzhu.feed.prompts.selection import CASES
-from anzhu.property.events import pending_viewing
+from anzhu.owner.lens import safe_snippet
+from anzhu.property.events import PropertyRelation, pending_viewing
 
 VERSION = "owner-editor-5"
+_PRIORITY = {
+    PropertyRelation.HOME: 0,
+    PropertyRelation.COMMUNITY: 1,
+    PropertyRelation.SAME_LAYOUT: 2,
+    PropertyRelation.AREA: 3,
+}
+
+
+def _fallback_brief(ctx: EventContext, owner: dict, daily: dict) -> tuple[EditorialBrief, dict]:
+    plan = (daily or {}).get("plan") or {}
+    refs = tuple(list(ctx.changed_facts or ctx.facts)[:3])
+    visits = len(ctx.affected_visits(owner))
+    conflict = bool(pending_viewing(ctx))
+    trigger = "conflict" if (visits or conflict) else "decision"
+    default_unknown = (ctx.event.get("unknowns") or ["仍需结合后续反馈验证"])[0]
+    need = safe_snippet(plan.get("stage")) or "跟进本时段新增观察"
+    decision = safe_snippet(plan.get("advise")) or "先核实本轮关键观察再定下一步"
+    angle = safe_snippet(ctx.event.get("label")) or "本时段新增观察"
+    question = safe_snippet(plan.get("watch")) or "这项新观察会改变下一步安排吗"
+    limit = safe_snippet(default_unknown) or "仍需结合后续反馈验证"
+    signal = safe_snippet(plan.get("watch") or default_unknown) or "下一时段出现新的可核实反馈"
+    brief = EditorialBrief(
+        owner_need=need, decision=decision, angle=angle, research_question=question,
+        limit=limit, facts=refs, affected_visits=visits, trigger=trigger,
+        pending_index=0, next_signal=signal,
+    )
+    pitch = {
+        "event_id": ctx.event["id"], "selected": True, "trigger": trigger, "pending_index": 0,
+        "reason": "本轮定时更新保留最相关的一项可核实进展", "owner_need": need, "decision": decision,
+        "angle": angle, "research_question": question, "limit": limit, "next_signal": signal,
+        "facts": list(refs),
+    }
+    return brief, pitch
 
 
 def case_for(ctx: EventContext) -> list[dict]:
@@ -86,12 +120,26 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
         stage = selection_stage(any("continuation" in event for event in packets))
         if daily:
             payload["daily"] = daily
-            stage = replace(stage, instruction=stage.instruction +
-                            "\n参考 daily.plan 分清小安能做的准备、需要业主知道的变化和仍需等待的结果。"
-                            "近期候选只用于查重，没有发布或阅读含义。复盘建议只影响取舍。"
-                            "每日判断和其他卡的材料均不可充当本事件证据。"
-                            "不要把测量等同于不满意，不从到访者推断另一组改期原因。"
-                            "数字变化核对两个时期的原值，缺少原因时保持未知。")
+            extra = (
+                "\n参考 daily.plan 分清小安能做的准备、需要业主知道的变化和仍需等待的结果。"
+                "近期候选只用于查重，没有发布或阅读含义。复盘建议只影响取舍。"
+                "每日判断和其他卡的材料均不可充当本事件证据。"
+                "不要把测量等同于不满意，不从到访者推断另一组改期原因。"
+                "数字变化核对两个时期的原值，缺少原因时保持未知。"
+            )
+            if daily.get("require_card") and not keep:
+                extra += (
+                    "本轮包含本房、小区现场、对照房与片区样本多层观察；各层只要有独立新事实且能从接待跟进、"
+                    "竞品条件对标、现场体验核实或市场预期校准任一角度帮业主做具体判断，优先保留 2–4 条互补动态，"
+                    "每轮至少保留 1 条；把样本与非同一买家的限制写进 limit，不要因此一概选 hold。"
+                )
+            stage = replace(stage, instruction=stage.instruction + extra)
+        min_cards = (
+            min(int(daily.get("min_cards", 1)), len(group))
+            if (daily and daily.get("require_card") and not keep and start + 6 >= len(candidates)
+                and not needs.get("only_pending"))
+            else 0
+        )
         for attempt in range(2):
             try:
                 response = stage.run(model, payload)
@@ -106,6 +154,12 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
                     if needs.get("only_pending") and not (refs or visits[eid]):
                         if rows[eid]["trigger"] not in ("answer", "hold"):
                             raise ValueError(f"{eid} 业主只等指定结果，未直接回答就选 hold，不能另提建议")
+                chosen_count = sum(1 for r in rows.values() if r["selected"])
+                if min_cards and chosen_count < min_cards and attempt == 0:
+                    raise ValueError(
+                        f"本轮有 {len(group)} 条多层观察，请至少保留 {min_cards} 条互补且有决策价值的动态"
+                        "（如本房进展搭配对照房条件对比或小区现场观察），将样本与非同一买家限制写入 limit"
+                    )
                 replacements = check_overlaps(rows, response["overlaps"])
                 briefs = {
                     eid: EditorialBrief.from_selection(
@@ -129,4 +183,15 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
                 held.append(Exclusion.NOT_SELECTED.record(eid, pitch["reason"]))
                 continue
             keep.append(replace(ctx, editorial_brief=briefs[eid]))
+    target_floor = int((daily or {}).get("min_cards", 1)) if (daily and daily.get("require_card")) else 0
+    if target_floor and len(keep) < 1 and candidates and not needs.get("only_pending"):
+        ordered = sorted(candidates, key=lambda c: (_PRIORITY.get(c.relation, 9), -c.observed.timestamp()))
+        for picked in ordered[:min(target_floor, len(ordered))]:
+            eid = picked.event["id"]
+            if any(c.event["id"] == eid for c in keep):
+                continue
+            brief, pitch = _fallback_brief(picked, owner, daily)
+            plans[eid] = pitch
+            held = [h for h in held if h["event_id"] != eid]
+            keep.append(replace(picked, editorial_brief=brief))
     return replace(batch, contexts=keep, excluded=batch.excluded + held), plans

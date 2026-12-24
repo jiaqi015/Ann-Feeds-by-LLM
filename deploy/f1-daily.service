@@ -2,8 +2,8 @@
 Description=F1 daily simulated seller feed and RSI review
 Wants=network-online.target
 After=network-online.target
-StartLimitIntervalSec=1h
-StartLimitBurst=2
+StartLimitIntervalSec=4h
+StartLimitBurst=4
 
 [Service]
 Type=oneshot
@@ -14,10 +14,10 @@ StateDirectoryMode=0700
 EnvironmentFile=/etc/f1-site.env
 Environment=PYTHONPATH=backend/src
 UMask=0077
-ExecStart=/usr/bin/python3 -B -m anzhu.feed.daily --root /var/lib/f1-daily/batches --seed backend/examples/feed_agent/daily.json --scheduled --publish-dir /var/lib/f1-daily/public
-TimeoutStartSec=45min
+ExecStart=/usr/bin/python3 -B -m anzhu.feed.daily --root /var/lib/f1-daily/batches --seed backend/examples/feed_agent/daily.json --scheduled --count 5 --publish-dir /var/lib/f1-daily/public
+TimeoutStartSec=75min
 Restart=on-failure
-RestartSec=10min
+RestartSec=3min
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

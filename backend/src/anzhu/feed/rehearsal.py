@@ -61,6 +61,9 @@ def critique(model, stage, constraints, sample):
     score = {"type": "integer", "enum": [1, 2, 3, 4, 5]}
     schema = object_schema(scores=object_schema(**dict.fromkeys(dimensions, score)), reason=TEXT)
     prompt = RUBRIC + stage + "\n" + "\n".join(f"{k} · {v}" for k, v in dimensions.items())
+    if "sample_scope" in constraints:
+        prompt += ("\n核对片区样本、对照房、本户三层证据。不能把样本当作全区，不将对照房客户套到本户，"
+                   "不把同期变化当因果，明确哪项新证据能区分不同解释。")
     if stage == "行动":
         label = {"type": "string", "enum": ["达标", "未达标", "反效果", "未知"]}
         schema = object_schema(**schema["properties"], outcomes=object_schema(act=label, wait=label))

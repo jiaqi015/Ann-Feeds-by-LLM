@@ -5,17 +5,69 @@
   "home_id": "mine",
   "subjects": [
     {"id": "mine", "label": "华清嘉园这套56平方米两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅"},
+    {"id": "community", "label": "华清嘉园", "community_id": "huaqing", "market_id": "zhongguancun", "kind": "community", "profile": "通勤方便，楼栋临路程度不同"},
     {"id": "peer", "label": "华清嘉园另一套在售两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅"},
-    {"id": "community", "label": "华清嘉园", "community_id": "huaqing", "market_id": "zhongguancun"}
+    {"id": "peer-1", "label": "华清嘉园64平方米中楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 64, "ask": 665, "floor": "中", "aspect": "南北", "advantage": "次卧方正", "cost": "交付较晚"},
+    {"id": "peer-2", "label": "华清嘉园54平方米低楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 54, "ask": 532, "floor": "低", "aspect": "东南", "advantage": "安静", "cost": "采光受挡"},
+    {"id": "peer-3", "label": "华清嘉园57平方米高楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 57, "ask": 561, "floor": "高", "aspect": "南", "advantage": "采光好", "cost": "临街"},
+    {"id": "peer-4", "label": "华清嘉园53平方米中楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 53, "ask": 518, "floor": "中", "aspect": "西南", "advantage": "可早交付", "cost": "次卧窄"},
+    {"id": "peer-5", "label": "华清嘉园59平方米中楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 59, "ask": 576, "floor": "中", "aspect": "南北", "advantage": "双面通风", "cost": "需翻新"},
+    {"id": "peer-6", "label": "华清嘉园56平方米低楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 56, "ask": 558, "floor": "低", "aspect": "东", "advantage": "近地铁", "cost": "临街"},
+    {"id": "peer-7", "label": "华清嘉园60平方米高楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 60, "ask": 605, "floor": "高", "aspect": "东南", "advantage": "安静", "cost": "交付较晚"},
+    {"id": "peer-8", "label": "华清嘉园55平方米高楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 55, "ask": 546, "floor": "高", "aspect": "南", "advantage": "可早交付", "cost": "西晒"},
+    {"id": "peer-9", "label": "华清嘉园58平方米中楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 58, "ask": 562, "floor": "中", "aspect": "东南", "advantage": "次卧方正", "cost": "需翻新"},
+    {"id": "peer-10", "label": "华清嘉园52平方米低楼层两居", "community_id": "huaqing", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 52, "ask": 510, "floor": "低", "aspect": "南", "advantage": "近地铁", "cost": "采光受挡"},
+    {"id": "area-metro", "label": "站前里", "community_id": "metro", "market_id": "zhongguancun", "kind": "community", "profile": "步行接驳短，沿街楼栋车流多"},
+    {"id": "metro-1", "label": "站前里53平方米中楼层两居", "community_id": "metro", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 53, "ask": 518, "floor": "中", "aspect": "南", "advantage": "近地铁", "cost": "临街"},
+    {"id": "metro-2", "label": "站前里58平方米低楼层两居", "community_id": "metro", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 58, "ask": 559, "floor": "低", "aspect": "南北", "advantage": "可早交付", "cost": "采光受挡"},
+    {"id": "metro-3", "label": "站前里61平方米高楼层两居", "community_id": "metro", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 61, "ask": 609, "floor": "高", "aspect": "东南", "advantage": "次卧方正", "cost": "临街"},
+    {"id": "metro-4", "label": "站前里55平方米高楼层两居", "community_id": "metro", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 55, "ask": 540, "floor": "高", "aspect": "西南", "advantage": "近地铁", "cost": "西晒"},
+    {"id": "area-garden", "label": "林荫里", "community_id": "garden", "market_id": "zhongguancun", "kind": "community", "profile": "院内绿化多，步行换乘较长"},
+    {"id": "garden-1", "label": "林荫里56平方米低楼层两居", "community_id": "garden", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 56, "ask": 521, "floor": "低", "aspect": "东南", "advantage": "安静", "cost": "采光受挡"},
+    {"id": "garden-2", "label": "林荫里60平方米中楼层两居", "community_id": "garden", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 60, "ask": 559, "floor": "中", "aspect": "南北", "advantage": "双面通风", "cost": "离站远"},
+    {"id": "garden-3", "label": "林荫里63平方米高楼层两居", "community_id": "garden", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 63, "ask": 598, "floor": "高", "aspect": "南", "advantage": "安静", "cost": "交付较晚"},
+    {"id": "garden-4", "label": "林荫里54平方米中楼层两居", "community_id": "garden", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 54, "ask": 507, "floor": "中", "aspect": "南", "advantage": "采光好", "cost": "需翻新"},
+    {"id": "area-court", "label": "方庭苑", "community_id": "court", "market_id": "zhongguancun", "kind": "community", "profile": "同总价面积较大，楼龄和翻新差异明显"},
+    {"id": "court-1", "label": "方庭苑65平方米中楼层两居", "community_id": "court", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 65, "ask": 550, "floor": "中", "aspect": "东南", "advantage": "次卧方正", "cost": "需翻新"},
+    {"id": "court-2", "label": "方庭苑63平方米低楼层两居", "community_id": "court", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 63, "ask": 539, "floor": "低", "aspect": "南北", "advantage": "双面通风", "cost": "采光受挡"},
+    {"id": "court-3", "label": "方庭苑68平方米高楼层两居", "community_id": "court", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 68, "ask": 596, "floor": "高", "aspect": "南", "advantage": "采光好", "cost": "离站远"},
+    {"id": "court-4", "label": "方庭苑58平方米中楼层两居", "community_id": "court", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 58, "ask": 496, "floor": "中", "aspect": "西南", "advantage": "可早交付", "cost": "需翻新"},
+    {"id": "area-bridge", "label": "桥畔里", "community_id": "bridge", "market_id": "zhongguancun", "kind": "community", "profile": "换乘线路多，部分楼栋靠近高架"},
+    {"id": "bridge-1", "label": "桥畔里54平方米低楼层两居", "community_id": "bridge", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 54, "ask": 506, "floor": "低", "aspect": "东", "advantage": "近地铁", "cost": "临街"},
+    {"id": "bridge-2", "label": "桥畔里62平方米高楼层两居", "community_id": "bridge", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 62, "ask": 577, "floor": "高", "aspect": "南北", "advantage": "双面通风", "cost": "临街"},
+    {"id": "bridge-3", "label": "桥畔里57平方米高楼层两居", "community_id": "bridge", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 57, "ask": 544, "floor": "高", "aspect": "南", "advantage": "采光好", "cost": "次卧窄"},
+    {"id": "bridge-4", "label": "桥畔里61平方米中楼层两居", "community_id": "bridge", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 61, "ask": 568, "floor": "中", "aspect": "东南", "advantage": "次卧方正", "cost": "交付较晚"},
+    {"id": "area-terrace", "label": "晴台苑", "community_id": "terrace", "market_id": "zhongguancun", "kind": "community", "profile": "电梯两居集中，交付时间有差异"},
+    {"id": "terrace-1", "label": "晴台苑51平方米高楼层两居", "community_id": "terrace", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 51, "ask": 535, "floor": "高", "aspect": "南", "advantage": "采光好", "cost": "次卧窄"},
+    {"id": "terrace-2", "label": "晴台苑56平方米中楼层两居", "community_id": "terrace", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 56, "ask": 581, "floor": "中", "aspect": "东南", "advantage": "可早交付", "cost": "临街"},
+    {"id": "terrace-3", "label": "晴台苑59平方米高楼层两居", "community_id": "terrace", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 59, "ask": 609, "floor": "高", "aspect": "南北", "advantage": "双面通风", "cost": "交付较晚"},
+    {"id": "terrace-4", "label": "晴台苑53平方米中楼层两居", "community_id": "terrace", "market_id": "zhongguancun", "layout": "2室1厅", "kind": "peer", "area": 53, "ask": 546, "floor": "中", "aspect": "东", "advantage": "安静", "cost": "离站远"},
+    {"id": "district", "label": "中关村片区模拟两居样本", "market_id": "zhongguancun", "kind": "market"}
   ],
-  "owners": [{
-    "id": "daily-owner",
-    "label": "已挂牌，准备带看",
-    "work": "弄清买家还在犹豫什么，决定下一次带看重点验证什么。",
-    "pending": ["买家的顾虑有没有具体变化？", "哪一步影响了买家预约或复看？"],
-    "focus": ["带看反馈", "带看安排", "房源呈现"],
-    "appointments": []
-  }],
+  "owners": [
+    {
+      "id": "daily-owner",
+      "label": "已挂牌，准备带看",
+      "work": "跟进本房买家反馈与带看动线，对比同预算替代房的挂牌与看房变化，及时调整接待和应对准备。",
+      "pending": [
+        "买家的顾虑有没有具体变化？",
+        "哪一步影响了买家预约或复看？",
+        "相近总价的两居，哪些实际条件改变了买家的选择？"
+      ],
+      "focus": [
+        "带看反馈",
+        "带看安排",
+        "房源呈现",
+        "相似房竞争",
+        "片区供需"
+      ],
+      "appointments": []
+    }
+  ],
   "events": [],
-  "sources": []
+  "sources": [],
+  "market_model": {
+    "version": 1,
+    "households": 36
+  }
 }

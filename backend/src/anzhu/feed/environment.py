@@ -9,22 +9,41 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from anzhu.feed import market
 from anzhu.feed.context import fingerprint, resolve_events
 from anzhu.feed.prompts import ENVIRONMENT_REVIEW
 from anzhu.feed.simulation import expand
+from anzhu.shared.values import timestamp
 
 
-def build(source, brief, model, count, *, rounds=3):
+def build(source, brief, model, count, *, rounds=4, panel=None):
     if source["mode"] != "simulated":
         raise ValueError("不能扩写核实资料")
     if not brief.strip() or not 1 <= count <= 10:
         raise ValueError("需要提供环境描述，数量为 1–10")
     original = resolve_events(source)
     existing = {e["id"] for e in source["events"]}
+    staged = source
+    targets = None
+    if panel:
+        # Keep the same market and same main action in retries and private RSI comparisons.
+        staged = dict(source, events=source["events"] + [e for e, _ in panel["records"]],
+                      sources=source["sources"] + [s for _, s in panel["records"]])
+        targets = panel["targets"]
+        if len(targets) + len(panel["records"]) != count:
+            raise ValueError("模拟环境的主体配额与本轮数量不符")
+        brief += panel["brief"]
     feedback = []
     for _ in range(rounds):
         try:
-            result = expand(source, brief, model, count, feedback=feedback)
+            result = expand(staged, brief, model, len(targets) if targets else count, feedback=feedback,
+                            targets=targets)
+            if panel:
+                for event in result["events"][len(staged["events"]):]:
+                    if (not event["id"].startswith(panel["prefix"] + "-")
+                            or timestamp(event["occurred_at"]) <= timestamp(panel["start"])
+                            or event["scope"] != targets[event["subject_id"]]):
+                        raise ValueError("请核对本轮事件编号前缀、时间窗和主体范围：" + str(targets))
             batch = resolve_events(result)
             new = [c for c in batch.contexts if c.event["id"] not in existing]
             if len(new) != count:
@@ -61,6 +80,7 @@ def build(source, brief, model, count, *, rounds=3):
                     "now": source["as_of"],
                     "previous": [describe(c) for c in prior],
                     "changes": [describe(c) for c in new],
+                    **({"sample_scope": panel["limits"]} if panel else {}),
                 },
             )
             if review.get("issues") != []:
@@ -76,6 +96,27 @@ def build(source, brief, model, count, *, rounds=3):
             return result
         except (KeyError, TypeError, ValueError) as exc:
             feedback.append(str(exc)[:200])
+    if panel and panel.get("allow_fallback"):
+        extra = market.fallback_targets(source, panel)
+        fallback = dict(
+            staged,
+            events=staged["events"] + [e for e, _ in extra],
+            sources=staged["sources"] + [s for _, s in extra],
+        )
+        batch = resolve_events(fallback)
+        new = [c for c in batch.contexts if c.event["id"] not in existing]
+        if len(new) == count:
+            fallback["expansion"] = {
+                "version": 1,
+                "review": "pass",
+                "fallback": True,
+                "prior_feedback": feedback,
+                "added": [c.event["id"] for c in new],
+                "model": model.model,
+                "attempts": len(feedback),
+            }
+            fallback["expansion"]["sha256"] = fingerprint(fallback)
+            return fallback
     raise ValueError(f"扩写未通过校验，未改原始资料。{feedback}")
 
 
