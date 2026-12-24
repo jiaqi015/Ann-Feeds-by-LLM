@@ -131,9 +131,10 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
             if daily.get("require_card") and not keep:
                 target_n = int(daily.get("min_cards", 2))
                 extra += (
-                    f"本轮横跨买家带看、营销推广、卖房策略、相似房动态、小区生活、交易政策等多维观察；"
-                    f"各栏目只要有独立新事实且能帮业主做具体判断，优先跨不同栏目保留 {target_n}–{min(len(group), target_n + 2)} 条主题互补的动态，"
-                    "避免全部挤在同一栏目；把样本与非同一买家的限制写进 limit，不要因此一概选 hold。"
+                    f"本轮同时包含大环境（信贷过户与板块供需）、中环境（片区功能簇事件、价格带挤压与替代盘成交）、"
+                    f"小环境（本栋微气候动线、本房六级曝光漏斗、同院竞品与本房多组买家博弈）三层耦合观察；"
+                    f"优先跨大中小三个环境层次与不同栏目保留 {target_n}–{min(len(group), target_n + 2)} 条互补动态，"
+                    "避免全部挤在同一尺度或单一栏目；把样本范围与非同一买家的限制写进 limit，不要因此一概选 hold。"
                 )
             stage = replace(stage, instruction=stage.instruction + extra)
         min_cards = (
@@ -146,6 +147,12 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
         min_channels = (
             min(int(daily.get("min_channels", 1)), len(available_channels), min_cards)
             if min_cards >= 3
+            else 0
+        )
+        available_scopes = {c.event["scope"] for c in group.values()}
+        min_scales = (
+            min(int(daily.get("min_scales", 1)), len(available_scopes), min_cards)
+            if min_cards >= 4
             else 0
         )
         for attempt in range(2):
@@ -166,13 +173,18 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
                 chosen_count = len(chosen_ids)
                 if min_cards and chosen_count < min_cards and attempt == 0:
                     raise ValueError(
-                        f"本轮有 {len(group)} 条多栏目观察，请至少保留 {min_cards} 条主题互补且有决策价值的动态"
-                        "（兼顾本房跟进、展示转化、卖房策略、竞品对比、交易政策或小区生活），将样本与非同一买家限制写入 limit"
+                        f"本轮有 {len(group)} 条大中小环境多栏目观察，请至少保留 {min_cards} 条互补且有决策价值的动态"
+                        "（兼顾宏观信贷/板块、中观片区/价格带、微观本房/本院），将样本与非同一买家限制写入 limit"
                     )
                 chosen_channels = {group[eid].event["channel"] for eid in chosen_ids}
                 if min_channels and len(chosen_channels) < min_channels and attempt == 0:
                     raise ValueError(
-                        f"已选动态集中在单一栏目（{sorted(chosen_channels)}），请跨至少 {min_channels} 个不同栏目均衡保留互补主题"
+                        f"已选动态集中在少数栏目（{sorted(chosen_channels)}），请跨至少 {min_channels} 个不同栏目均衡保留互补主题"
+                    )
+                chosen_scopes = {group[eid].event["scope"] for eid in chosen_ids}
+                if min_scales > 1 and len(chosen_scopes) < min_scales and attempt == 0:
+                    raise ValueError(
+                        f"已选动态空间尺度单一（仅含{sorted(chosen_scopes)}），请同时覆盖宏观中观「市场」与微观「片区/房源」多层视角"
                     )
                 replacements = check_overlaps(rows, response["overlaps"])
                 briefs = {

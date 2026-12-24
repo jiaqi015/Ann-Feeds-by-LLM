@@ -25,6 +25,7 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
     assert len(areas) == 9 and len(pool) == 60 and "mine" not in pool and "peer" not in pool
     assert pool["peer-1"]["ask"] == 665
     visited, actions, switches = set(), set(), set()
+    regimes, weathers, meso_phases = set(), set(), set()
     for i in range(150):
         at = START + timedelta(days=i // 3, hours=(0, 5, 10)[i % 3])
         before = digest(previous)
@@ -32,6 +33,10 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
         assert digest(previous) == before
         assert state == market.advance(seed, previous, at)
         assert state["step"] == i + 1 and state["start"] == previous["as_of"]
+        assert set(state["scales"]) == {"macro", "meso", "micro"}
+        regimes.add(state["macro"]["credit_regime"])
+        weathers.add(state["micro"]["weather"])
+        meso_phases.update(ev["phase"] for ev in state["meso"]["active_events"])
         stock, moves = state["stock"], state["moves"]
         assert len(state["people"]) == 96 and len(stock) == 60
         assert len({m["group"] for m in moves}) == len(moves)
@@ -69,8 +74,13 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
         rich_batch = resolve_events(dict(seed, as_of=at.isoformat(), events=rich_events, sources=rich_sources))
         assert len(rich_batch.contexts) == 5 and not rich_batch.excluded
         assert {c.event["channel"] for c in rich_batch.contexts} == {"相似房动态", "卖房策略", "营销推广", "交易政策"}
+        v3_events, v3_sources = zip(*market.observations(seed, state, "v3", count=9))
+        v3_batch = resolve_events(dict(seed, as_of=at.isoformat(), events=v3_events, sources=v3_sources))
+        assert len(v3_batch.contexts) == 6 and not v3_batch.excluded
+        assert {c.event["scope"] for c in v3_batch.contexts} == {"市场", "房源"}
         previous = dict(as_of=state["as_of"], market=state)
     assert visited == set(pool) and switches
+    assert len(regimes) >= 3 and len(weathers) >= 4 and meso_phases == {1, 2, 3}
     assert set(market.STEPS) | {"取消约看", "撤回出价"} <= actions
 
 
@@ -135,7 +145,7 @@ class Panel(Trial):
             for event in data["events"]:
                 original = self.skip
                 pick = event["event_id"].endswith(
-                    ("-mine", "-fallback-mine", "-action", "-local", "-exposure", "-strategy", "-policy")
+                    ("-mine", "-fallback-mine", "-action", "-local", "-exposure", "-strategy", "-policy", "-macro")
                 )
                 self.skip = (original and not must) or not pick
                 row = super().ask(stage, prompt, dict(data, events=[event]), schema)
@@ -378,7 +388,7 @@ def test_eight_inputs_v2_covers_all_six_channels_and_migrates_v1_continuity(tmp_
         lambda _: model, 8, scheduled=True, publish_dir=public,
     )
     assert summary["published"] and summary["events"] == 8 and summary["candidates"] == 5
-    assert summary["market"]["version"] == 2 and summary["market"]["step"] == 2
+    assert summary["market"]["version"] == 3 and summary["market"]["step"] == 2
     assert summary["market"]["listings"] == 60 and summary["market"]["households"] == 96
     assert set(summary["market"]["channels"]) == {"买家带看", "相似房动态", "卖房策略", "营销推广", "交易政策", "小区生活"}
     pub_channels = {p["channel"] for p in delivered_batches[0]["posts"]}
@@ -388,3 +398,15 @@ def test_eight_inputs_v2_covers_all_six_channels_and_migrates_v1_continuity(tmp_
     stored_cont = daily.read(batches / "2026-12-25T03/continuity.json")
     assert stored_cont["market"]["stock"]["peer-1"]["initial_ask"] == 665
     assert stored_cont["market"]["stock"]["peer-1"]["cuts"] >= 1
+
+    # Now advance one more slot with --count 9 (full 3-scale Macro+Meso+Micro mode)
+    summary_v3 = daily.generate(
+        batches, seed, timestamp("2026-12-25T08:00:00+08:00"),
+        lambda _: Panel(publish=True), 9, scheduled=True, publish_dir=public,
+    )
+    assert summary_v3["published"] and summary_v3["events"] == 9 and summary_v3["candidates"] == 6
+    assert summary_v3["market"]["version"] == 3 and summary_v3["market"]["step"] == 3
+    assert set(summary_v3["market"]["scales"]) == {"macro", "meso", "micro"}
+    v3_posts = delivered_batches[1]["posts"]
+    assert len({p["channel"] for p in v3_posts}) >= 4
+    assert {p["topic"] for p in v3_posts} == {"市场", "房源"}

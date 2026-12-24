@@ -256,15 +256,18 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
         plan = _fallback_plan(fresh)
     require_card = bool(publish and panel_state)
     hints = [GUIDANCE[k] for k in previous.get("lessons", []) if k in GUIDANCE]
-    min_cards = 4 if count >= 8 else 2
-    min_channels = 3 if count >= 8 else 1
+    min_cards = 5 if count >= 9 else 4 if count >= 8 else 2
+    min_channels = 4 if count >= 9 else 3 if count >= 8 else 1
+    min_scales = 2 if count >= 8 else 1
     cross_day = {
         "plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
         "prior_hypothesis_only": hypothesis,
+        **({"scales": panel_state["scales"]} if panel_state and panel_state.get("scales") else {}),
         **({
             "require_card": True,
             "min_cards": min_cards,
             "min_channels": min_channels,
+            "min_scales": min_scales,
             "select_group": max(6, count),
         } if require_card else {}),
     }
@@ -389,6 +392,7 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
             "actions": len(panel_state["moves"]),
             "deals": len(panel_state.get("deals") or []),
             "focus": panel_state["focus"],
+            "scales": panel_state.get("scales", {}),
             "channels": sorted({
                 e["channel"] for e in expanded["events"]
                 if e["id"] in expanded["expansion"]["added"]
