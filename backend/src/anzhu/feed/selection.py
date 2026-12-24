@@ -103,8 +103,9 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
     needs = {k: lens[k] for k in keys if lens.get(k)}
     # See newer developments before older requests, regardless of event id.
     candidates = sorted(batch.contexts, key=lambda ctx: ctx.observed, reverse=True)
-    for start in range(0, len(candidates), 6):
-        group = {c.event["id"]: c for c in candidates[start : start + 6]}
+    step = max(6, int((daily or {}).get("select_group", 6)))
+    for start in range(0, len(candidates), step):
+        group = {c.event["id"]: c for c in candidates[start : start + step]}
         visits = {eid: len(c.affected_visits(owner)) for eid, c in group.items()}
         packets = [topic_context(ctx, bool(visits[eid])) for eid, ctx in group.items()]
         requests = {eid: pending_viewing(c) for eid, c in group.items()}
@@ -128,16 +129,23 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
                 "数字变化核对两个时期的原值，缺少原因时保持未知。"
             )
             if daily.get("require_card") and not keep:
+                target_n = int(daily.get("min_cards", 2))
                 extra += (
-                    "本轮包含本房、小区现场、对照房与片区样本多层观察；各层只要有独立新事实且能从接待跟进、"
-                    "竞品条件对标、现场体验核实或市场预期校准任一角度帮业主做具体判断，优先保留 2–4 条互补动态，"
-                    "每轮至少保留 1 条；把样本与非同一买家的限制写进 limit，不要因此一概选 hold。"
+                    f"本轮横跨买家带看、营销推广、卖房策略、相似房动态、小区生活、交易政策等多维观察；"
+                    f"各栏目只要有独立新事实且能帮业主做具体判断，优先跨不同栏目保留 {target_n}–{min(len(group), target_n + 2)} 条主题互补的动态，"
+                    "避免全部挤在同一栏目；把样本与非同一买家的限制写进 limit，不要因此一概选 hold。"
                 )
             stage = replace(stage, instruction=stage.instruction + extra)
         min_cards = (
             min(int(daily.get("min_cards", 1)), len(group))
-            if (daily and daily.get("require_card") and not keep and start + 6 >= len(candidates)
+            if (daily and daily.get("require_card") and not keep and start + step >= len(candidates)
                 and not needs.get("only_pending"))
+            else 0
+        )
+        available_channels = {c.event["channel"] for c in group.values()}
+        min_channels = (
+            min(int(daily.get("min_channels", 1)), len(available_channels), min_cards)
+            if min_cards >= 3
             else 0
         )
         for attempt in range(2):
@@ -154,11 +162,17 @@ def select_topics(batch: EventBatch, model: TextModel, *, daily=None) -> tuple[E
                     if needs.get("only_pending") and not (refs or visits[eid]):
                         if rows[eid]["trigger"] not in ("answer", "hold"):
                             raise ValueError(f"{eid} 业主只等指定结果，未直接回答就选 hold，不能另提建议")
-                chosen_count = sum(1 for r in rows.values() if r["selected"])
+                chosen_ids = [eid for eid, r in rows.items() if r["selected"]]
+                chosen_count = len(chosen_ids)
                 if min_cards and chosen_count < min_cards and attempt == 0:
                     raise ValueError(
-                        f"本轮有 {len(group)} 条多层观察，请至少保留 {min_cards} 条互补且有决策价值的动态"
-                        "（如本房进展搭配对照房条件对比或小区现场观察），将样本与非同一买家限制写入 limit"
+                        f"本轮有 {len(group)} 条多栏目观察，请至少保留 {min_cards} 条主题互补且有决策价值的动态"
+                        "（兼顾本房跟进、展示转化、卖房策略、竞品对比、交易政策或小区生活），将样本与非同一买家限制写入 limit"
+                    )
+                chosen_channels = {group[eid].event["channel"] for eid in chosen_ids}
+                if min_channels and len(chosen_channels) < min_channels and attempt == 0:
+                    raise ValueError(
+                        f"已选动态集中在单一栏目（{sorted(chosen_channels)}），请跨至少 {min_channels} 个不同栏目均衡保留互补主题"
                     )
                 replacements = check_overlaps(rows, response["overlaps"])
                 briefs = {

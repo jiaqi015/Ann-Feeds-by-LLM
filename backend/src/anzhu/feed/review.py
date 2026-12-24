@@ -240,12 +240,13 @@ def review_edits(batch: EventBatch, model, edits: dict) -> tuple[dict, dict, dic
 
 
 def write_and_review(
-    batch: EventBatch, model: TextModel, articles: dict | None = None, *, history=None
+    batch: EventBatch, model: TextModel, articles: dict | None = None, *, history=None, group_size: int = 8
 ) -> tuple[dict, dict, dict]:
     posts, drafts, excluded = {}, {}, {}
     recent = deque(maxlen=8)
-    for offset in range(0, len(batch.contexts), 8):
-        contexts = {c.event["id"]: c for c in batch.contexts[offset : offset + 8]}
+    step = max(1, int(group_size))
+    for offset in range(0, len(batch.contexts), step):
+        contexts = {c.event["id"]: c for c in batch.contexts[offset : offset + step]}
         approved, withheld = review_batch(contexts, batch.mode, model, articles, history=history, reviewed=recent)
         drafts.update(approved)
         excluded.update(withheld)

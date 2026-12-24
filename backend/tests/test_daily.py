@@ -434,7 +434,7 @@ def test_three_slots_continue_with_distinct_actions(monkeypatch, tmp_path):
     previous = None
     calls = []
     last_event = "daylight-cover"
-    for hour, model in [(3, Trial()), (8, Branches()), (13, Branches())]:
+    for hour, model in [(3, Trial()), (8, Branches()), (13, Branches()), (15, Branches()), (20, Branches())]:
         at = start.replace(hour=hour)
         if isinstance(model, Branches):
             model.key = last_event
@@ -449,12 +449,12 @@ def test_three_slots_continue_with_distinct_actions(monkeypatch, tmp_path):
         last_event = state["plan"]["basis"][0]["event_id"]
         assert daily.generate(tmp_path, source, at + timedelta(minutes=10),
                               Mock(side_effect=AssertionError), 1, scheduled=True) == result
-    assert calls == [f".work-{day}T{h}" for h in ("03", "08", "13")]
+    assert calls == [f".work-{day}T{h}" for h in ("03", "08", "13", "15", "20")]
     ids = {e["id"] for e in state["environment"]["events"]}
-    assert {start.strftime("d%Y%m%d") + f"h{h}-action" for h in ("08", "13")} <= ids
+    assert {start.strftime("d%Y%m%d") + f"h{h}-action" for h in ("08", "13", "15", "20")} <= ids
     assert daily.generate(tmp_path, source, at, Mock(side_effect=AssertionError)) == result
     assert not (tmp_path / day).exists()
-    # Just before the following day's first slot, catch-up still belongs to 13:00.
+    # Just before the following day's first slot, catch-up still belongs to 20:00.
     early = start + timedelta(days=1, seconds=-1)
     assert daily.generate(tmp_path, source, early, Mock(side_effect=AssertionError), scheduled=True) == result
 
@@ -467,7 +467,7 @@ def test_timer_adopts_legacy_result_and_catches_up_once(monkeypatch, tmp_path):
     later = late + timedelta(days=1)
     caught = daily.generate(tmp_path, source, later, lambda _: Trial(), 1, scheduled=True)
     assert caught["previous"] == late.isoformat()
-    assert caught["batch"] == later.strftime("%Y-%m-%dT13")
+    assert caught["batch"] == later.strftime("%Y-%m-%dT15")
     assert len(list(tmp_path.glob("????-??-??T??"))) == 1
     with pytest.raises(ValueError, match="倒序"):
         daily.generate(tmp_path, source, later.replace(hour=8), Mock(side_effect=AssertionError), scheduled=True)

@@ -113,9 +113,9 @@ def scope(source):
     return [source["mode"], source["id"], source["home_id"], source["owners"][0]["id"]]
 
 
-MAX_WINDOW_EVENTS = 16
-MAX_PINNED_THREADS = 12
-MAX_ENVIRONMENT_EVENTS = 28
+MAX_WINDOW_EVENTS = 28
+MAX_PINNED_THREADS = 18
+MAX_ENVIRONMENT_EVENTS = 48
 
 
 def update_entity_ledger(prior_ledger: dict | None, events: list[dict], now: datetime) -> tuple[dict, set[str]]:
@@ -154,7 +154,7 @@ def update_entity_ledger(prior_ledger: dict | None, events: list[dict], now: dat
     active_candidates.sort(reverse=True)
     pinned = {eid for _, eid in active_candidates[:MAX_PINNED_THREADS]}
     trimmed_threads = dict(
-        sorted(threads.items(), key=lambda kv: kv[1]["observed_at"], reverse=True)[:32]
+        sorted(threads.items(), key=lambda kv: kv[1]["observed_at"], reverse=True)[:48]
     )
     return {"version": 1, "threads": trimmed_threads, "pinned_event_ids": sorted(pinned)}, pinned
 
@@ -229,9 +229,9 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
         action = {"status": "行动实验未过校验，本轮仅观察", "error": str(exc)[:120]}
     builder = build
     panel_state = None
-    if scheduled and count == 5 and base.get("market_model"):
+    if scheduled and count >= 5 and base.get("market_model"):
         panel_state = market.advance(base, previous, now)
-        panel = market.plan_window(base, panel_state, prefix, "arms" in action)
+        panel = market.plan_window(base, panel_state, prefix, "arms" in action, count=count)
         panel["allow_fallback"] = bool(publish)
         builder = partial(build, panel=panel)
         initial["sample_scope"] = panel["limits"]
@@ -256,10 +256,17 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
         plan = _fallback_plan(fresh)
     require_card = bool(publish and panel_state)
     hints = [GUIDANCE[k] for k in previous.get("lessons", []) if k in GUIDANCE]
+    min_cards = 4 if count >= 8 else 2
+    min_channels = 3 if count >= 8 else 1
     cross_day = {
         "plan": plan, "recent_candidates": [c["title"] for c in prior], "review_tips": hints,
         "prior_hypothesis_only": hypothesis,
-        **({"require_card": True, "min_cards": 2} if require_card else {}),
+        **({
+            "require_card": True,
+            "min_cards": min_cards,
+            "min_channels": min_channels,
+            "select_group": max(6, count),
+        } if require_card else {}),
     }
     tips = [TIPS["advice"]] if next_layout(previous) == "advice" else []
     editor = CoachedEditor(model, hints + tips)
@@ -290,7 +297,7 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     if source["events"]:
         try:
             run = produce(source, editor, personalize=True, daily=cross_day, capture_batch=batches.append,
-                          selector=choose)
+                          selector=choose, group_size=3)
         except NoUpdate as skipped:
             run = skipped.report
         except ValueError:
@@ -344,8 +351,8 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
         if run and run["posts"]:
             shown = [row["event_id"] for row in run["feeds"][oid]["ranking"]]
             confirmed = dict(previous, **state,
-                             recent=(prior + [excerpt(k, run["drafts"][k]) for k in shown])[-8:],
-                             signatures=(last + [seen[k] for k in shown])[-90:])
+                             recent=(prior + [excerpt(k, run["drafts"][k]) for k in shown])[-14:],
+                             signatures=(last + [seen[k] for k in shown])[-140:])
             run["delivery"] = publish(run, confirmed)
         review_originals(cycle, action)
     if run and run["posts"]:
@@ -374,11 +381,22 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
     run["daily"] = cross_day
     if panel_state:
         run["daily"]["market"] = {
-            "step": panel_state["step"], "catalog": panel_state["catalog"],
-            "listings": len(panel_state["stock"]), "households": len(panel_state["people"]),
-            "actions": len(panel_state["moves"]), "focus": panel_state["focus"],
-            "layers": {e["id"]: e["subject_id"] for e in expanded["events"]
-                       if e["id"] in expanded["expansion"]["added"]},
+            "version": panel_state.get("version", 1),
+            "step": panel_state["step"],
+            "catalog": panel_state["catalog"],
+            "listings": len(panel_state["stock"]),
+            "households": len(panel_state["people"]),
+            "actions": len(panel_state["moves"]),
+            "deals": len(panel_state.get("deals") or []),
+            "focus": panel_state["focus"],
+            "channels": sorted({
+                e["channel"] for e in expanded["events"]
+                if e["id"] in expanded["expansion"]["added"]
+            }),
+            "layers": {
+                e["id"]: e["subject_id"] for e in expanded["events"]
+                if e["id"] in expanded["expansion"]["added"]
+            },
         }
     keep = [r["event_id"] for r in run["feeds"][oid]["ranking"]]
     if digest(select_source(expanded, new_only=True)) != frozen:
@@ -393,8 +411,8 @@ def exercise(seed, previous, now, model, count, *, scheduled=False, publish=None
         forecast = None
     report.update(action=action, stages=cycle.trials, frozen_sha256=frozen, hypothesis=forecast,
                   strategy_in=cycle.active, strategy_out=cycle.strategy())
-    state.update(recent=(prior + cards)[-8:], hypothesis=forecast, strategy=cycle.strategy(),
-                 signatures=(last + [seen[k] for k in keep])[-90:], lessons=report["lessons"])
+    state.update(recent=(prior + cards)[-14:], hypothesis=forecast, strategy=cycle.strategy(),
+                 signatures=(last + [seen[k] for k in keep])[-140:], lessons=report["lessons"])
     if "arms" in action:
         try:
             result, learned = evolve(model, previous, action, cycle.trials["行动"]["before" if publish else "after"])
@@ -422,8 +440,8 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-HOURS = (3, 8, 13)
-BATCH = re.compile(r"\d{4}-\d{2}-\d{2}(?:T(?:03|08|13))?")
+HOURS = (3, 8, 13, 15, 20)
+BATCH = re.compile(r"\d{4}-\d{2}-\d{2}(?:T(?:03|08|13|15|20))?")
 
 
 def latest_slot(now):
@@ -529,13 +547,13 @@ def main():
     parser = argparse.ArgumentParser(description="F1 每日模拟生产和 RSI 复盘")
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--seed", required=True, type=Path)
-    parser.add_argument("--count", type=int, choices=range(1, 6), default=3)
-    parser.add_argument("--scheduled", action="store_true", help="按北京时间 03、08、13 点的最近一轮执行")
+    parser.add_argument("--count", type=int, choices=range(1, 13), default=3)
+    parser.add_argument("--scheduled", action="store_true", help="按北京时间 03、08、13、15、20 点的最近一轮执行")
     parser.add_argument("--publish-dir", type=Path, help="仅供京东 F1 模拟动态服务使用")
     opts = parser.parse_args()
     os.umask(0o077)
     summary = generate(opts.root, read(opts.seed), datetime.now(BEIJING),
-                       lambda work: RuntimeModel(300, work, transport=DshModel(300)), opts.count,
+                       lambda work: RuntimeModel(420, work, transport=DshModel(420)), opts.count,
                        scheduled=opts.scheduled, publish_dir=opts.publish_dir)
     print(json.dumps(summary, ensure_ascii=False))
 

@@ -11,7 +11,7 @@ from anzhu.shared.values import timestamp
 
 
 SCOPE = {"scenario": "f1-daily", "source_mode": "simulated", "home_id": "mine", "owner_id": "daily-owner"}
-SLOT = re.compile(r"\d{4}-\d{2}-\d{2}T(?:03|08|13)")
+SLOT = re.compile(r"\d{4}-\d{2}-\d{2}T(?:03|08|13|15|20)")
 FIELDS = {"schema_version", "id", "group", "time", "kind", "channel", "tier", "tone", "topic", "observe",
           "title", "lead", "analysis", "chart", "why", "q", "actions", "evidence", "chat", "meta", "recommendation"}
 
@@ -20,7 +20,7 @@ def check_snapshot(batch):
     if set(batch) != {"scope", "slot", "as_of", "posts"} or batch["scope"] != SCOPE:
         raise ValueError("仅接收小安单户模拟增量")
     slot = batch["slot"]
-    if not SLOT.fullmatch(slot) or batch["as_of"] != slot + ":00:00+08:00" or not 1 <= len(batch["posts"]) <= 5:
+    if not SLOT.fullmatch(slot) or batch["as_of"] != slot + ":00:00+08:00" or not 1 <= len(batch["posts"]) <= 12:
         raise ValueError("增量批次时段或数量错误")
     at = timestamp(batch["as_of"])
     seen = set()

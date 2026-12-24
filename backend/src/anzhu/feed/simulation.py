@@ -46,8 +46,8 @@ def _valid_comparison(spec: dict | None, facts: list[dict]) -> dict | None:
 def expand(data: dict, brief: str, model, count: int | None = None, *, feedback=(), targets=None) -> dict:
     if data["mode"] != "simulated":
         raise ValueError("模拟事件只能加入虚构演练输入")
-    if count is not None and not 1 <= count <= 10:
-        raise ValueError("指定的虚构事件数量须在 1–10 条内")
+    if count is not None and not 1 <= count <= 16:
+        raise ValueError("指定的虚构事件数量须在 1–16 条内")
     existing = {event["id"] for event in data["events"]}
     subjects = {item["id"] for item in data["subjects"]}
     result = deepcopy(data)

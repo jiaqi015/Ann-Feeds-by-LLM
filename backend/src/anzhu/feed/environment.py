@@ -19,8 +19,8 @@ from anzhu.shared.values import timestamp
 def build(source, brief, model, count, *, rounds=4, panel=None):
     if source["mode"] != "simulated":
         raise ValueError("不能扩写核实资料")
-    if not brief.strip() or not 1 <= count <= 10:
-        raise ValueError("需要提供环境描述，数量为 1–10")
+    if not brief.strip() or not 1 <= count <= 16:
+        raise ValueError("需要提供环境描述，数量为 1–16")
     original = resolve_events(source)
     existing = {e["id"] for e in source["events"]}
     staged = source
@@ -127,7 +127,7 @@ def main(argv=None):
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--brief", required=True)
-    p.add_argument("--count", type=int, default=4, choices=range(1, 11))
+    p.add_argument("--count", type=int, default=4, choices=range(1, 17))
     p.add_argument("--work", type=Path)
     p.add_argument("--provider", choices=("codex", "runtime"), default="codex")
     p.add_argument("--model", default="gpt-6.2-sol")

@@ -22,10 +22,10 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
     seed = daily.read(SEED)
     previous = {"as_of": "2026-12-22T13:00:00+08:00"}
     pool, areas, local = market.layout(seed)
-    assert len(areas) == 6 and len(pool) == 30 and "mine" not in pool and "peer" not in pool
+    assert len(areas) == 9 and len(pool) == 60 and "mine" not in pool and "peer" not in pool
     assert pool["peer-1"]["ask"] == 665
     visited, actions, switches = set(), set(), set()
-    for i in range(90):
+    for i in range(150):
         at = START + timedelta(days=i // 3, hours=(0, 5, 10)[i % 3])
         before = digest(previous)
         state = market.advance(seed, previous, at)
@@ -33,9 +33,9 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
         assert state == market.advance(seed, previous, at)
         assert state["step"] == i + 1 and state["start"] == previous["as_of"]
         stock, moves = state["stock"], state["moves"]
-        assert len(state["people"]) == 36 and len(stock) == 30
+        assert len(state["people"]) == 96 and len(stock) == 60
         assert len({m["group"] for m in moves}) == len(moves)
-        assert 22 <= sum(v["open"] for v in stock.values()) <= 30
+        assert 40 <= sum(v["open"] for v in stock.values()) <= 60
         visited.update(state["focus"])
         assert [pool[k]["community_id"] == local for k in state["focus"]] == [True, False]
         people = {p["id"]: p for p in state["people"]}
@@ -48,8 +48,10 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
                 assert m["switched_from"] != key
             if at.hour == 8:
                 assert m["action"] not in ("到访", "复看")
-            if m["action"] in ("复看", "书面出价", "撤回出价"):
-                assert m["previous"] == {"复看": "到访", "书面出价": "复看", "撤回出价": "书面出价"}[m["action"]]
+            if m["action"] in ("复看", "书面出价", "撤回出价", "谈妥成交"):
+                assert m["previous"] == {
+                    "复看": "到访", "书面出价": "复看", "撤回出价": "书面出价", "谈妥成交": "书面出价",
+                }[m["action"]]
             if i:
                 old = previous["market"]["people"][int(m["group"][1:])]
                 assert old["history"].get(key) == m["previous"]
@@ -59,10 +61,17 @@ def test_thirty_days_are_scoped_reproducible_and_reconciled():
         facts = {f["label"]: f["value"] for f in sources[0]["facts"]}
         assert facts["本轮有动作的客户"] == len(moves)
         for kind, n in Counter(m["action"] for m in moves).items():
-            assert facts["本轮" + kind] == n
+            if kind == "谈妥成交":
+                assert facts["本轮谈妥成交"] == n
+            else:
+                assert facts["本轮" + kind] == n
+        rich_events, rich_sources = zip(*market.observations(seed, state, "rich", count=8))
+        rich_batch = resolve_events(dict(seed, as_of=at.isoformat(), events=rich_events, sources=rich_sources))
+        assert len(rich_batch.contexts) == 5 and not rich_batch.excluded
+        assert {c.event["channel"] for c in rich_batch.contexts} == {"相似房动态", "卖房策略", "营销推广", "交易政策"}
         previous = dict(as_of=state["as_of"], market=state)
     assert visited == set(pool) and switches
-    assert actions == set(market.STEPS) | {"取消约看", "撤回出价"}
+    assert set(market.STEPS) | {"取消约看", "撤回出价"} <= actions
 
 
 def test_market_rejects_corrupt_or_unrelated_state():
@@ -117,7 +126,7 @@ class Panel(Trial):
             return {"issues": []}
         if stage == "daily-plan":
             data = deepcopy(data)
-            assert len(data["events"]) == 5
+            assert len(data["events"]) >= 5
             key = next(k for k in data["events"] if k.endswith(("-mine", "-action")))
             data["events"] = {key: data["events"][key]}
         if stage == "select":
@@ -125,7 +134,9 @@ class Panel(Trial):
             must = bool(data.get("correction"))
             for event in data["events"]:
                 original = self.skip
-                pick = event["event_id"].endswith(("-mine", "-fallback-mine", "-action", "-local"))
+                pick = event["event_id"].endswith(
+                    ("-mine", "-fallback-mine", "-action", "-local", "-exposure", "-strategy", "-policy")
+                )
                 self.skip = (original and not must) or not pick
                 row = super().ask(stage, prompt, dict(data, events=[event]), schema)
                 self.skip = original
@@ -153,7 +164,7 @@ def test_five_inputs_before_publication_and_next_action_without_overwriting_mark
     root = tmp_path / "batches"
     result = daily.generate(root, seed, START, lambda _: first, 5, scheduled=True, publish_dir=public)
     assert result["events"] == 5 and result["candidates"] == 2 and result["published"]
-    assert result["market"]["listings"] == 30 and len(result["market"]["layers"]) == 5
+    assert result["market"]["listings"] == 60 and len(result["market"]["layers"]) == 5
     assert checked == [result["batch"]]
     assert daily.generate(root, seed, START, Mock(side_effect=AssertionError), 5,
                           scheduled=True, publish_dir=public) == result
@@ -314,4 +325,66 @@ def test_legacy_peer_continuity_upgrades_cleanly_to_market_panel(tmp_path, monke
         lambda _: Panel(publish=True), 5, scheduled=True, publish_dir=public,
     )
     assert summary["batch"] == "2026-12-24T13" and summary["published"] and summary["candidates"] >= 2
-    assert summary["market"]["step"] == 1 and summary["market"]["listings"] == 30
+    assert summary["market"]["step"] == 1 and summary["market"]["listings"] == 60
+
+
+def test_eight_inputs_v2_covers_all_six_channels_and_migrates_v1_continuity(tmp_path, monkeypatch):
+    from anzhu.shared.daily_feed import check_snapshot
+
+    seed = daily.read(SEED)
+    v1_at = "2026-12-24T13:00:00+08:00"
+    v1_prev = {
+        "scope": daily.scope(seed),
+        "as_of": v1_at,
+        "plan": {
+            "stage": "跟进", "basis": [{"event_id": "d20261224h13-local", "fact": "f1"}],
+            "reason": "对照房调价", "prepare": "核对本房优势", "advise": "维持报价观察", "watch": "买方复看响应",
+        },
+        "environment": {"events": [], "sources": []},
+        "market": {
+            "catalog": "legacy-v1-catalog",
+            "step": 1,
+            "start": "2026-12-24T08:00:00+08:00",
+            "as_of": v1_at,
+            "stock": {
+                "peer-1": {"ask": 660, "open": True, "featured": 1},
+                "metro-1": {"ask": 513, "open": True, "featured": 1},
+            },
+            "people": [
+                {"id": "g00", "want": "近地铁", "area": "bridge", "budget": 660, "target": None, "history": {}},
+                {"id": "g01", "want": "安静", "area": "garden", "budget": 580, "target": None, "history": {}},
+            ],
+            "changes": {},
+            "moves": [],
+            "focus": ["peer-1", "metro-1"],
+        },
+    }
+    batches = tmp_path / "batches"
+    (batches / "2026-12-24T13").mkdir(parents=True)
+    daily.atomic_json(batches / "2026-12-24T13/continuity.json", v1_prev)
+    public = tmp_path / "public"
+    public.mkdir()
+    delivered_batches = []
+
+    def deliver_check(folder, batch):
+        check_snapshot(batch)
+        delivered_batches.append(batch)
+        return {"ids": [p["id"] for p in batch["posts"]], "slot": batch["slot"]}
+
+    monkeypatch.setattr(daily, "deliver", deliver_check)
+    model = Panel(publish=True)
+    summary = daily.generate(
+        batches, seed, timestamp("2026-12-25T03:00:00+08:00"),
+        lambda _: model, 8, scheduled=True, publish_dir=public,
+    )
+    assert summary["published"] and summary["events"] == 8 and summary["candidates"] == 5
+    assert summary["market"]["version"] == 2 and summary["market"]["step"] == 2
+    assert summary["market"]["listings"] == 60 and summary["market"]["households"] == 96
+    assert set(summary["market"]["channels"]) == {"买家带看", "相似房动态", "卖房策略", "营销推广", "交易政策", "小区生活"}
+    pub_channels = {p["channel"] for p in delivered_batches[0]["posts"]}
+    assert len(pub_channels) >= 4
+    mine_posts = [p for p in delivered_batches[0]["posts"] if p["meta"]["subject_id"] == "mine"]
+    assert len(mine_posts) >= 3
+    stored_cont = daily.read(batches / "2026-12-25T03/continuity.json")
+    assert stored_cont["market"]["stock"]["peer-1"]["initial_ask"] == 665
+    assert stored_cont["market"]["stock"]["peer-1"]["cuts"] >= 1

@@ -33,6 +33,7 @@ def produce(
     daily: dict | None = None,
     capture_batch=None,
     selector=select_topics,
+    group_size: int = 8,
 ) -> dict:
     batch = resolve_events(source)
     if len(batch.owners) == 1 and (personalize or source.get("editorial_history")):
@@ -75,7 +76,9 @@ def produce(
             raise ValueError("编辑稿与原始资料不匹配")
         posts, drafts, review_exclusions = review_edits(batch, model, edits)
     else:
-        posts, drafts, review_exclusions = write_and_review(batch, model, articles, history=revision_log)
+        posts, drafts, review_exclusions = write_and_review(
+            batch, model, articles, history=revision_log, group_size=group_size
+        )
     excluded = batch.excluded + list(review_exclusions.values())
     report = {
         "scenario": batch.identifier,
